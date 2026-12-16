@@ -29,3 +29,63 @@ data class AnimeItem(
     val nextEpisode: Int?,
     val nextAiringAt: Instant?,
 )
+
+data class Person(val id: Long, val name: String, val role: String?, val profileUrl: String?)
+
+data class Video(val name: String, val youtubeKey: String, val type: String) {
+    val url: String get() = "https://www.youtube.com/watch?v=$youtubeKey"
+    val thumbnailUrl: String get() = "https://i.ytimg.com/vi/$youtubeKey/hqdefault.jpg"
+}
+
+data class Provider(val id: Int, val name: String, val logoUrl: String?)
+
+/** Streaming availability for one country. Sourced from JustWatch via TMDB. */
+data class WatchProviders(
+    val country: String,
+    val link: String?,
+    val stream: List<Provider>,
+    val rent: List<Provider>,
+    val buy: List<Provider>,
+    val free: List<Provider>,
+) {
+    val isEmpty: Boolean get() = stream.isEmpty() && rent.isEmpty() && buy.isEmpty() && free.isEmpty()
+}
+
+data class SeasonSummary(
+    val number: Int,
+    val name: String,
+    val episodeCount: Int,
+    val posterUrl: String?,
+    val airDate: String?,
+)
+
+data class TitleDetails(
+    val tmdbId: Long,
+    val type: MediaType,
+    val title: String,
+    val tagline: String?,
+    val overview: String?,
+    val posterUrl: String?,
+    val backdropUrl: String?,
+    val backdropOriginalUrl: String?,
+    val year: String?,
+    val runtimeMinutes: Int?,
+    val rating: Double?,
+    val voteCount: Int?,
+    val status: String?,
+    val genres: List<String>,
+    val keywords: List<String>,
+    val seasons: List<SeasonSummary>,
+    val cast: List<Person>,
+    val crew: List<Person>,
+    val videos: List<Video>,
+    val providers: WatchProviders?,
+    val similar: List<MediaItem>,
+    val collectionName: String?,
+    val imdbId: String?,
+)
+
+/** Trakt's 1–10 vote distribution. */
+data class RatingDistribution(val average: Double, val votes: Int, val counts: List<Int>) {
+    val max: Int get() = counts.maxOrNull() ?: 0
+}

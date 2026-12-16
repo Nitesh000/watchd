@@ -9,3 +9,17 @@ import kotlinx.serialization.Serializable
 @Serializable data object AnimeRoute
 
 @Serializable data object SettingsRoute
+
+@Serializable data object SearchRoute
+
+/**
+ * A movie or show page. [posterUrl] and [title] are passed along so the page can draw the hero
+ * immediately (and run the shared-element transition) before details load.
+ */
+@Serializable
+data class TitleRoute(
+    val type: String,
+    val tmdbId: Long,
+    val title: String = "",
+    val posterUrl: String? = null,
+)

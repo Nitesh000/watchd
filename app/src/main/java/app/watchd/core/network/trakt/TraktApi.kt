@@ -49,6 +49,16 @@ interface TraktApi {
     @POST("sync/history/remove")
     suspend fun removeFromHistory(@Body body: TraktSyncItems): TraktSyncResponse
 
+    @POST("sync/watchlist")
+    suspend fun addToWatchlist(@Body body: TraktSyncItems): TraktSyncResponse
+
+    @POST("sync/watchlist/remove")
+    suspend fun removeFromWatchlist(@Body body: TraktSyncItems): TraktSyncResponse
+
+    /** Looks up Trakt ids from a TMDB id. [type] is "movie" or "show". */
+    @GET("search/tmdb/{id}")
+    suspend fun lookupTmdb(@Path("id") tmdbId: Long, @Query("type") type: String): List<TraktSearchResult>
+
     // --- Ratings, comments, stats ---
     @GET("{type}/{id}/ratings")
     suspend fun ratings(@Path("type") type: String, @Path("id") id: String): TraktRatings

@@ -1,0 +1,122 @@
+package app.watchd.feature.title
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.watchd.R
+import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.model.MediaItem
+import app.watchd.core.model.MediaType
+
+@Composable
+fun TitleScreen(
+    onOpenTitle: (MediaItem) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: TitleViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val messages = mapOf(
+        TitleMessage.AddedToWatchlist to stringResource(R.string.title_added_watchlist),
+        TitleMessage.RemovedFromWatchlist to stringResource(R.string.title_removed_watchlist),
+        TitleMessage.MarkedWatched to stringResource(R.string.title_marked_watched),
+    )
+    val errorFallback = stringResource(R.string.error_body)
+    LaunchedEffect(viewModel) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is TitleEvent.Message -> snackbar.showSnackbar(messages.getValue(event.text))
+                is TitleEvent.Error -> snackbar.showSnackbar(event.message ?: errorFallback)
+            }
+        }
+    }
+
+    Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }) { _ ->
+        Box(Modifier.fillMaxSize()) {
+            val details = state.details
+            LazyColumn(
+                state = rememberLazyListState(),
+                contentPadding = PaddingValues(
+                    bottom =
+                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp,
+                ),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "hero") {
+                    TitleHero(
+                        type = state.type,
+                        tmdbId = state.route.tmdbId,
+                        title = details?.title ?: state.route.title,
+                        posterUrl = details?.posterUrl ?: state.route.posterUrl,
+                        backdropUrl = details?.backdropUrl,
+                        details = details,
+                    )
+                }
+                when {
+                    details != null -> {
+                        item(key = "actions") {
+                            TitleActions(
+                                details = details,
+                                signedIn = state.signedIn,
+                                onWatchlist = state.onWatchlist,
+                                busy = state.busy,
+                                onTrailer = { details.videos.firstOrNull()?.let { openUrl(context, it.url) } },
+                                onToggleWatchlist = viewModel::toggleWatchlist,
+                                onTick = viewModel::markWatched.takeIf { state.type == MediaType.Movie },
+                            )
+                        }
+                        titleSections(details, state.ratings, onOpenTitle, onOpenUrl = { openUrl(context, it) })
+                    }
+                    state.loading -> item(key = "loading") { TitleBodySkeleton() }
+                    else -> item(key = "error") { ErrorState(state.error, viewModel::load) }
+                }
+            }
+            FilledTonalIconButton(
+                onClick = onBack,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
+                ),
+                modifier = Modifier.statusBarsPadding().padding(8.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+            }
+        }
+    }
+}
+
+private const val SCRIM_ALPHA = 0.8f
+
+internal fun openUrl(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+}

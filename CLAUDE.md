@@ -22,7 +22,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 
 - [x] 1. Project setup: theme, app shell, network layer, CI, repo docs
 - [x] 2. Trakt sign-in and Continue watching (OAuth via Custom Tab, token refresh, Room cache)
-- [ ] 3. Movies & TV browse, filters, search, title pages
+- [x] 3. Movies & TV browse, filters, search, title pages (seasons → episode pages come in 4)
 - [ ] 4. Episode pages and comments with spoiler blur
 - [ ] 5. Anime tab details and the AniList-to-Trakt mapping
 - [ ] 6. Settings: stats graphs, export

@@ -11,6 +11,14 @@
     <!-- Common -->
     <string name="action_retry">Retry</string>
     <string name="action_undo">Undo</string>
+    <string name="action_back">Back</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_voice">Voice search</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_recent">Clear</string>
+    <string name="search_remove_recent">Remove %1$s from recent searches</string>
+    <string name="search_no_results_title">No results</string>
+    <string name="search_no_results_body">Nothing matched \u201c%1$s\u201d.</string>
     <string name="error_title">Something went wrong</string>
     <string name="error_body">Check your connection and try again.</string>
     <string name="countdown_now">Airing now</string>
@@ -58,8 +66,54 @@
     <string name="movies_search_hint">Search movies and shows</string>
     <string name="tmdb_not_configured_title">TMDB key missing</string>
     <string name="tmdb_not_configured_body">Add TMDB_READ_TOKEN to local.properties to browse movies and TV.</string>
+    <string name="movies_type_movies">Movies</string>
+    <string name="movies_type_tv">TV shows</string>
+    <string name="sort_popular">Popular</string>
+    <string name="sort_top_rated">Top rated</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_most_voted">Most voted</string>
+    <string name="filter_language">Language</string>
+    <string name="filter_any_language">Any language</string>
+    <string name="filter_country">Country</string>
+    <string name="filter_any_country">Any country</string>
+    <string name="filter_clear">Clear filters</string>
     <string name="media_movie">Movie</string>
     <string name="media_tv">TV</string>
+
+    <!-- Title pages -->
+    <string name="title_trailer">Trailer</string>
+    <string name="title_add_watchlist">Watchlist</string>
+    <string name="title_on_watchlist">On watchlist</string>
+    <string name="title_watched">Watched</string>
+    <string name="title_added_watchlist">Added to your watchlist</string>
+    <string name="title_removed_watchlist">Removed from your watchlist</string>
+    <string name="title_marked_watched">Marked as watched</string>
+    <string name="title_runtime_hm">%1$dh %2$dm</string>
+    <string name="title_runtime_m">%1$dm</string>
+    <string name="title_where_to_watch">Where to watch</string>
+    <string name="providers_stream">Stream</string>
+    <string name="providers_free">Free</string>
+    <string name="providers_rent">Rent</string>
+    <string name="providers_buy">Buy</string>
+    <string name="providers_justwatch">Availability in %1$s from JustWatch</string>
+    <string name="title_ratings">Ratings</string>
+    <string name="title_videos">Trailers and teasers</string>
+    <string name="title_cast">Cast</string>
+    <string name="title_seasons">Seasons</string>
+    <string name="title_more_like_this">More like this</string>
+    <string name="title_attribution">Metadata and images from TMDB. Ratings from Trakt. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <plurals name="title_seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d seasons</item>
+    </plurals>
+    <plurals name="title_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="title_votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
 
     <!-- Anime -->
     <string name="anime_this_season">This season</string>

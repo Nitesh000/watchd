@@ -105,6 +105,7 @@ internal fun UpNextRow(
     spoilerSafe: Boolean,
     marking: Boolean,
     onTick: () -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -141,6 +142,7 @@ internal fun UpNextRow(
         modifier = modifier,
     ) {
         Card(
+            onClick = onClick,
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(UP_NEXT_ROW_HEIGHT),

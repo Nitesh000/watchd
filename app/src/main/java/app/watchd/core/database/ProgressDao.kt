@@ -18,6 +18,12 @@ interface ProgressDao {
     @Query("SELECT * FROM watchlist ORDER BY listedAt DESC")
     fun watchlist(): Flow<List<WatchlistEntity>>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM watchlist WHERE type = :type AND tmdbId = :tmdbId)")
+    fun isOnWatchlist(type: String, tmdbId: Long): Flow<Boolean>
+
+    @Query("DELETE FROM watchlist WHERE type = :type AND tmdbId = :tmdbId")
+    suspend fun removeFromWatchlist(type: String, tmdbId: Long)
+
     @Query("SELECT posterPath FROM up_next WHERE showTmdbId = :tmdbId AND posterPath IS NOT NULL LIMIT 1")
     suspend fun cachedShowPoster(tmdbId: Long): String?
 
