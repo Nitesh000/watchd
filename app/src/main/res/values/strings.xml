@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Watchd</string>
+
+    <!-- Tabs -->
+    <string name="tab_continue">Continue</string>
+    <string name="tab_movies_tv">Movies &amp; TV</string>
+    <string name="tab_anime">Anime</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="action_retry">Retry</string>
+    <string name="error_title">Something went wrong</string>
+    <string name="error_body">Check your connection and try again.</string>
+    <string name="countdown_now">Airing now</string>
+    <string name="countdown_aired">Aired</string>
+    <plurals name="countdown_minutes">
+        <item quantity="one">in %d min</item>
+        <item quantity="other">in %d min</item>
+    </plurals>
+    <plurals name="countdown_hours">
+        <item quantity="one">in %d h</item>
+        <item quantity="other">in %d h</item>
+    </plurals>
+    <plurals name="countdown_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <plurals name="countdown_weeks">
+        <item quantity="one">in %d week</item>
+        <item quantity="other">in %d weeks</item>
+    </plurals>
+    <plurals name="episode_number">
+        <item quantity="one">Ep %d</item>
+        <item quantity="other">Ep %d</item>
+    </plurals>
+
+    <!-- Continue watching -->
+    <string name="continue_title">Continue watching</string>
+    <string name="continue_upcoming">Upcoming</string>
+    <string name="continue_up_next">Up next</string>
+    <string name="continue_sign_in_title">Track what you watch</string>
+    <string name="continue_sign_in_body">Sign in with Trakt to see your next episodes, upcoming airings and watchlist. Browsing works without an account.</string>
+    <string name="continue_sign_in_action">Sign in with Trakt</string>
+    <string name="trakt_not_configured">Trakt isn\'t configured in this build. Add TRAKT_CLIENT_ID and TRAKT_CLIENT_SECRET to local.properties.</string>
+
+    <!-- Movies & TV -->
+    <string name="movies_trending">Trending this week</string>
+    <string name="movies_search_hint">Search movies and shows</string>
+    <string name="tmdb_not_configured_title">TMDB key missing</string>
+    <string name="tmdb_not_configured_body">Add TMDB_READ_TOKEN to local.properties to browse movies and TV.</string>
+    <string name="media_movie">Movie</string>
+    <string name="media_tv">TV</string>
+
+    <!-- Anime -->
+    <string name="anime_this_season">This season</string>
+    <string name="anime_season_format">%1$s %2$d</string>
+    <string name="season_winter">Winter</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_fall">Fall</string>
+    <string name="anime_previous_season">Previous season</string>
+    <string name="anime_next_season">Next season</string>
+    <string name="anime_next_episode">Ep %1$d %2$s</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_amoled">AMOLED black</string>
+    <string name="settings_amoled_summary">Pure black backgrounds in dark theme</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_summary">Match your wallpaper colors</string>
+    <string name="settings_sync">Sync and alerts</string>
+    <string name="settings_alerts">New-episode alerts</string>
+    <string name="settings_alerts_summary">Notify when an episode airs, at its exact air time</string>
+    <string name="settings_fetch_interval">Fetch interval</string>
+    <string name="settings_wifi_only">Wi-Fi only</string>
+    <string name="settings_content">Content</string>
+    <string name="settings_spoiler_safe">Spoiler-safe mode</string>
+    <string name="settings_spoiler_safe_summary">Hide titles, thumbnails and descriptions of unwatched episodes</string>
+    <string name="settings_specials">Show specials</string>
+    <string name="settings_hide_adult">Hide adult titles</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_crash_reports">Send crash reports</string>
+    <string name="settings_crash_reports_summary">Off by default. Nothing else is ever collected.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_credits">Data from TMDB, Trakt and AniList. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="interval_6h">Every 6 hours</string>
+    <string name="interval_8h">Every 8 hours</string>
+    <string name="interval_12h">Every 12 hours</string>
+    <string name="interval_24h">Every day</string>
+    <string name="interval_2d">Every 2 days</string>
+    <string name="interval_weekly">Weekly</string>
+</resources>

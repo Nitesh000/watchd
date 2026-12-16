@@ -1,0 +1,39 @@
+package app.watchd.feature.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.watchd.core.data.settings.FetchInterval
+import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.data.settings.ThemeMode
+import app.watchd.core.data.settings.UserSettings
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+private const val STOP_TIMEOUT_MS = 5_000L
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val repository: SettingsRepository
+) : ViewModel() {
+    val settings: StateFlow<UserSettings> = repository.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UserSettings())
+
+    fun setThemeMode(mode: ThemeMode) = launch { repository.setThemeMode(mode) }
+    fun setAmoled(enabled: Boolean) = launch { repository.setAmoledBlack(enabled) }
+    fun setDynamicColor(enabled: Boolean) = launch { repository.setDynamicColor(enabled) }
+    fun setFetchInterval(interval: FetchInterval) = launch { repository.setFetchInterval(interval) }
+    fun setWifiOnly(enabled: Boolean) = launch { repository.setWifiOnly(enabled) }
+    fun setAlerts(enabled: Boolean) = launch { repository.setNewEpisodeAlerts(enabled) }
+    fun setHideAdult(enabled: Boolean) = launch { repository.setHideAdult(enabled) }
+    fun setSpoilerSafe(enabled: Boolean) = launch { repository.setSpoilerSafe(enabled) }
+    fun setShowSpecials(enabled: Boolean) = launch { repository.setShowSpecials(enabled) }
+    fun setCrashReports(enabled: Boolean) = launch { repository.setCrashReportsOptIn(enabled) }
+
+    private fun launch(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+}

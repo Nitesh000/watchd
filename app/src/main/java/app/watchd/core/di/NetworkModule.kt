@@ -1,0 +1,88 @@
+package app.watchd.core.di
+
+import android.content.Context
+import app.watchd.BuildConfig
+import app.watchd.core.data.auth.TraktAuthStore
+import app.watchd.core.network.anilist.AniListApi
+import app.watchd.core.network.tmdb.TmdbApi
+import app.watchd.core.network.tmdb.TmdbAuthInterceptor
+import app.watchd.core.network.trakt.TraktApi
+import app.watchd.core.network.trakt.TraktHeadersInterceptor
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import java.io.File
+import java.util.concurrent.TimeUnit
+import javax.inject.Singleton
+import kotlinx.serialization.json.Json
+import okhttp3.Cache
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+
+private const val HTTP_CACHE_BYTES = 20L * 1024 * 1024
+private const val TIMEOUT_SECONDS = 20L
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+    @Provides
+    @Singleton
+    fun json(): Json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        coerceInputValues = true
+        encodeDefaults = false
+    }
+
+    /** Shared base client: one connection pool and HTTP cache for every service and for Coil. */
+    @Provides
+    @Singleton
+    fun okHttp(@ApplicationContext context: Context): OkHttpClient = OkHttpClient.Builder()
+        .cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
+        .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .addInterceptor(RetryOnRateLimitInterceptor())
+        .apply {
+            if (BuildConfig.DEBUG) {
+                addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            }
+        }
+        .build()
+
+    @Provides
+    @Singleton
+    fun tmdb(base: OkHttpClient, json: Json): TmdbApi = retrofit(
+        baseUrl = TmdbApi.BASE_URL,
+        client = base.newBuilder().addInterceptor(TmdbAuthInterceptor(BuildConfig.TMDB_READ_TOKEN)).build(),
+        json = json
+    ).create(TmdbApi::class.java)
+
+    @Provides
+    @Singleton
+    fun trakt(base: OkHttpClient, json: Json, auth: TraktAuthStore): TraktApi = retrofit(
+        baseUrl = TraktApi.BASE_URL,
+        client = base.newBuilder()
+            .addInterceptor(TraktHeadersInterceptor(BuildConfig.TRAKT_CLIENT_ID, auth::currentAccessToken))
+            .build(),
+        json = json
+    ).create(TraktApi::class.java)
+
+    @Provides
+    @Singleton
+    fun aniList(base: OkHttpClient, json: Json): AniListApi = retrofit(
+        baseUrl = AniListApi.BASE_URL,
+        client = base,
+        json = json
+    ).create(AniListApi::class.java)
+
+    private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .client(client)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+}

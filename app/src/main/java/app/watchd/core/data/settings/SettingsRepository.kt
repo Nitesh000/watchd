@@ -1,0 +1,61 @@
+package app.watchd.core.data.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+@Singleton
+class SettingsRepository @Inject constructor(
+    private val dataStore: DataStore<Preferences>
+) {
+    val settings: Flow<UserSettings> = dataStore.data.map { it.toSettings() }
+
+    suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[Keys.ThemeMode] = mode.name }
+    suspend fun setAmoledBlack(enabled: Boolean) = dataStore.edit { it[Keys.Amoled] = enabled }
+    suspend fun setDynamicColor(enabled: Boolean) = dataStore.edit { it[Keys.DynamicColor] = enabled }
+    suspend fun setFetchInterval(interval: FetchInterval) = dataStore.edit { it[Keys.FetchInterval] = interval.name }
+    suspend fun setWifiOnly(enabled: Boolean) = dataStore.edit { it[Keys.WifiOnly] = enabled }
+    suspend fun setNewEpisodeAlerts(enabled: Boolean) = dataStore.edit { it[Keys.Alerts] = enabled }
+    suspend fun setHideAdult(enabled: Boolean) = dataStore.edit { it[Keys.HideAdult] = enabled }
+    suspend fun setSpoilerSafe(enabled: Boolean) = dataStore.edit { it[Keys.SpoilerSafe] = enabled }
+    suspend fun setShowSpecials(enabled: Boolean) = dataStore.edit { it[Keys.Specials] = enabled }
+    suspend fun setCrashReportsOptIn(enabled: Boolean) = dataStore.edit { it[Keys.CrashReports] = enabled }
+
+    private fun Preferences.toSettings(): UserSettings {
+        val defaults = UserSettings()
+        return UserSettings(
+            themeMode = enumOr(this[Keys.ThemeMode], defaults.themeMode),
+            amoledBlack = this[Keys.Amoled] ?: defaults.amoledBlack,
+            dynamicColor = this[Keys.DynamicColor] ?: defaults.dynamicColor,
+            fetchInterval = enumOr(this[Keys.FetchInterval], defaults.fetchInterval),
+            wifiOnly = this[Keys.WifiOnly] ?: defaults.wifiOnly,
+            newEpisodeAlerts = this[Keys.Alerts] ?: defaults.newEpisodeAlerts,
+            hideAdult = this[Keys.HideAdult] ?: defaults.hideAdult,
+            spoilerSafe = this[Keys.SpoilerSafe] ?: defaults.spoilerSafe,
+            showSpecials = this[Keys.Specials] ?: defaults.showSpecials,
+            crashReportsOptIn = this[Keys.CrashReports] ?: defaults.crashReportsOptIn
+        )
+    }
+
+    private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
+        name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: fallback
+
+    private object Keys {
+        val ThemeMode = stringPreferencesKey("theme_mode")
+        val Amoled = booleanPreferencesKey("amoled_black")
+        val DynamicColor = booleanPreferencesKey("dynamic_color")
+        val FetchInterval = stringPreferencesKey("fetch_interval")
+        val WifiOnly = booleanPreferencesKey("wifi_only")
+        val Alerts = booleanPreferencesKey("new_episode_alerts")
+        val HideAdult = booleanPreferencesKey("hide_adult")
+        val SpoilerSafe = booleanPreferencesKey("spoiler_safe")
+        val Specials = booleanPreferencesKey("show_specials")
+        val CrashReports = booleanPreferencesKey("crash_reports_opt_in")
+    }
+}
