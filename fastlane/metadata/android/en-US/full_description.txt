@@ -1,0 +1,38 @@
+Watchd (read it as "watched") tracks the movies, TV episodes and anime you watch. It talks to Trakt, TMDB and AniList directly, so there's no Watchd account and no Watchd server. It has no ads and no analytics, and it's open source.
+
+<b>Continue watching</b>
+• See what's coming up with live countdowns, then the next episode of every show you follow
+• Tick an episode to mark it watched on Trakt
+
+<b>Movies & TV</b>
+• Trending, search and discover by genre, language, country and rating
+• Title pages with trailers, where to watch, cast, seasons and a rating graph
+• Episode pages with Trakt comments that stay blurred until you've watched them
+
+<b>Anime</b>
+• A tab built on AniList: seasonal charts, the weekly airing schedule and countdowns
+• Characters, studios, score graphs, tags (spoiler tags hidden) and reviews
+• Mapped titles open their Trakt episodes, so your anime progress syncs too
+
+<b>Stats</b>
+• Hours watched, monthly and yearly graphs, streaks and a year in review
+
+<b>Alerts and widgets</b>
+• Notifications when new episodes air
+• Six home-screen widgets: next up, upcoming, countdown, stats, airing today and poster pick
+
+<b>Share and wallpapers</b>
+• 12 share-image templates in story or square format, with your own rating
+• Full-resolution posters, backdrops and banners as wallpaper
+
+<b>Your data</b>
+• Export to Letterboxd CSV, MAL XML or Trakt JSON
+• Import from Letterboxd and MyAnimeList or AniList
+• Back up and restore your settings
+
+<b>Design</b>
+Material 3 Expressive with dynamic color, light, dark and AMOLED-black themes, shared-element transitions and layouts for phones, tablets and foldables.
+
+You need a free Trakt account to track what you watch. Browsing works without one.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Watchd is not affiliated with Trakt or AniList.

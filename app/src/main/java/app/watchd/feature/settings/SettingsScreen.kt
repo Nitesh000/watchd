@@ -56,8 +56,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.BuildConfig
 import app.watchd.R
 import app.watchd.core.alerts.AlertReceiver
+import app.watchd.core.common.Links
 import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ThemeMode
+import app.watchd.feature.title.openUrl
 
 @Composable
 fun SettingsScreen(
@@ -192,6 +194,18 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
                     supportingContent = { Text(stringResource(R.string.settings_credits)) },
                 )
+            }
+            listOf(
+                R.string.settings_privacy_policy to Links.PRIVACY,
+                R.string.settings_terms to Links.TERMS,
+                R.string.settings_source to Links.SOURCE,
+            ).forEach { (label, url) ->
+                item(key = "link-$label") {
+                    ListItem(
+                        headlineContent = { Text(stringResource(label)) },
+                        modifier = Modifier.clickable { openUrl(context, url) },
+                    )
+                }
             }
         }
     }

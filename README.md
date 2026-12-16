@@ -2,7 +2,7 @@
 
 Watchd (with a lowercase **d**, so it reads as "watched") is a native Android app for tracking movies, TV episodes and anime. It uses [Trakt](https://trakt.tv), [TMDB](https://www.themoviedb.org) and [AniList](https://anilist.co) directly and has **no backend of its own**. It is non-commercial and open source.
 
-> **Status:** early development. See [the roadmap](#roadmap) below.
+> **Status:** feature-complete for 0.1.0 and getting ready for the first Play Store release. Website: [nitesh000.github.io/watchd](https://nitesh000.github.io/watchd/).
 
 ## Features
 
@@ -73,6 +73,16 @@ Stack: Kotlin, Jetpack Compose, Hilt, coroutines and Flow, Navigation Compose, R
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for more.
 
+Other folders:
+
+| Folder | What's in it |
+| --- | --- |
+| `website/` | The static site (home, privacy, terms, credits), deployed to GitHub Pages by `.github/workflows/pages.yml` |
+| `fastlane/metadata/` | Play Store listing text, icon and feature graphic (see [`fastlane/README.md`](fastlane/README.md)) |
+| `store/` | HTML sources for the store graphics; `node store/render.js` re-renders them |
+
+Releasing is covered in [`docs/RELEASE.md`](docs/RELEASE.md), and changes are listed in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Roadmap
 
 The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
@@ -85,7 +95,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 6. ✅ Settings: stats graphs, export and fetch interval
 7. ✅ Alerts, widgets and wallpapers
 8. ✅ Share-image templates
-9. Website, store assets and the first Play Store release
+9. ✅ Website, store assets and release prep (the Play upload itself needs the signing and Play secrets; see [`docs/RELEASE.md`](docs/RELEASE.md))
 
 ## Credits
 
