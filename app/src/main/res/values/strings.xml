@@ -382,6 +382,9 @@
     <string name="settings_crash_reports">Send crash reports</string>
     <string name="settings_crash_reports_summary">Off by default. Nothing else is ever collected.</string>
     <string name="settings_about">About</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_terms">Terms of use</string>
+    <string name="settings_source">Source code on GitHub</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_credits">Data from TMDB, Trakt and AniList. Anime episode mapping from Fribb\'s anime-lists. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="interval_6h">Every 6 hours</string>

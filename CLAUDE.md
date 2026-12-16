@@ -32,4 +32,11 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - [x] 6. Settings: stats graphs, year in review, export/import (Letterboxd, MAL, Trakt JSON), settings backup, blocked users, WorkManager sync on the fetch interval
 - [x] 7. Alerts (exact alarms from the Trakt calendar), 6 Glance widgets, wallpapers (set or save)
 - [x] 8. Share-image templates (12, story/square, captured at 1080 px via GraphicsLayer, FileProvider share)
-- [ ] 9. Website, store assets, release
+- [x] 9. Website (`website/`, GitHub Pages), store listing (`fastlane/metadata`, graphics from `store/`), `docs/RELEASE.md`, `CHANGELOG.md`
+
+## Not done yet
+
+- Screenshot tests (Roborazzi): Maven Central rate-limited the Robolectric native runtime download in the cloud session. Try again in CI.
+- Phone screenshots for the store: they need a device with real keys (steps in `fastlane/README.md`).
+- Play upload: needs the keystore and service-account secrets (`docs/RELEASE.md`). GitHub Pages must be turned on in the repo settings.
+- No baseline profile module yet. The release build only ships the library baseline profiles.
