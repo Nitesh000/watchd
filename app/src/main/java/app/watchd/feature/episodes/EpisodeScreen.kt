@@ -77,8 +77,10 @@ fun EpisodeScreen(
         if (target != null && state.watchStateKnown) commentsViewModel.bind(target, state.watched)
     }
 
-    Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }) { _ ->
-        Box(Modifier.fillMaxSize()) {
+    Scaffold(modifier = modifier, snackbarHost = {
+        SnackbarHost(snackbar)
+    }, contentWindowInsets = WindowInsets(0)) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
                 contentPadding = PaddingValues(
                     bottom =

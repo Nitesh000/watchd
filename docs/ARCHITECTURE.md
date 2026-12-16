@@ -28,11 +28,15 @@ All service times are UTC. Convert to the device zone only at the UI edge. `Coun
 
 The TMDB token and the Trakt client ID and secret are injected as `BuildConfig` fields from `local.properties`, or from environment variables in CI. They're never committed.
 
+## Background work
+
+- **Sync:** `SyncWorker` (WorkManager with Hilt) runs on the user's fetch interval, Wi-Fi only if they chose that. It refreshes Trakt progress, the calendar, the watchlist and history, and the anime mapping, then runs every `SyncHook`.
+- **Alerts:** `AlertScheduler` is a `SyncHook`. It sets one `AlarmManager` alarm per airing in the next 14 days, exact when the user allows it, otherwise within a 10-minute window. `AlertReceiver` posts the notification, and `BootReceiver` reschedules after a reboot or an app update. Times come from the Trakt calendar, so alerts land at air time even with a weekly fetch.
+- **Widgets:** six Glance widgets read the Room cache through `WidgetEntryPoint`. `WidgetUpdater` (a `SyncHook`) refreshes them after each sync, and the system refreshes them every 30 minutes. Notifications and widgets open screens through `DeepLink`, which `MainActivity` forwards to `WatchdRoot`.
+
 ## Planned additions
 
 | Feature | Library |
 | --- | --- |
-| Background sync and exact air-time alerts | WorkManager plus AlarmManager or exact WorkManager scheduling |
-| Widgets | Glance |
 | Startup performance | Baseline Profiles and Macrobenchmark module |
 | Screenshot tests | Roborazzi |

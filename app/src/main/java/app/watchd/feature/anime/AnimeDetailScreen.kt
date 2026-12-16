@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,8 +30,13 @@ import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.model.AnimeRef
 import app.watchd.feature.title.TitleBodySkeleton
 import app.watchd.feature.title.openUrl
+import app.watchd.feature.wallpaper.WallpaperButton
+import app.watchd.feature.wallpaper.WallpaperOption
 
 private const val SCRIM_ALPHA = 0.8f
+private const val BACKDROP_RATIO = 16f / 9f
+private const val POSTER_RATIO = 2f / 3f
+private const val BANNER_RATIO = 19f / 4f
 
 @Composable
 fun AnimeDetailScreen(
@@ -44,8 +50,8 @@ fun AnimeDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    Scaffold(modifier = modifier) { _ ->
-        Box(Modifier.fillMaxSize()) {
+    Scaffold(modifier = modifier, contentWindowInsets = WindowInsets(0)) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
             val details = state.details
             LazyColumn(
                 contentPadding = PaddingValues(
@@ -100,6 +106,18 @@ fun AnimeDetailScreen(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
+            WallpaperButton(
+                options = listOfNotNull(
+                    details?.bannerUrl?.let {
+                        WallpaperOption(stringResource(R.string.wallpaper_banner), it, BANNER_RATIO)
+                    },
+                    details?.coverUrl?.let {
+                        WallpaperOption(stringResource(R.string.wallpaper_cover), it, POSTER_RATIO)
+                    },
+                ),
+                name = details?.title.orEmpty(),
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
+            )
         }
     }
 }

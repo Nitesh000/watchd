@@ -58,6 +58,7 @@ import app.watchd.R
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.model.MediaItem
@@ -148,7 +149,7 @@ internal fun TitleHero(
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
-                                text = String.format(Locale.getDefault(), "%.1f", rating),
+                                text = String.format(currentLocale(), "%.1f", rating),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
@@ -357,7 +358,7 @@ internal fun RatingGraph(ratings: RatingDistribution) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = String.format(Locale.getDefault(), "%.1f", ratings.average),
+                    text = String.format(currentLocale(), "%.1f", ratings.average),
                     style = MaterialTheme.typography.displaySmall,
                 )
                 Text(

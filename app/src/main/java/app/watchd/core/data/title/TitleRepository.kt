@@ -108,6 +108,7 @@ internal fun TmdbDetailsDto.toDetails(type: MediaType, country: String): TitleDe
     posterUrl = TmdbApi.poster(posterPath, size = "w500"),
     backdropUrl = TmdbApi.backdrop(backdropPath),
     backdropOriginalUrl = TmdbApi.original(backdropPath),
+    posterOriginalUrl = TmdbApi.original(posterPath),
     year = (releaseDate ?: firstAirDate)?.take(YEAR_LENGTH)?.takeIf { it.length == YEAR_LENGTH },
     runtimeMinutes = runtime ?: episodeRunTime.firstOrNull(),
     rating = voteAverage?.takeIf { (voteCount ?: 0) > 0 },

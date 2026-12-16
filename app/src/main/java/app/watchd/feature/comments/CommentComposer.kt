@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.watchd.R
@@ -62,7 +63,13 @@ fun CommentComposer(
                 onValueChange = { text = it },
                 placeholder = { Text(stringResource(R.string.comments_placeholder)) },
                 supportingText = {
-                    if (words < MIN_COMMENT_WORDS) Text(stringResource(R.string.comments_min_words, MIN_COMMENT_WORDS))
+                    if (words <
+                        MIN_COMMENT_WORDS
+                    ) {
+                        Text(
+                            pluralStringResource(R.plurals.comments_min_words, MIN_COMMENT_WORDS, MIN_COMMENT_WORDS),
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
             )

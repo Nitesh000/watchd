@@ -1,10 +1,16 @@
 package app.watchd.feature.settings
 
+import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +34,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -42,10 +49,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.BuildConfig
 import app.watchd.R
+import app.watchd.core.alerts.AlertReceiver
 import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ThemeMode
 
@@ -136,14 +146,7 @@ fun SettingsScreen(
             }
 
             section(R.string.settings_sync)
-            item {
-                SwitchRow(
-                    R.string.settings_alerts,
-                    R.string.settings_alerts_summary,
-                    s.newEpisodeAlerts,
-                    viewModel::setAlerts,
-                )
-            }
+            item(key = "alerts") { AlertsRow(s.newEpisodeAlerts, viewModel) }
             item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
             item { SwitchRow(R.string.settings_wifi_only, null, s.wifiOnly, viewModel::setWifiOnly) }
             item(key = "sync-now") {
@@ -270,6 +273,57 @@ private fun FetchIntervalPicker(selected: FetchInterval, onSelect: (FetchInterva
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun AlertsRow(enabled: Boolean, viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    var canPost by remember { mutableStateOf(AlertReceiver.canPost(context)) }
+    var canExact by remember { mutableStateOf(viewModel.canScheduleExactAlerts()) }
+    LifecycleResumeEffect(Unit) {
+        canPost = AlertReceiver.canPost(context)
+        val exact = viewModel.canScheduleExactAlerts()
+        if (exact != canExact) viewModel.rescheduleAlerts()
+        canExact = exact
+        onPauseOrDispose { }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canPost = granted
+        if (granted) viewModel.setAlerts(true)
+    }
+    Column {
+        SwitchRow(R.string.settings_alerts, R.string.settings_alerts_summary, enabled) { on ->
+            if (on && !canPost && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.setAlerts(on)
+            }
+        }
+        if (enabled && !canPost) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_notifications_off)) },
+                trailingContent = {
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
+                    }) { Text(stringResource(R.string.settings_notifications_allow)) }
+                },
+            )
+        }
+        if (enabled && !canExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_exact_alerts)) },
+                supportingContent = { Text(stringResource(R.string.settings_exact_alerts_summary)) },
+                modifier = Modifier.clickable {
+                    context.startActivity(
+                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
+                    )
+                },
+            )
         }
     }
 }

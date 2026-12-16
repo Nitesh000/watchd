@@ -67,6 +67,7 @@ import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeDetails
@@ -172,7 +173,7 @@ private fun ColumnScope.HeroMeta(details: AnimeDetails) {
     details.score?.let { score ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(Icons.Rounded.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            Text("%.1f".format(score / SCORE_SCALE), style = MaterialTheme.typography.titleSmall)
+            Text("%.1f".format(currentLocale(), score / SCORE_SCALE), style = MaterialTheme.typography.titleSmall)
             Text(
                 stringResource(R.string.anime_score_label),
                 style = MaterialTheme.typography.labelSmall,

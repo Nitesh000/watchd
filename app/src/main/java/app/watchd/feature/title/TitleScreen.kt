@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,8 @@ import app.watchd.core.model.MediaType
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
+import app.watchd.feature.wallpaper.WallpaperButton
+import app.watchd.feature.wallpaper.WallpaperOption
 
 @Composable
 fun TitleScreen(
@@ -73,8 +76,10 @@ fun TitleScreen(
         }
     }
 
-    Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }) { _ ->
-        Box(Modifier.fillMaxSize()) {
+    Scaffold(modifier = modifier, snackbarHost = {
+        SnackbarHost(snackbar)
+    }, contentWindowInsets = WindowInsets(0)) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
             val details = state.details
             LazyColumn(
                 state = rememberLazyListState(),
@@ -130,11 +135,26 @@ fun TitleScreen(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
+            WallpaperButton(
+                options = listOfNotNull(
+                    details?.backdropOriginalUrl?.let {
+                        WallpaperOption(stringResource(R.string.wallpaper_backdrop), it, BACKDROP_RATIO)
+                    },
+                    details?.posterOriginalUrl?.let {
+                        WallpaperOption(stringResource(R.string.wallpaper_poster), it, POSTER_RATIO)
+                    },
+                ),
+                name = details?.title.orEmpty(),
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
+            )
         }
     }
 }
 
 private const val SCRIM_ALPHA = 0.8f
+private const val BACKDROP_RATIO = 16f / 9f
+private const val POSTER_RATIO = 2f / 3f
+private const val BANNER_RATIO = 19f / 4f
 
 internal fun openUrl(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }

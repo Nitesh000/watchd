@@ -44,9 +44,9 @@ import app.watchd.core.designsystem.component.BarChart
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.currentLocale
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 private const val MINUTES_PER_HOUR = 60
 private const val SKELETON_TILES = 3
@@ -118,9 +118,9 @@ private fun LazyListScope.statsContent(state: StatsUiState, summary: StatsSummar
         ChartCard(stringResource(R.string.stats_monthly)) {
             BarChart(
                 values = summary.monthly.map { it.minutes.toFloat() },
-                labels = summary.monthly.map { it.month.month.getDisplayName(TextStyle.NARROW, Locale.getDefault()) },
+                labels = summary.monthly.map { it.month.month.getDisplayName(TextStyle.NARROW, currentLocale()) },
                 valueLabels = summary.monthly.map { m ->
-                    m.month.format(DateTimeFormatter.ofPattern("MMM yyyy")) + " · " + hours(m.minutes)
+                    m.month.format(DateTimeFormatter.ofPattern("MMM yyyy", currentLocale())) + " · " + hours(m.minutes)
                 },
             )
         }
@@ -249,7 +249,7 @@ private fun Review(review: YearInReview) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatTile(
                 stringResource(R.string.stats_busiest_month),
-                review.busiestMonth?.month?.month?.getDisplayName(TextStyle.FULL, Locale.getDefault()) ?: "–",
+                review.busiestMonth?.month?.month?.getDisplayName(TextStyle.FULL, currentLocale()) ?: "–",
                 Modifier.weight(1f),
             )
             StatTile(

@@ -68,6 +68,7 @@ data class TitleDetails(
     val posterUrl: String?,
     val backdropUrl: String?,
     val backdropOriginalUrl: String?,
+    val posterOriginalUrl: String? = null,
     val year: String?,
     val runtimeMinutes: Int?,
     val rating: Double?,

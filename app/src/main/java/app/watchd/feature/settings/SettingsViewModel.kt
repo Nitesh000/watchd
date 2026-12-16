@@ -3,6 +3,7 @@ package app.watchd.feature.settings
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.watchd.core.alerts.AlertScheduler
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
@@ -22,7 +23,11 @@ private const val STOP_TIMEOUT_MS = 5_000L
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val auth: TraktAuthRepository,
+    private val alerts: AlertScheduler,
 ) : ViewModel() {
+    fun canScheduleExactAlerts(): Boolean = alerts.canScheduleExact()
+    fun rescheduleAlerts() = launch { alerts.reschedule() }
+
     val session: StateFlow<TraktSession?> = auth.session
     val traktConfigured: Boolean get() = auth.isConfigured
 
@@ -37,7 +42,10 @@ class SettingsViewModel @Inject constructor(
     fun setDynamicColor(enabled: Boolean) = launch { repository.setDynamicColor(enabled) }
     fun setFetchInterval(interval: FetchInterval) = launch { repository.setFetchInterval(interval) }
     fun setWifiOnly(enabled: Boolean) = launch { repository.setWifiOnly(enabled) }
-    fun setAlerts(enabled: Boolean) = launch { repository.setNewEpisodeAlerts(enabled) }
+    fun setAlerts(enabled: Boolean) = launch {
+        repository.setNewEpisodeAlerts(enabled)
+        alerts.reschedule()
+    }
     fun setHideAdult(enabled: Boolean) = launch { repository.setHideAdult(enabled) }
     fun setSpoilerSafe(enabled: Boolean) = launch { repository.setSpoilerSafe(enabled) }
     fun setShowSpecials(enabled: Boolean) = launch { repository.setShowSpecials(enabled) }
