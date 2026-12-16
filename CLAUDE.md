@@ -24,7 +24,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - [x] 2. Trakt sign-in and Continue watching (OAuth via Custom Tab, token refresh, Room cache)
 - [x] 3. Movies & TV browse, filters, search, title pages (seasons → episode pages come in 4)
 - [x] 4. Episode pages and comments with spoiler blur (report via trakt.tv, local block list)
-- [ ] 5. Anime tab details and the AniList-to-Trakt mapping
+- [x] 5. Anime tab details and the AniList-to-Trakt mapping
 - [ ] 6. Settings: stats graphs, export
 - [ ] 7. Alerts, widgets, wallpapers
 - [ ] 8. Share-image templates

@@ -89,3 +89,71 @@ data class TitleDetails(
 data class RatingDistribution(val average: Double, val votes: Int, val counts: List<Int>) {
     val max: Int get() = counts.maxOrNull() ?: 0
 }
+
+data class AnimeCharacter(
+    val id: Long,
+    val name: String,
+    val role: String?,
+    val imageUrl: String?,
+    val voiceActor: String?,
+    val voiceActorImageUrl: String?,
+)
+
+data class AnimeRef(val id: Long, val title: String, val coverUrl: String?, val format: String?, val relation: String?)
+
+data class AnimeTag(val name: String, val rank: Int, val spoiler: Boolean)
+
+data class AnimeLink(val site: String, val url: String, val color: String?, val iconUrl: String?)
+
+data class AnimeReview(
+    val id: Long,
+    val summary: String,
+    val score: Int?,
+    val upVotes: Int,
+    val downVotes: Int,
+    val author: String?,
+    val authorAvatar: String?,
+    val url: String?,
+)
+
+data class AnimeDetails(
+    val id: Long,
+    val malId: Long?,
+    val title: String,
+    val romaji: String?,
+    val native: String?,
+    val coverUrl: String?,
+    val bannerUrl: String?,
+    val coverColor: String?,
+    val description: String?,
+    val format: String?,
+    val status: String?,
+    val episodes: Int?,
+    val durationMinutes: Int?,
+    val season: String?,
+    val seasonYear: Int?,
+    val score: Int?,
+    val popularity: Int?,
+    val genres: List<String>,
+    val tags: List<AnimeTag>,
+    val studio: String?,
+    val nextEpisode: Int?,
+    val nextAiringAt: Instant?,
+    /** Ten buckets for scores 10..100. */
+    val scoreDistribution: List<Int>,
+    val statusDistribution: Map<String, Int>,
+    val characters: List<AnimeCharacter>,
+    val relations: List<AnimeRef>,
+    val recommendations: List<AnimeRef>,
+    val streamingLinks: List<AnimeLink>,
+    val reviews: List<AnimeReview>,
+    val siteUrl: String?,
+)
+
+data class AiringEntry(
+    val scheduleId: Long,
+    val anime: AnimeRef,
+    val episode: Int,
+    val airingAt: Instant,
+    val popularity: Int,
+)

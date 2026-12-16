@@ -162,6 +162,42 @@
     <string name="anime_previous_season">Previous season</string>
     <string name="anime_next_season">Next season</string>
     <string name="anime_next_episode">Ep %1$d %2$s</string>
+    <string name="anime_view_seasonal">Seasonal</string>
+    <string name="anime_view_airing">Airing</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="anime_next_episode_long">Episode %1$d airs %2$s</string>
+    <string name="anime_open_episodes">Episodes &amp; comments</string>
+    <string name="anime_no_mapping">Episode tracking isn\'t available for this title yet</string>
+    <string name="anime_discuss">Discuss on AniList</string>
+    <string name="anime_open_anilist">Open on AniList</string>
+    <string name="anime_score_distribution">Scores</string>
+    <string name="anime_status_distribution">AniList users</string>
+    <string name="anime_score_label">AniList</string>
+    <string name="anime_tags">Tags</string>
+    <string name="anime_show_spoiler_tags">Show spoiler tags</string>
+    <string name="anime_hide_spoiler_tags">Hide spoiler tags</string>
+    <string name="anime_characters">Characters</string>
+    <string name="anime_relations">Related</string>
+    <string name="anime_recommendations">Recommendations</string>
+    <string name="anime_where_to_watch">Where to watch</string>
+    <string name="anime_reviews">Reviews</string>
+    <string name="anime_review_score">%1$d/100</string>
+    <string name="anime_studio">Studio</string>
+    <string name="anime_list_current">Watching</string>
+    <string name="anime_list_planning">Planning</string>
+    <string name="anime_list_completed">Completed</string>
+    <string name="anime_list_dropped">Dropped</string>
+    <string name="anime_list_paused">Paused</string>
+    <string name="anime_attribution">Anime data from AniList. Episode mapping from Fribb\'s anime-lists.</string>
+    <plurals name="anime_episode_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="anime_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
 
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
@@ -194,7 +230,7 @@
     <string name="settings_crash_reports_summary">Off by default. Nothing else is ever collected.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
-    <string name="settings_credits">Data from TMDB, Trakt and AniList. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="settings_credits">Data from TMDB, Trakt and AniList. Anime episode mapping from Fribb\'s anime-lists. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="interval_6h">Every 6 hours</string>
     <string name="interval_8h">Every 8 hours</string>
     <string name="interval_12h">Every 12 hours</string>

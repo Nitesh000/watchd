@@ -25,6 +25,47 @@ object AniListQueries {
         }
     """.trimIndent()
 
+    val MEDIA_DETAIL = """
+        query (${'$'}id: Int) {
+          media: Media(id: ${'$'}id, type: ANIME) {
+            id idMal
+            title { romaji english native userPreferred }
+            coverImage { extraLarge large color }
+            bannerImage description(asHtml: false) format status episodes duration season seasonYear
+            averageScore popularity genres
+            tags { name rank isMediaSpoiler isGeneralSpoiler }
+            studios(isMain: true) { nodes { name } }
+            nextAiringEpisode { episode airingAt timeUntilAiring }
+            stats { scoreDistribution { score amount } statusDistribution { status amount } }
+            characters(sort: [ROLE, RELEVANCE], perPage: 16) {
+              edges { role node { id name { userPreferred } image { large } }
+                voiceActors(language: JAPANESE, sort: RELEVANCE) { id name { userPreferred } image { large } } }
+            }
+            relations { edges { relationType node { id type format title { userPreferred } coverImage { large } } } }
+            recommendations(sort: RATING_DESC, perPage: 12) {
+              nodes { mediaRecommendation { id type format title { userPreferred } coverImage { large } } }
+            }
+            externalLinks { site url type color icon }
+            reviews(sort: RATING_DESC, perPage: 5) {
+              nodes { id summary score rating ratingAmount siteUrl user { name avatar { medium } } }
+            }
+            siteUrl
+          }
+        }
+    """.trimIndent()
+
+    val AIRING = """
+        query (${'$'}from: Int, ${'$'}to: Int, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 50) {
+            pageInfo { hasNextPage currentPage }
+            airingSchedules(airingAt_greater: ${'$'}from, airingAt_lesser: ${'$'}to, sort: TIME) {
+              id episode airingAt
+              media { id idMal isAdult title { romaji english userPreferred } coverImage { large color } format popularity }
+            }
+          }
+        }
+    """.trimIndent()
+
     val MEDIA = """
         query (${'$'}id: Int) {
           media: Media(id: ${'$'}id, type: ANIME) {

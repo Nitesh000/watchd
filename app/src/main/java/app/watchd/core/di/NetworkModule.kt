@@ -6,6 +6,7 @@ import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.data.auth.TraktAuthenticator
 import app.watchd.core.network.anilist.AniListApi
+import app.watchd.core.network.animelists.AnimeListsApi
 import app.watchd.core.network.tmdb.TmdbApi
 import app.watchd.core.network.tmdb.TmdbAuthInterceptor
 import app.watchd.core.network.trakt.TraktApi
@@ -88,6 +89,14 @@ object NetworkModule {
         client = base,
         json = json,
     ).create(AniListApi::class.java)
+
+    @Provides
+    @Singleton
+    fun animeLists(base: OkHttpClient, json: Json): AnimeListsApi = retrofit(
+        baseUrl = AnimeListsApi.BASE_URL,
+        client = base,
+        json = json,
+    ).create(AnimeListsApi::class.java)
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(baseUrl)

@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.watchd.core.common.AnimeSeason
 import app.watchd.core.data.anime.AnimeRepository
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.model.AiringEntry
 import app.watchd.core.model.AnimeItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -19,7 +21,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class AnimeView { Seasonal, Airing }
+
 data class AnimeUiState(
+    val view: AnimeView = AnimeView.Seasonal,
+    val airing: List<AiringEntry> = emptyList(),
+    val airingLoading: Boolean = false,
+    val airingError: String? = null,
     val season: AnimeSeason,
     val isCurrentSeason: Boolean,
     val loading: Boolean = true,
@@ -31,7 +39,7 @@ data class AnimeUiState(
 class AnimeViewModel @Inject constructor(
     private val repository: AnimeRepository,
     private val settings: SettingsRepository,
-    clock: Clock,
+    private val clock: Clock,
 ) : ViewModel() {
     private val currentSeason = AnimeSeason.of(LocalDate.now(clock))
     private val _state = MutableStateFlow(AnimeUiState(season = currentSeason, isCurrentSeason = true))
@@ -40,6 +48,31 @@ class AnimeViewModel @Inject constructor(
 
     init {
         load(currentSeason)
+    }
+
+    fun setView(view: AnimeView) {
+        _state.update { it.copy(view = view) }
+        if (view == AnimeView.Airing && _state.value.airing.isEmpty()) loadAiring()
+    }
+
+    fun loadAiring() {
+        _state.update { it.copy(airingLoading = true, airingError = null) }
+        viewModelScope.launch {
+            try {
+                val now = clock.instant()
+                val hideAdult = settings.settings.first().hideAdult
+                val items = repository.airing(
+                    now.minus(Duration.ofHours(1)),
+                    now.plus(Duration.ofDays(7)),
+                    includeAdult = !hideAdult,
+                )
+                _state.update { it.copy(airing = items, airingLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                _state.update { it.copy(airingLoading = false, airingError = e.message) }
+            }
+        }
     }
 
     fun previousSeason() = load(_state.value.season.previous())

@@ -16,6 +16,8 @@ val LocalNavAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null 
 /** Stable key so a poster on any list morphs into the poster on the title page. */
 fun posterKey(type: String, id: Long): String = "poster-$type-$id"
 
+fun animeCoverKey(aniListId: Long): String = "anime-cover-$aniListId"
+
 /**
  * Modifier for an element that morphs between screens (poster to title page). Falls back to a
  * no-op when there is no shared transition in scope, for example in previews and widgets.

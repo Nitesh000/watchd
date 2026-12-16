@@ -1,0 +1,156 @@
+package app.watchd.core.network.anilist
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class MediaDetailData(val media: AniMediaDetailDto? = null)
+
+@Serializable
+data class AniMediaDetailDto(
+    val id: Long,
+    val idMal: Long? = null,
+    val title: AniTitleFull = AniTitleFull(),
+    val coverImage: AniCoverImage? = null,
+    val bannerImage: String? = null,
+    val description: String? = null,
+    val format: String? = null,
+    val status: String? = null,
+    val episodes: Int? = null,
+    val duration: Int? = null,
+    val season: String? = null,
+    val seasonYear: Int? = null,
+    val averageScore: Int? = null,
+    val popularity: Int? = null,
+    val genres: List<String> = emptyList(),
+    val tags: List<AniTag> = emptyList(),
+    val studios: AniStudios? = null,
+    val nextAiringEpisode: AniAiring? = null,
+    val stats: AniStats? = null,
+    val characters: AniCharacterConnection? = null,
+    val relations: AniRelationConnection? = null,
+    val recommendations: AniRecommendationConnection? = null,
+    val externalLinks: List<AniExternalLink> = emptyList(),
+    val reviews: AniReviewConnection? = null,
+    val siteUrl: String? = null,
+)
+
+@Serializable
+data class AniTitleFull(
+    val romaji: String? = null,
+    val english: String? = null,
+    val native: String? = null,
+    val userPreferred: String? = null,
+) {
+    val display: String get() = english ?: userPreferred ?: romaji.orEmpty()
+}
+
+@Serializable
+data class AniTag(
+    val name: String,
+    val rank: Int = 0,
+    val isMediaSpoiler: Boolean = false,
+    val isGeneralSpoiler: Boolean = false,
+)
+
+@Serializable
+data class AniStats(
+    val scoreDistribution: List<AniScoreAmount> = emptyList(),
+    val statusDistribution: List<AniStatusAmount> = emptyList(),
+)
+
+@Serializable
+data class AniScoreAmount(val score: Int, val amount: Int)
+
+@Serializable
+data class AniStatusAmount(val status: String, val amount: Int)
+
+@Serializable
+data class AniCharacterConnection(val edges: List<AniCharacterEdge> = emptyList())
+
+@Serializable
+data class AniCharacterEdge(
+    val role: String? = null,
+    val node: AniPerson,
+    val voiceActors: List<AniPerson> = emptyList(),
+)
+
+@Serializable
+data class AniPerson(val id: Long, val name: AniName = AniName(), val image: AniImage? = null)
+
+@Serializable
+data class AniName(val userPreferred: String? = null)
+
+@Serializable
+data class AniImage(val large: String? = null, val medium: String? = null)
+
+@Serializable
+data class AniRelationConnection(val edges: List<AniRelationEdge> = emptyList())
+
+@Serializable
+data class AniRelationEdge(val relationType: String? = null, val node: AniMediaRef)
+
+@Serializable
+data class AniMediaRef(
+    val id: Long,
+    val type: String? = null,
+    val format: String? = null,
+    val title: AniTitle = AniTitle(),
+    val coverImage: AniCoverImage? = null,
+)
+
+@Serializable
+data class AniRecommendationConnection(val nodes: List<AniRecommendation> = emptyList())
+
+@Serializable
+data class AniRecommendation(val mediaRecommendation: AniMediaRef? = null)
+
+@Serializable
+data class AniExternalLink(
+    val site: String,
+    val url: String,
+    val type: String? = null,
+    val color: String? = null,
+    val icon: String? = null,
+)
+
+@Serializable
+data class AniReviewConnection(val nodes: List<AniReview> = emptyList())
+
+@Serializable
+data class AniReview(
+    val id: Long,
+    val summary: String? = null,
+    val score: Int? = null,
+    /** Number of users who rated the review helpful (AniList's "up" votes). */
+    val rating: Int = 0,
+    /** Total number of helpful/unhelpful votes. */
+    val ratingAmount: Int = 0,
+    val siteUrl: String? = null,
+    val user: AniUser? = null,
+)
+
+@Serializable
+data class AniUser(val name: String, val avatar: AniImage? = null)
+
+@Serializable
+data class AiringPageData(val page: AiringPage)
+
+@Serializable
+data class AiringPage(
+    val pageInfo: AniPageInfo = AniPageInfo(),
+    val airingSchedules: List<AniAiringSchedule> = emptyList(),
+)
+
+@Serializable
+data class AniAiringSchedule(val id: Long, val episode: Int, val airingAt: Long, val media: AniAiringMedia)
+
+@Serializable
+data class AniAiringMedia(
+    val id: Long,
+    val idMal: Long? = null,
+    val isAdult: Boolean = false,
+    val title: AniTitle = AniTitle(),
+    val coverImage: AniCoverImage? = null,
+    val format: String? = null,
+    val popularity: Int? = null,
+)
