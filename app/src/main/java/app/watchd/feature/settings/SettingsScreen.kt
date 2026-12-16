@@ -1,0 +1,198 @@
+package app.watchd.feature.settings
+
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.watchd.BuildConfig
+import app.watchd.R
+import app.watchd.core.data.settings.FetchInterval
+import app.watchd.core.data.settings.ThemeMode
+
+@Composable
+fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
+    val s by viewModel.settings.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }, scrollBehavior = scrollBehavior)
+        }
+    ) { padding ->
+        LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp)) {
+            section(R.string.settings_appearance)
+            item { ThemeModePicker(s.themeMode, viewModel::setThemeMode) }
+            item {
+                SwitchRow(
+                    R.string.settings_amoled,
+                    R.string.settings_amoled_summary,
+                    s.amoledBlack,
+                    viewModel::setAmoled
+                )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                item {
+                    SwitchRow(
+                        R.string.settings_dynamic_color,
+                        R.string.settings_dynamic_color_summary,
+                        s.dynamicColor,
+                        viewModel::setDynamicColor
+                    )
+                }
+            }
+
+            section(R.string.settings_sync)
+            item {
+                SwitchRow(
+                    R.string.settings_alerts,
+                    R.string.settings_alerts_summary,
+                    s.newEpisodeAlerts,
+                    viewModel::setAlerts
+                )
+            }
+            item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
+            item { SwitchRow(R.string.settings_wifi_only, null, s.wifiOnly, viewModel::setWifiOnly) }
+
+            section(R.string.settings_content)
+            item {
+                SwitchRow(
+                    R.string.settings_spoiler_safe,
+                    R.string.settings_spoiler_safe_summary,
+                    s.spoilerSafe,
+                    viewModel::setSpoilerSafe
+                )
+            }
+            item { SwitchRow(R.string.settings_specials, null, s.showSpecials, viewModel::setShowSpecials) }
+            item { SwitchRow(R.string.settings_hide_adult, null, s.hideAdult, viewModel::setHideAdult) }
+
+            section(R.string.settings_privacy)
+            item {
+                SwitchRow(
+                    R.string.settings_crash_reports,
+                    R.string.settings_crash_reports_summary,
+                    s.crashReportsOptIn,
+                    viewModel::setCrashReports
+                )
+            }
+
+            section(R.string.settings_about)
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
+                    supportingContent = { Text(stringResource(R.string.settings_credits)) }
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListScope.section(@StringRes title: Int) {
+    item(key = "section-$title") {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(@StringRes title: Int, @StringRes summary: Int?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    ListItem(
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = summary?.let { { Text(stringResource(it)) } },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = {
+                    haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    onChange(it)
+                }
+            )
+        }
+    )
+}
+
+@Composable
+private fun ThemeModePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val labels = mapOf(
+        ThemeMode.System to R.string.settings_theme_system,
+        ThemeMode.Light to R.string.settings_theme_light,
+        ThemeMode.Dark to R.string.settings_theme_dark
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        ThemeMode.entries.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = mode == selected,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size)
+            ) { Text(stringResource(labels.getValue(mode))) }
+        }
+    }
+}
+
+@StringRes
+private fun FetchInterval.label(): Int = when (this) {
+    FetchInterval.Hours6 -> R.string.interval_6h
+    FetchInterval.Hours8 -> R.string.interval_8h
+    FetchInterval.Hours12 -> R.string.interval_12h
+    FetchInterval.Hours24 -> R.string.interval_24h
+    FetchInterval.Days2 -> R.string.interval_2d
+    FetchInterval.Weekly -> R.string.interval_weekly
+}
+
+@Composable
+private fun FetchIntervalPicker(selected: FetchInterval, onSelect: (FetchInterval) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_fetch_interval)) },
+            supportingContent = { Text(stringResource(selected.label())) },
+            modifier = Modifier.clickable { expanded = true }
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            FetchInterval.entries.forEach { interval ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(interval.label())) },
+                    onClick = {
+                        onSelect(interval)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}

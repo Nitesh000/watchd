@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an idea for Watchd
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How should it work? Mockups welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Continue watching
+        - Movies & TV
+        - Anime
+        - Title pages / comments
+        - Settings / stats / export
+        - Alerts / widgets
+        - Other
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

@@ -1,0 +1,58 @@
+package app.watchd.core.network.anilist
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class GraphQlResponse<T>(val data: T? = null, val errors: List<GraphQlError> = emptyList())
+
+@Serializable
+data class GraphQlError(val message: String, val status: Int? = null)
+
+@Serializable
+data class PageData<T>(val page: AniPage<T>)
+
+/** AniList's root `Page` field, aliased to `page` in [AniListQueries]. */
+@Serializable
+data class AniPage<T>(val pageInfo: AniPageInfo = AniPageInfo(), val media: List<T> = emptyList())
+
+@Serializable
+data class AniPageInfo(val hasNextPage: Boolean = false, val currentPage: Int = 1)
+
+@Serializable
+data class MediaData(val media: AniMediaDto? = null)
+
+@Serializable
+data class AniMediaDto(
+    val id: Long,
+    val idMal: Long? = null,
+    val title: AniTitle = AniTitle(),
+    val coverImage: AniCoverImage? = null,
+    val bannerImage: String? = null,
+    val averageScore: Int? = null,
+    val episodes: Int? = null,
+    val format: String? = null,
+    val status: String? = null,
+    val season: String? = null,
+    val seasonYear: Int? = null,
+    val genres: List<String> = emptyList(),
+    val nextAiringEpisode: AniAiring? = null,
+    val studios: AniStudios? = null,
+    val description: String? = null
+)
+
+@Serializable
+data class AniTitle(val romaji: String? = null, val english: String? = null, val userPreferred: String? = null) {
+    val display: String get() = english ?: userPreferred ?: romaji.orEmpty()
+}
+
+@Serializable
+data class AniCoverImage(val extraLarge: String? = null, val large: String? = null, val color: String? = null)
+
+@Serializable
+data class AniAiring(val episode: Int, val airingAt: Long, val timeUntilAiring: Long = 0)
+
+@Serializable
+data class AniStudios(val nodes: List<AniStudio> = emptyList())
+
+@Serializable
+data class AniStudio(val name: String)

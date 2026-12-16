@@ -1,0 +1,63 @@
+package app.watchd.core.network.tmdb
+
+import retrofit2.http.GET
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** TMDB v3, authenticated with a v4 read-access token (see [TmdbAuthInterceptor]). */
+interface TmdbApi {
+    @GET("trending/{mediaType}/{window}")
+    suspend fun trending(
+        @Path("mediaType") mediaType: String = "all",
+        @Path("window") window: String = "week",
+        @Query("page") page: Int = 1,
+        @Query("language") language: String? = null
+    ): TmdbPage<TmdbMediaDto>
+
+    @GET("search/multi")
+    suspend fun searchMulti(
+        @Query("query") query: String,
+        @Query("page") page: Int = 1,
+        @Query("include_adult") includeAdult: Boolean = false
+    ): TmdbPage<TmdbMediaDto>
+
+    @GET("discover/{mediaType}")
+    suspend fun discover(
+        @Path("mediaType") mediaType: String,
+        @Query("page") page: Int = 1,
+        @Query("sort_by") sortBy: String = "popularity.desc",
+        @Query("with_genres") withGenres: String? = null,
+        @Query("with_original_language") language: String? = null,
+        @Query("with_origin_country") country: String? = null,
+        @Query("vote_count.gte") minVotes: Int? = null,
+        @Query("include_adult") includeAdult: Boolean = false
+    ): TmdbPage<TmdbMediaDto>
+
+    @GET("genre/{mediaType}/list")
+    suspend fun genres(@Path("mediaType") mediaType: String): TmdbGenres
+
+    @GET("movie/{id}")
+    suspend fun movie(
+        @Path("id") id: Long,
+        @Query("append_to_response") append: String = DETAIL_APPENDS
+    ): TmdbDetailsDto
+
+    @GET("tv/{id}")
+    suspend fun tv(
+        @Path("id") id: Long,
+        @Query("append_to_response") append: String = DETAIL_APPENDS
+    ): TmdbDetailsDto
+
+    @GET("tv/{id}/season/{season}")
+    suspend fun season(@Path("id") id: Long, @Path("season") season: Int): TmdbSeasonDto
+
+    companion object {
+        const val BASE_URL = "https://api.themoviedb.org/3/"
+        const val IMAGE_BASE = "https://image.tmdb.org/t/p/"
+        const val DETAIL_APPENDS = "videos,credits,watch/providers,keywords,similar,release_dates,content_ratings"
+
+        fun poster(path: String?, size: String = "w342"): String? = path?.let { "$IMAGE_BASE$size$it" }
+        fun backdrop(path: String?, size: String = "w1280"): String? = path?.let { "$IMAGE_BASE$size$it" }
+        fun original(path: String?): String? = path?.let { "${IMAGE_BASE}original$it" }
+    }
+}

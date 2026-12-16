@@ -1,0 +1,31 @@
+# Watchd: notes for coding agents
+
+Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the structure.
+
+## Build
+
+- JDK 21, Android SDK with `platforms;android-37.2` (`compileSdk = release(37) { minorApiLevel = 2 }`).
+- Cloud sessions: the SDK isn't preinstalled. Install the command-line tools into `/opt/android-sdk`, then `sdkmanager "platform-tools" "platforms;android-37.2"`, and write `sdk.dir=/opt/android-sdk` to `local.properties`.
+- Check everything: `./gradlew ktlintCheck detekt testDebugUnitTest assembleDebug`.
+- Auto-format: `./gradlew ktlintFormat`.
+
+## Conventions
+
+- AGP 9 with built-in Kotlin. Don't apply `org.jetbrains.kotlin.android`.
+- Kotlin is pinned to 2.4.x because Hilt 2.61 can't read Kotlin 2.5 metadata yet.
+- Detekt 2.0 (`dev.detekt`) with compose-rules. Composables take `modifier: Modifier = Modifier`.
+- Application ID `in.thecodingant.watchd`. The Kotlin package and namespace is `app.watchd`, because `in` is a Kotlin keyword.
+- Every user-facing string goes in `strings.xml`. Use plurals for counts.
+- Use skeletons (`SkeletonBox`, `PosterSkeleton`), never spinners.
+
+## Progress (build order from the plan)
+
+- [x] 1. Project setup: theme, app shell, network layer, CI, repo docs
+- [ ] 2. Trakt sign-in and Continue watching
+- [ ] 3. Movies & TV browse, filters, search, title pages
+- [ ] 4. Episode pages and comments with spoiler blur
+- [ ] 5. Anime tab details and the AniList-to-Trakt mapping
+- [ ] 6. Settings: stats graphs, export
+- [ ] 7. Alerts, widgets, wallpapers
+- [ ] 8. Share-image templates
+- [ ] 9. Website, store assets, release
