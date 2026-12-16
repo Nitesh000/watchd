@@ -85,6 +85,7 @@ internal fun FribbEntry.toEntity(): AnimeMappingEntity? {
     if (tv == null && movie == null) return null
     return AnimeMappingEntity(
         anilistId = anilist,
+        malId = malId,
         tmdbTvId = tv,
         tmdbMovieId = movie,
         season = season?.get("tmdb"),

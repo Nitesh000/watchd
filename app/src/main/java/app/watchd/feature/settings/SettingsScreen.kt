@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +24,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,7 +50,16 @@ import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ThemeMode
 
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenStats: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    dataViewModel: DataViewModel = hiltViewModel(),
+) {
+    val snackbar = remember { SnackbarHostState() }
+    val dataActions = rememberDataActions(dataViewModel, snackbar)
+    val busy by dataViewModel.busy.collectAsStateWithLifecycle()
+    val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -52,6 +67,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }, scrollBehavior = scrollBehavior)
         },
@@ -89,6 +105,15 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                 }
             }
 
+            item(key = "stats") {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.stats_entry)) },
+                    supportingContent = { Text(stringResource(R.string.stats_entry_summary)) },
+                    leadingContent = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenStats),
+                )
+            }
+
             section(R.string.settings_appearance)
             item { ThemeModePicker(s.themeMode, viewModel::setThemeMode) }
             item {
@@ -121,6 +146,17 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
             }
             item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
             item { SwitchRow(R.string.settings_wifi_only, null, s.wifiOnly, viewModel::setWifiOnly) }
+            item(key = "sync-now") {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_sync_now)) },
+                    supportingContent = { Text(stringResource(R.string.settings_sync_now_summary)) },
+                    leadingContent = { Icon(Icons.Rounded.Sync, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = dataViewModel::syncNow),
+                )
+            }
+
+            section(R.string.data_section)
+            dataItems(dataActions, busy)
 
             section(R.string.settings_content)
             item {
@@ -133,6 +169,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
             }
             item { SwitchRow(R.string.settings_specials, null, s.showSpecials, viewModel::setShowSpecials) }
             item { SwitchRow(R.string.settings_hide_adult, null, s.hideAdult, viewModel::setHideAdult) }
+
+            section(R.string.blocked_title)
+            blockedItems(blocked, dataViewModel::unblock)
 
             section(R.string.settings_privacy)
             item {

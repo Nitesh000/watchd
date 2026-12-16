@@ -51,6 +51,7 @@ import app.watchd.feature.episodes.SeasonScreen
 import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.SettingsScreen
+import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
 import kotlin.reflect.KClass
 
@@ -146,7 +147,8 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
                             onBack = navController::navigateUp,
                         )
                     }
-                    destination<SettingsRoute> { SettingsScreen() }
+                    destination<SettingsRoute> { SettingsScreen(onOpenStats = { navController.navigate(StatsRoute) }) }
+                    destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
                     destination<SearchRoute> {
                         SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
                     }
@@ -181,6 +183,7 @@ private val FULL_SCREEN_ROUTES = listOf(
     SeasonRoute::class,
     EpisodeRoute::class,
     AnimeDetailRoute::class,
+    StatsRoute::class,
 )
 
 /** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */

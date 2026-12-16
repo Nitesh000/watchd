@@ -32,3 +32,6 @@ data class EpisodeRoute(val showTmdbId: Long, val season: Int, val episode: Int,
 
 @Serializable
 data class AnimeDetailRoute(val aniListId: Long, val title: String = "", val coverUrl: String? = null)
+
+@Serializable
+data object StatsRoute

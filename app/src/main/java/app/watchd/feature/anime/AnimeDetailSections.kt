@@ -385,7 +385,7 @@ private fun StatusBar(distribution: Map<String, Int>) {
         MaterialTheme.colorScheme.tertiary,
         MaterialTheme.colorScheme.secondary,
         MaterialTheme.colorScheme.outline,
-        MaterialTheme.colorScheme.error,
+        MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(stringResource(R.string.anime_status_distribution))

@@ -54,6 +54,15 @@ object AniListQueries {
         }
     """.trimIndent()
 
+    val BY_IDS = """
+        query (${'$'}ids: [Int], ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 50) {
+            pageInfo { hasNextPage currentPage }
+            media(id_in: ${'$'}ids, type: ANIME) { $MEDIA_CARD_FIELDS }
+          }
+        }
+    """.trimIndent()
+
     val AIRING = """
         query (${'$'}from: Int, ${'$'}to: Int, ${'$'}page: Int) {
           page: Page(page: ${'$'}page, perPage: 50) {

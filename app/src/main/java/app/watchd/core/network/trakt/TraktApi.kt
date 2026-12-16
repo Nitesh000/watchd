@@ -1,5 +1,7 @@
 package app.watchd.core.network.trakt
 
+import kotlinx.serialization.json.JsonElement
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -121,9 +123,39 @@ interface TraktApi {
     @GET("users/me/stats")
     suspend fun myStats(): TraktStats
 
+    // --- History, ratings, export ---
+    /** Full watch history, newest first. The page count comes back in the X-Pagination-Page-Count header. */
+    @GET("sync/history")
+    suspend fun historyPage(
+        @Query("start_at") startAt: String?,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int = HISTORY_PAGE_SIZE,
+        @Query("extended") extended: String = "full",
+    ): Response<List<TraktHistoryEntry>>
+
+    /** [type] is "movies", "shows", "seasons" or "episodes". */
+    @GET("sync/ratings/{type}")
+    suspend fun myRatings(@Path("type") type: String): List<TraktRatingItem>
+
+    @POST("sync/ratings")
+    suspend fun addRatings(@Body body: TraktRatingsBody): TraktSyncResponse
+
+    @GET("search/{type}")
+    suspend fun search(
+        @Path("type") type: String,
+        @Query("query") query: String,
+        @Query("years") year: Int? = null,
+        @Query("limit") limit: Int = 1,
+    ): List<TraktSearchResult>
+
+    /** Any sync endpoint as raw JSON, for the Trakt export. [path] is relative to sync/, such as "watched/shows". */
+    @GET("sync/{path}")
+    suspend fun rawSync(@Path("path", encoded = true) path: String): JsonElement
+
     companion object {
         const val BASE_URL = "https://api.trakt.tv/"
         const val AUTHORIZE_URL = "https://trakt.tv/oauth/authorize"
         const val API_VERSION = "2"
+        const val HISTORY_PAGE_SIZE = 250
     }
 }

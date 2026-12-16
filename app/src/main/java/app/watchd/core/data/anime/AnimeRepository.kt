@@ -20,11 +20,16 @@ import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 @Singleton
 class AnimeRepository @Inject constructor(private val api: AniListApi) {
+    private companion object {
+        const val BATCH = 50
+    }
 
     suspend fun seasonal(season: AnimeSeason, page: Int = 1, includeAdult: Boolean = false): List<AnimeItem> {
         val response = api.seasonal(
@@ -40,6 +45,21 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         )
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
         return response.data?.page?.media.orEmpty().map { it.toAnimeItem() }
+    }
+
+    /** Card data for many AniList ids, 50 per request. */
+    suspend fun byIds(ids: Collection<Long>): List<AnimeItem> = ids.distinct().chunked(BATCH).flatMap { chunk ->
+        val response = api.seasonal(
+            GraphQlRequest(
+                query = AniListQueries.BY_IDS,
+                variables = buildJsonObject {
+                    put("ids", JsonArray(chunk.map { JsonPrimitive(it) }))
+                    put("page", 1)
+                },
+            ),
+        )
+        response.errors.firstOrNull()?.let { throw IOException(it.message) }
+        response.data?.page?.media.orEmpty().map { it.toAnimeItem() }
     }
 
     suspend fun details(id: Long): AnimeDetails {

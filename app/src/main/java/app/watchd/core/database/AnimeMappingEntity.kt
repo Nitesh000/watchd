@@ -12,6 +12,7 @@ import androidx.room.Transaction
 @Entity(tableName = "anime_mapping")
 data class AnimeMappingEntity(
     @PrimaryKey val anilistId: Long,
+    val malId: Long? = null,
     val tmdbTvId: Long?,
     val tmdbMovieId: Long?,
     /** TMDB season number, when known. */
@@ -24,6 +25,12 @@ data class AnimeMappingEntity(
 interface AnimeMappingDao {
     @Query("SELECT * FROM anime_mapping WHERE anilistId = :anilistId")
     suspend fun get(anilistId: Long): AnimeMappingEntity?
+
+    @Query("SELECT * FROM anime_mapping WHERE malId = :malId LIMIT 1")
+    suspend fun byMalId(malId: Long): AnimeMappingEntity?
+
+    @Query("SELECT * FROM anime_mapping WHERE tmdbTvId IN (:tmdbIds) AND malId IS NOT NULL")
+    suspend fun byTmdbTv(tmdbIds: List<Long>): List<AnimeMappingEntity>
 
     @Query("SELECT COUNT(*) FROM anime_mapping")
     suspend fun count(): Int
