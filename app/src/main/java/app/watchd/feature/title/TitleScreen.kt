@@ -2,8 +2,10 @@ package app.watchd.feature.title
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -48,6 +51,7 @@ fun TitleScreen(
     onOpenTitle: (MediaItem) -> Unit,
     onOpenSeason: (showTmdbId: Long, season: Int, showTitle: String) -> Unit,
     onBack: () -> Unit,
+    onShare: (type: MediaType, tmdbId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TitleViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
@@ -135,18 +139,30 @@ fun TitleScreen(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
-            WallpaperButton(
-                options = listOfNotNull(
-                    details?.backdropOriginalUrl?.let {
-                        WallpaperOption(stringResource(R.string.wallpaper_backdrop), it, BACKDROP_RATIO)
-                    },
-                    details?.posterOriginalUrl?.let {
-                        WallpaperOption(stringResource(R.string.wallpaper_poster), it, POSTER_RATIO)
-                    },
-                ),
-                name = details?.title.orEmpty(),
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
-            )
+            Row(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WallpaperButton(
+                    options = listOfNotNull(
+                        details?.backdropOriginalUrl?.let {
+                            WallpaperOption(stringResource(R.string.wallpaper_backdrop), it, BACKDROP_RATIO)
+                        },
+                        details?.posterOriginalUrl?.let {
+                            WallpaperOption(stringResource(R.string.wallpaper_poster), it, POSTER_RATIO)
+                        },
+                    ),
+                    name = details?.title.orEmpty(),
+                )
+                FilledTonalIconButton(
+                    onClick = { onShare(state.type, state.route.tmdbId) },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
+                    ),
+                ) {
+                    Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share_open))
+                }
+            }
         }
     }
 }

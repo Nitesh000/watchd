@@ -315,6 +315,44 @@
     <string name="wallpaper_banner">Banner</string>
     <string name="wallpaper_cover">Cover</string>
 
+    <!-- Share images -->
+    <string name="share_title">Share</string>
+    <string name="share_open">Share image</string>
+    <string name="share_action">Share</string>
+    <string name="share_chooser">Share your card</string>
+    <string name="share_story">Story</string>
+    <string name="share_square">Square</string>
+    <string name="share_your_rating">Your rating: %1$d</string>
+    <string name="share_your_rating_none">Your rating: –</string>
+    <string name="share_rating_out_of_ten">%1$d/10</string>
+    <string name="share_kicker_watched">Just watched</string>
+    <string name="share_kicker_finished">Finished</string>
+    <string name="share_stat_time">Time watched</string>
+    <string name="share_stat_plays">Plays</string>
+    <string name="share_stat_score">Score</string>
+    <string name="share_stat_year">Year</string>
+    <string name="share_brand">WATCHD</string>
+    <string name="share_admit_one">Admit one</string>
+    <string name="share_label_date">Date</string>
+    <string name="share_label_total">Total</string>
+    <string name="share_label_play">Play</string>
+    <plurals name="share_times_watched">
+        <item quantity="one">watched once</item>
+        <item quantity="other">watched %d times</item>
+    </plurals>
+    <string name="share_t_hero">Hero</string>
+    <string name="share_t_minimal">Minimal</string>
+    <string name="share_t_ticket">Ticket</string>
+    <string name="share_t_polaroid">Polaroid</string>
+    <string name="share_t_magazine">Magazine</string>
+    <string name="share_t_neon">Neon</string>
+    <string name="share_t_split">Split</string>
+    <string name="share_t_stats">Stats</string>
+    <string name="share_t_vhs">VHS</string>
+    <string name="share_t_receipt">Receipt</string>
+    <string name="share_t_glass">Glass</string>
+    <string name="share_t_big_rating">Big score</string>
+
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
     <string name="settings_account">Trakt account</string>
