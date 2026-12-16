@@ -1,6 +1,9 @@
 package app.watchd
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import app.watchd.core.sync.SyncScheduler
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -20,9 +23,22 @@ private const val DISK_CACHE_BYTES = 250L * 1024 * 1024
 @HiltAndroidApp
 class WatchdApp :
     Application(),
-    SingletonImageLoader.Factory {
+    SingletonImageLoader.Factory,
+    Configuration.Provider {
 
     @Inject lateinit var okHttp: Provider<OkHttpClient>
+
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject lateinit var syncScheduler: SyncScheduler
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        syncScheduler.start()
+    }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttp.get() })) }

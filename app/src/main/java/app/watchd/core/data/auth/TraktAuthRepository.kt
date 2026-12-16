@@ -2,6 +2,7 @@ package app.watchd.core.data.auth
 
 import android.net.Uri
 import app.watchd.BuildConfig
+import app.watchd.core.database.HistoryDao
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktRevokeRequest
@@ -31,6 +32,7 @@ class TraktAuthRepository @Inject constructor(
     private val api: TraktApi,
     private val store: TraktAuthStore,
     private val progressDao: ProgressDao,
+    private val historyDao: HistoryDao,
     private val clock: Clock,
 ) {
     val session: StateFlow<TraktSession?> = store.session
@@ -119,6 +121,7 @@ class TraktAuthRepository @Inject constructor(
     private suspend fun signOutLocally() {
         store.clear()
         progressDao.clearAll()
+        historyDao.clear()
     }
 
     private fun tokenRequest(code: String? = null, refreshToken: String? = null, grantType: String) = TraktTokenRequest(

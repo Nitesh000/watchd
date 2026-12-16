@@ -13,7 +13,7 @@ Watchd (with a lowercase **d**, so it reads as "watched") is a native Android ap
 - **Stats:** hours watched, plus monthly and yearly graphs and a year in review.
 - **Alerts:** local notifications at each episode's exact air time.
 - **Widgets:** next up, upcoming this week, countdown, stats, airing today and poster pick.
-- **Export:** Letterboxd CSV for movies, MAL XML for anime, Trakt JSON for TV.
+- **Export and import:** Letterboxd CSV for movies, MAL XML for anime, Trakt JSON for TV. Import from Letterboxd and MAL or AniList. Back up and restore settings.
 
 ### Design
 
@@ -80,7 +80,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 3. ✅ Movies & TV: browse, filters, search and title pages
 4. ✅ Episode pages and comments with the spoiler blur
 5. ✅ Anime tab on AniList, plus the AniList-to-Trakt mapping
-6. Settings: stats graphs, export and fetch interval
+6. ✅ Settings: stats graphs, export and fetch interval
 7. Alerts, widgets and wallpapers
 8. Share-image templates
 9. Website, store assets and the first Play Store release

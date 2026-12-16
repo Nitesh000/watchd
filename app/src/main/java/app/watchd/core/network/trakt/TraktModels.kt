@@ -56,10 +56,22 @@ data class TraktIds(
 )
 
 @Serializable
-data class TraktShow(val title: String? = null, val year: Int? = null, val ids: TraktIds)
+data class TraktShow(
+    val title: String? = null,
+    val year: Int? = null,
+    val ids: TraktIds,
+    val runtime: Int? = null,
+    val genres: List<String> = emptyList(),
+)
 
 @Serializable
-data class TraktMovie(val title: String? = null, val year: Int? = null, val ids: TraktIds)
+data class TraktMovie(
+    val title: String? = null,
+    val year: Int? = null,
+    val ids: TraktIds,
+    val runtime: Int? = null,
+    val genres: List<String> = emptyList(),
+)
 
 @Serializable
 data class TraktEpisode(
@@ -201,3 +213,28 @@ data class TraktStats(
 
 @Serializable
 data class TraktStatsBlock(val plays: Int = 0, val watched: Int = 0, val minutes: Long = 0)
+
+@Serializable
+data class TraktHistoryEntry(
+    val id: Long,
+    @SerialName("watched_at") val watchedAt: String,
+    val type: String,
+    val movie: TraktMovie? = null,
+    val show: TraktShow? = null,
+    val episode: TraktEpisode? = null,
+)
+
+@Serializable
+data class TraktRatingItem(
+    @SerialName("rated_at") val ratedAt: String? = null,
+    val rating: Int,
+    val type: String,
+    val movie: TraktMovie? = null,
+    val show: TraktShow? = null,
+)
+
+@Serializable
+data class TraktRatingsBody(val movies: List<TraktRatedMovie> = emptyList())
+
+@Serializable
+data class TraktRatedMovie(val ids: TraktIds, val rating: Int, @SerialName("rated_at") val ratedAt: String? = null)

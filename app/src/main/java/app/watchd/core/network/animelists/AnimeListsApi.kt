@@ -25,6 +25,7 @@ interface AnimeListsApi {
 @Serializable
 data class FribbEntry(
     @SerialName("anilist_id") val anilistId: Long? = null,
+    @SerialName("mal_id") val malId: Long? = null,
     /** `{"tv": 123}` or `{"movie": [456]}`; the movie value is sometimes a list. */
     @SerialName("themoviedb_id") val tmdb: JsonElement? = null,
     val season: Map<String, Int>? = null,

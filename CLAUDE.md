@@ -17,6 +17,8 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Application ID `in.thecodingant.watchd`. The Kotlin package and namespace is `app.watchd`, because `in` is a Kotlin keyword.
 - Every user-facing string goes in `strings.xml`. Use plurals for counts.
 - Use skeletons (`SkeletonBox`, `PosterSkeleton`), never spinners.
+- Charts use `BarChart` (one hue, tap a bar for its value, all values in the semantics description).
+- Background work goes through `SyncWorker`. Add post-sync work as a `SyncHook` multibinding.
 
 ## Progress (build order from the plan)
 
@@ -25,7 +27,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - [x] 3. Movies & TV browse, filters, search, title pages (seasons → episode pages come in 4)
 - [x] 4. Episode pages and comments with spoiler blur (report via trakt.tv, local block list)
 - [x] 5. Anime tab details and the AniList-to-Trakt mapping
-- [ ] 6. Settings: stats graphs, export
+- [x] 6. Settings: stats graphs, year in review, export/import (Letterboxd, MAL, Trakt JSON), settings backup, blocked users, WorkManager sync on the fetch interval
 - [ ] 7. Alerts, widgets, wallpapers
 - [ ] 8. Share-image templates
 - [ ] 9. Website, store assets, release
