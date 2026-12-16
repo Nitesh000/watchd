@@ -1,0 +1,543 @@
+package app.watchd.feature.title
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.BookmarkAdded
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.watchd.R
+import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
+import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.model.MediaItem
+import app.watchd.core.model.MediaType
+import app.watchd.core.model.Person
+import app.watchd.core.model.Provider
+import app.watchd.core.model.RatingDistribution
+import app.watchd.core.model.TitleDetails
+import app.watchd.core.model.Video
+import coil3.compose.AsyncImage
+import java.util.Locale
+
+private val HERO_HEIGHT = 300.dp
+private val HERO_POSTER_WIDTH = 120.dp
+private val POSTER_OVERLAP = 72.dp
+private const val OVERVIEW_COLLAPSED_LINES = 4
+private const val MINUTES_PER_HOUR = 60
+
+@Composable
+internal fun TitleHero(
+    type: MediaType,
+    tmdbId: Long,
+    title: String,
+    posterUrl: String?,
+    backdropUrl: String?,
+    details: TitleDetails?,
+) {
+    val background = MaterialTheme.colorScheme.surface
+    Column {
+        Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
+            if (backdropUrl != null) {
+                AsyncImage(
+                    model = backdropUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(0.4f to Color.Transparent, 1f to background),
+                ),
+            )
+        }
+        Row(
+            Modifier.padding(horizontal = 16.dp).offset(y = -POSTER_OVERLAP),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                shadowElevation = 6.dp,
+                modifier = Modifier.width(HERO_POSTER_WIDTH).aspectRatio(POSTER_ASPECT_RATIO),
+            ) {
+                AsyncImage(
+                    model = posterUrl,
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = sharedElementModifier(posterKey(type.name, tmdbId))
+                        .fillMaxSize()
+                        .clip(MaterialTheme.shapes.large),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (details != null) {
+                    Text(
+                        text = metaLine(details),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    details.rating?.let { rating ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.Star,
+                                null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = String.format(Locale.getDefault(), "%.1f", rating),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                "TMDB",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp - POSTER_OVERLAP))
+    }
+}
+
+@Composable
+private fun metaLine(details: TitleDetails): String {
+    val parts = mutableListOf<String>()
+    details.year?.let(parts::add)
+    details.runtimeMinutes?.takeIf { it > 0 }?.let { m ->
+        parts += if (m >= MINUTES_PER_HOUR) {
+            stringResource(R.string.title_runtime_hm, m / MINUTES_PER_HOUR, m % MINUTES_PER_HOUR)
+        } else {
+            stringResource(R.string.title_runtime_m, m)
+        }
+    }
+    if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) {
+        val count = details.seasons.count { it.number > 0 }
+        parts += pluralStringResource(R.plurals.title_seasons, count, count)
+    }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+internal fun TitleActions(
+    details: TitleDetails,
+    signedIn: Boolean,
+    onWatchlist: Boolean,
+    busy: Boolean,
+    onTrailer: () -> Unit,
+    onToggleWatchlist: () -> Unit,
+    onTick: (() -> Unit)?,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (details.videos.isNotEmpty()) {
+            Button(onClick = onTrailer) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.title_trailer))
+            }
+        }
+        if (signedIn) {
+            FilledTonalButton(onClick = onToggleWatchlist, enabled = !busy) {
+                Icon(
+                    if (onWatchlist) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd,
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist))
+            }
+            if (onTick != null) {
+                OutlinedButton(onClick = onTick, enabled = !busy) {
+                    Icon(Icons.Rounded.Check, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.title_watched))
+                }
+            }
+        }
+    }
+}
+
+internal fun LazyListScope.titleSections(
+    details: TitleDetails,
+    ratings: RatingDistribution?,
+    onOpenTitle: (MediaItem) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
+    if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
+    details.providers?.takeUnless { it.isEmpty }?.let { providers ->
+        item(key = "providers") { WhereToWatch(providers, onOpenUrl) }
+    }
+    ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
+    if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
+    if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast) }
+    if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) item(key = "seasons") { Seasons(details) }
+    if (details.similar.isNotEmpty()) item(key = "similar") { Similar(details.similar, onOpenTitle) }
+    item(key = "attribution") {
+        Text(
+            text = stringResource(R.string.title_attribution),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Genres(genres: List<String>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        genres.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+    }
+}
+
+@Composable
+private fun Overview(details: TitleDetails) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clickable {
+            expanded = !expanded
+        }.padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        details.tagline?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.titleSmall,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        details.overview?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = if (expanded) Int.MAX_VALUE else OVERVIEW_COLLAPSED_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WhereToWatch(providers: app.watchd.core.model.WatchProviders, onOpenUrl: (String) -> Unit) {
+    Column {
+        SectionHeader(stringResource(R.string.title_where_to_watch))
+        listOf(
+            R.string.providers_stream to providers.stream,
+            R.string.providers_free to providers.free,
+            R.string.providers_rent to providers.rent,
+            R.string.providers_buy to providers.buy,
+        ).filter { it.second.isNotEmpty() }.forEach { (label, list) ->
+            Text(
+                text = stringResource(label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(list, key = { "$label-${it.id}" }) { provider ->
+                    ProviderLogo(provider, onClick = { providers.link?.let(onOpenUrl) })
+                }
+            }
+        }
+        Text(
+            text = stringResource(
+                R.string.providers_justwatch,
+                Locale.Builder().setRegion(providers.country).build().displayCountry,
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ProviderLogo(provider: Provider, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(52.dp)) {
+        AsyncImage(model = provider.logoUrl, contentDescription = provider.name, contentScale = ContentScale.Crop)
+    }
+}
+
+@Composable
+private fun RatingGraph(ratings: RatingDistribution) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        SectionHeader(stringResource(R.string.title_ratings))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = String.format(Locale.getDefault(), "%.1f", ratings.average),
+                    style = MaterialTheme.typography.displaySmall,
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.title_votes, ratings.votes, ratings.votes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Trakt",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                Modifier.weight(1f).height(RATING_GRAPH_HEIGHT),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                ratings.counts.forEachIndexed { index, count ->
+                    val fraction = if (ratings.max == 0) 0f else count.toFloat() / ratings.max
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(fraction.coerceAtLeast(MIN_BAR_FRACTION) * BAR_AREA_FRACTION)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha =
+                                        BAR_MIN_ALPHA + (1 - BAR_MIN_ALPHA) * fraction,
+                                    ),
+                                ),
+                        )
+                        Text(
+                            text = "${index + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val RATING_GRAPH_HEIGHT = 120.dp
+private const val MIN_BAR_FRACTION = 0.02f
+private const val BAR_AREA_FRACTION = 0.8f
+private const val BAR_MIN_ALPHA = 0.35f
+
+@Composable
+private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
+    Column {
+        SectionHeader(stringResource(R.string.title_videos))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(videos, key = { it.youtubeKey }) { video ->
+                Column(Modifier.width(VIDEO_WIDTH)) {
+                    Surface(onClick = { onOpenUrl(video.url) }, shape = MaterialTheme.shapes.large) {
+                        Box(contentAlignment = Alignment.Center) {
+                            AsyncImage(
+                                model = video.thumbnailUrl,
+                                contentDescription = video.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(VIDEO_ASPECT),
+                            )
+                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                                Icon(
+                                    Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(8.dp),
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = video.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val VIDEO_WIDTH = 240.dp
+private const val VIDEO_ASPECT = 16f / 9f
+
+@Composable
+private fun Cast(cast: List<Person>) {
+    Column {
+        SectionHeader(stringResource(R.string.title_cast))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(cast, key = { it.id }) { person ->
+                Column(Modifier.width(CAST_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(CAST_WIDTH),
+                    ) {
+                        AsyncImage(
+                            model = person.profileUrl,
+                            contentDescription = person.name,
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                    Text(
+                        person.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    person.role?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val CAST_WIDTH = 84.dp
+
+@Composable
+private fun Seasons(details: TitleDetails) {
+    Column {
+        SectionHeader(stringResource(R.string.title_seasons))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(details.seasons, key = { it.number }) { season ->
+                PosterCard(
+                    title = season.name,
+                    posterUrl = season.posterUrl ?: details.posterUrl,
+                    subtitle = pluralStringResource(R.plurals.title_episodes, season.episodeCount, season.episodeCount),
+                    onClick = {},
+                    modifier = Modifier.width(SIMILAR_WIDTH),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Similar(items: List<MediaItem>, onOpenTitle: (MediaItem) -> Unit) {
+    Column {
+        SectionHeader(stringResource(R.string.title_more_like_this))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items, key = { "${it.type}-${it.tmdbId}" }) { item ->
+                PosterCard(
+                    title = item.title,
+                    posterUrl = item.posterUrl,
+                    subtitle = item.year,
+                    onClick = { onOpenTitle(item) },
+                    modifier = Modifier.width(SIMILAR_WIDTH),
+                )
+            }
+        }
+    }
+}
+
+private val SIMILAR_WIDTH = 112.dp
+
+@Composable
+internal fun TitleBodySkeleton() {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SkeletonBox(Modifier.width(220.dp).height(40.dp), MaterialTheme.shapes.extraLarge)
+        SkeletonBox(Modifier.fillMaxWidth().height(16.dp), MaterialTheme.shapes.small)
+        SkeletonBox(Modifier.fillMaxWidth().height(16.dp), MaterialTheme.shapes.small)
+        SkeletonBox(Modifier.fillMaxWidth(0.6f).height(16.dp), MaterialTheme.shapes.small)
+        SkeletonBox(Modifier.fillMaxWidth().height(120.dp), MaterialTheme.shapes.large)
+    }
+}

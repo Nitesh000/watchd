@@ -30,6 +30,8 @@ interface TmdbApi {
         @Query("with_original_language") language: String? = null,
         @Query("with_origin_country") country: String? = null,
         @Query("vote_count.gte") minVotes: Int? = null,
+        @Query("primary_release_year") movieYear: Int? = null,
+        @Query("first_air_date_year") tvYear: Int? = null,
         @Query("include_adult") includeAdult: Boolean = false,
     ): TmdbPage<TmdbMediaDto>
 
@@ -54,7 +56,7 @@ interface TmdbApi {
     companion object {
         const val BASE_URL = "https://api.themoviedb.org/3/"
         const val IMAGE_BASE = "https://image.tmdb.org/t/p/"
-        const val DETAIL_APPENDS = "videos,credits,watch/providers,keywords,similar,release_dates,content_ratings"
+        const val DETAIL_APPENDS = "videos,credits,watch/providers,keywords,similar,recommendations,external_ids"
 
         fun poster(path: String?, size: String = "w342"): String? = path?.let { "$IMAGE_BASE$size$it" }
         fun backdrop(path: String?, size: String = "w1280"): String? = path?.let { "$IMAGE_BASE$size$it" }

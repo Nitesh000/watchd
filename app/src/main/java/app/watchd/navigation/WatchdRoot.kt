@@ -1,6 +1,9 @@
 package app.watchd.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Movie
@@ -12,26 +15,38 @@ import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.watchd.R
+import app.watchd.core.designsystem.component.LocalNavAnimatedScope
+import app.watchd.core.designsystem.component.LocalSharedTransitionScope
+import app.watchd.core.model.MediaItem
 import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.movies.MoviesTvScreen
+import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.SettingsScreen
+import app.watchd.feature.title.TitleScreen
 import kotlin.reflect.KClass
 
 private enum class TopLevel(
@@ -63,6 +78,7 @@ private enum class TopLevel(
  * App shell. [NavigationSuiteScaffold] picks a bottom bar on phones, a rail on tablets and
  * foldables, and adapts to orientation automatically.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun WatchdRoot(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
@@ -70,8 +86,15 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
     val destination = backStackEntry?.destination
     val haptics = LocalHapticFeedback.current
 
+    val fullScreen = destination?.let { d -> d.hasRoute(TitleRoute::class) || d.hasRoute(SearchRoute::class) } == true
+
     NavigationSuiteScaffold(
         modifier = modifier,
+        layoutType = if (fullScreen) {
+            NavigationSuiteType.None
+        } else {
+            NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
+        },
         navigationSuiteItems = {
             TopLevel.entries.forEach { tab ->
                 val selected = destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
@@ -91,11 +114,39 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
             }
         },
     ) {
-        NavHost(navController = navController, startDestination = ContinueRoute) {
-            composable<ContinueRoute> { ContinueWatchingScreen() }
-            composable<MoviesTvRoute> { MoviesTvScreen() }
-            composable<AnimeRoute> { AnimeScreen() }
-            composable<SettingsRoute> { SettingsScreen() }
+        SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                NavHost(navController = navController, startDestination = ContinueRoute) {
+                    destination<ContinueRoute> { ContinueWatchingScreen(onOpenTitle = navController::openTitle) }
+                    destination<MoviesTvRoute> {
+                        MoviesTvScreen(
+                            onOpenTitle = navController::openTitle,
+                            onOpenSearch = { navController.navigate(SearchRoute) },
+                        )
+                    }
+                    destination<AnimeRoute> { AnimeScreen() }
+                    destination<SettingsRoute> { SettingsScreen() }
+                    destination<SearchRoute> {
+                        SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
+                    }
+                    destination<TitleRoute> {
+                        TitleScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
+                    }
+                }
+            }
         }
     }
+}
+
+/** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */
+private inline fun <reified T : Any> NavGraphBuilder.destination(
+    crossinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        CompositionLocalProvider(LocalNavAnimatedScope provides this) { content(entry) }
+    }
+}
+
+private fun NavController.openTitle(item: MediaItem) {
+    navigate(TitleRoute(type = item.type.name, tmdbId = item.tmdbId, title = item.title, posterUrl = item.posterUrl))
 }

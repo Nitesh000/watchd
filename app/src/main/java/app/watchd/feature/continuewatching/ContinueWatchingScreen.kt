@@ -43,9 +43,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.episodeCode
+import app.watchd.core.database.UpNextEntity
+import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.model.MediaItem
+import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -55,7 +59,11 @@ private const val SKELETON_CARDS = 3
 private const val SKELETON_ROWS = 5
 
 @Composable
-fun ContinueWatchingScreen(modifier: Modifier = Modifier, viewModel: ContinueWatchingViewModel = hiltViewModel()) {
+fun ContinueWatchingScreen(
+    onOpenTitle: (MediaItem) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ContinueWatchingViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -119,7 +127,13 @@ fun ContinueWatchingScreen(modifier: Modifier = Modifier, viewModel: ContinueWat
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             ) {
-                ContinueContent(state, now, viewModel::markWatched, bottomPadding = padding.calculateBottomPadding())
+                ContinueContent(
+                    state,
+                    now,
+                    viewModel::markWatched,
+                    onOpenTitle,
+                    bottomPadding = padding.calculateBottomPadding(),
+                )
             }
         }
     }
@@ -130,6 +144,7 @@ private fun ContinueContent(
     state: ContinueUiState,
     now: Instant,
     onTick: (app.watchd.core.database.UpNextEntity) -> Unit,
+    onOpenTitle: (MediaItem) -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
 ) {
     val loadingEmpty = state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty()
@@ -170,6 +185,7 @@ private fun ContinueContent(
                             spoilerSafe = state.spoilerSafe,
                             marking = item.showTraktId in state.marking,
                             onTick = { onTick(item) },
+                            onClick = { item.toMediaItem()?.let(onOpenTitle) },
                             modifier = Modifier.animateItem(),
                         )
                     }
@@ -186,7 +202,7 @@ private fun ContinueContent(
                                     title = item.title,
                                     posterUrl = TmdbApi.poster(item.posterPath),
                                     subtitle = item.year?.toString(),
-                                    onClick = {},
+                                    onClick = { item.toMediaItem()?.let(onOpenTitle) },
                                     modifier = Modifier.width(112.dp),
                                 )
                             }
@@ -233,4 +249,26 @@ private fun LazyListScope.skeletons() {
 
 private fun openCustomTab(context: Context, uri: Uri) {
     CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
+}
+
+private fun UpNextEntity.toMediaItem(): MediaItem? = showTmdbId?.let {
+    MediaItem(it, MediaType.Tv, showTitle, TmdbApi.poster(posterPath), null, null, null)
+}
+
+private fun WatchlistEntity.toMediaItem(): MediaItem? = tmdbId?.let {
+    MediaItem(
+        it,
+        if (type ==
+            "movie"
+        ) {
+            MediaType.Movie
+        } else {
+            MediaType.Tv
+        },
+        title,
+        TmdbApi.poster(posterPath),
+        null,
+        year?.toString(),
+        null,
+    )
 }

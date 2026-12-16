@@ -1,0 +1,149 @@
+package app.watchd.feature.title
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import app.watchd.core.data.auth.TraktAuthRepository
+import app.watchd.core.data.title.TitleRepository
+import app.watchd.core.data.title.traktType
+import app.watchd.core.database.ProgressDao
+import app.watchd.core.database.WatchlistEntity
+import app.watchd.core.model.MediaType
+import app.watchd.core.model.RatingDistribution
+import app.watchd.core.model.TitleDetails
+import app.watchd.navigation.TitleRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class TitleUiState(
+    val route: TitleRoute,
+    val details: TitleDetails? = null,
+    val loading: Boolean = true,
+    val error: String? = null,
+    val ratings: RatingDistribution? = null,
+    val signedIn: Boolean = false,
+    val onWatchlist: Boolean = false,
+    val busy: Boolean = false,
+) {
+    val type: MediaType get() = MediaType.valueOf(route.type)
+}
+
+sealed interface TitleEvent {
+    data class Message(val text: TitleMessage) : TitleEvent
+    data class Error(val message: String?) : TitleEvent
+}
+
+enum class TitleMessage { AddedToWatchlist, RemovedFromWatchlist, MarkedWatched }
+
+@HiltViewModel
+class TitleViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val repository: TitleRepository,
+    private val auth: TraktAuthRepository,
+    private val dao: ProgressDao,
+    private val clock: Clock,
+) : ViewModel() {
+    private val route = savedStateHandle.toRoute<TitleRoute>()
+    private val type = MediaType.valueOf(route.type)
+    private val local = MutableStateFlow(TitleUiState(route))
+    private val events = Channel<TitleEvent>(Channel.BUFFERED)
+    val eventFlow: Flow<TitleEvent> = events.receiveAsFlow()
+
+    val state: StateFlow<TitleUiState> = combine(
+        local,
+        auth.session.map { it != null },
+        dao.isOnWatchlist(type.traktType, route.tmdbId),
+    ) { s, signedIn, onWatchlist -> s.copy(signedIn = signedIn, onWatchlist = onWatchlist) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TitleUiState(route))
+
+    init {
+        load()
+    }
+
+    fun load() {
+        local.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val details = repository.details(type, route.tmdbId)
+                local.update { it.copy(details = details, loading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                local.update { it.copy(loading = false, error = e.message) }
+            }
+        }
+        if (auth.isConfigured) {
+            viewModelScope.launch {
+                val ratings = runCatching { repository.ratings(type, route.tmdbId) }.getOrNull()
+                local.update { it.copy(ratings = ratings) }
+            }
+        }
+    }
+
+    fun toggleWatchlist() = action {
+        val details = local.value.details
+        if (state.value.onWatchlist) {
+            repository.removeFromWatchlist(type, route.tmdbId)
+            dao.removeFromWatchlist(type.traktType, route.tmdbId)
+            TitleMessage.RemovedFromWatchlist
+        } else {
+            repository.addToWatchlist(type, route.tmdbId)
+            val traktId = repository.traktId(type, route.tmdbId)
+            if (traktId != null) {
+                dao.insertWatchlist(
+                    listOf(
+                        WatchlistEntity(
+                            type = type.traktType,
+                            traktId = traktId,
+                            title = details?.title ?: route.title,
+                            year = details?.year?.toIntOrNull(),
+                            tmdbId = route.tmdbId,
+                            posterPath = details?.posterUrl?.substringAfterLast("/")?.let { "/$it" },
+                            listedAt = clock.instant().toString(),
+                        ),
+                    ),
+                )
+            }
+            TitleMessage.AddedToWatchlist
+        }
+    }
+
+    fun markWatched() = action {
+        repository.markMovieWatched(route.tmdbId)
+        TitleMessage.MarkedWatched
+    }
+
+    private fun action(block: suspend () -> TitleMessage) {
+        if (local.value.busy) return
+        local.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            try {
+                events.send(TitleEvent.Message(block()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                events.send(TitleEvent.Error(e.message))
+            } finally {
+                local.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}

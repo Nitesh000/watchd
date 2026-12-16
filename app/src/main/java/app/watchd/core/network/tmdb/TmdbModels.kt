@@ -64,6 +64,9 @@ data class TmdbDetailsDto(
     val credits: TmdbCredits? = null,
     @SerialName("watch/providers") val watchProviders: TmdbWatchProviders? = null,
     val similar: TmdbPage<TmdbMediaDto>? = null,
+    val recommendations: TmdbPage<TmdbMediaDto>? = null,
+    val keywords: TmdbKeywords? = null,
+    @SerialName("original_language") val originalLanguage: String? = null,
 ) {
     val displayTitle: String get() = title ?: name.orEmpty()
 }
@@ -80,6 +83,12 @@ data class TmdbSeasonSummary(
 
 @Serializable
 data class TmdbCollectionRef(val id: Long, val name: String, @SerialName("poster_path") val posterPath: String? = null)
+
+/** Movies return `keywords`, TV returns `results`. */
+@Serializable
+data class TmdbKeywords(val keywords: List<TmdbGenre> = emptyList(), val results: List<TmdbGenre> = emptyList()) {
+    val all: List<TmdbGenre> get() = keywords + results
+}
 
 @Serializable
 data class TmdbVideos(val results: List<TmdbVideo> = emptyList())

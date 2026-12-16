@@ -111,6 +111,9 @@ data class TraktSyncItems(
 )
 
 @Serializable
+data class TraktSearchResult(val type: String, val movie: TraktMovie? = null, val show: TraktShow? = null)
+
+@Serializable
 data class TraktSyncMovie(val ids: TraktIds, @SerialName("watched_at") val watchedAt: String? = null)
 
 @Serializable
@@ -126,7 +129,7 @@ data class TraktSyncResponse(
 )
 
 @Serializable
-data class TraktSyncCounts(val movies: Int = 0, val episodes: Int = 0)
+data class TraktSyncCounts(val movies: Int = 0, val episodes: Int = 0, val shows: Int = 0)
 
 @Serializable
 data class TraktRatings(
