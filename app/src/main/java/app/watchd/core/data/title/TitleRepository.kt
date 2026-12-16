@@ -59,6 +59,15 @@ class TitleRepository @Inject constructor(
         return id
     }
 
+    /** Whether the signed-in user has watched this (a show counts once every aired episode is watched). */
+    suspend fun isWatched(type: MediaType, tmdbId: Long): Boolean {
+        val id = traktId(type, tmdbId) ?: return false
+        return when (type) {
+            MediaType.Movie -> trakt.history("movies", id).isNotEmpty()
+            MediaType.Tv -> trakt.showProgress(id).let { it.aired > 0 && it.completed >= it.aired }
+        }
+    }
+
     suspend fun addToWatchlist(type: MediaType, tmdbId: Long) {
         trakt.addToWatchlist(syncItems(type, tmdbId))
     }

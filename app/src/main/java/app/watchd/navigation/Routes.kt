@@ -23,3 +23,9 @@ data class TitleRoute(
     val title: String = "",
     val posterUrl: String? = null,
 )
+
+@Serializable
+data class SeasonRoute(val showTmdbId: Long, val season: Int, val showTitle: String = "")
+
+@Serializable
+data class EpisodeRoute(val showTmdbId: Long, val season: Int, val episode: Int, val showTitle: String = "")

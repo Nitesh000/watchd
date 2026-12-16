@@ -37,12 +37,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import app.watchd.R
 import app.watchd.core.designsystem.component.LocalNavAnimatedScope
 import app.watchd.core.designsystem.component.LocalSharedTransitionScope
 import app.watchd.core.model.MediaItem
 import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
+import app.watchd.feature.episodes.EpisodeScreen
+import app.watchd.feature.episodes.SeasonScreen
 import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.SettingsScreen
@@ -86,7 +89,7 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
     val destination = backStackEntry?.destination
     val haptics = LocalHapticFeedback.current
 
-    val fullScreen = destination?.let { d -> d.hasRoute(TitleRoute::class) || d.hasRoute(SearchRoute::class) } == true
+    val fullScreen = destination?.let { d -> FULL_SCREEN_ROUTES.any { d.hasRoute(it) } } == true
 
     NavigationSuiteScaffold(
         modifier = modifier,
@@ -130,13 +133,31 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
                         SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
                     }
                     destination<TitleRoute> {
-                        TitleScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
+                        TitleScreen(
+                            onOpenTitle = navController::openTitle,
+                            onOpenSeason = { id, season, title ->
+                                navController.navigate(SeasonRoute(id, season, title))
+                            },
+                            onBack = navController::navigateUp,
+                        )
                     }
+                    destination<SeasonRoute> { entry ->
+                        val route = entry.toRoute<SeasonRoute>()
+                        SeasonScreen(
+                            onOpenEpisode = { season, episode ->
+                                navController.navigate(EpisodeRoute(route.showTmdbId, season, episode, route.showTitle))
+                            },
+                            onBack = navController::navigateUp,
+                        )
+                    }
+                    destination<EpisodeRoute> { EpisodeScreen(onBack = navController::navigateUp) }
                 }
             }
         }
     }
 }
+
+private val FULL_SCREEN_ROUTES = listOf(TitleRoute::class, SearchRoute::class, SeasonRoute::class, EpisodeRoute::class)
 
 /** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */
 private inline fun <reified T : Any> NavGraphBuilder.destination(

@@ -115,6 +115,43 @@
         <item quantity="other">%d votes</item>
     </plurals>
 
+    <!-- Episodes -->
+    <string name="season_number">Season %1$d</string>
+    <string name="season_mark_all">Mark season watched</string>
+    <string name="episode_number">Episode %1$d</string>
+    <string name="episode_number_title">%1$d. %2$s</string>
+    <string name="episode_watched">Watched</string>
+    <string name="spoiler_hidden">Hidden to avoid spoilers</string>
+    <string name="spoiler_overview_hidden">Summary hidden until you\'ve watched this episode. Turn off spoiler-safe mode in Settings to show it.</string>
+
+    <!-- Comments -->
+    <string name="comments_title">Comments</string>
+    <string name="comments_write">Write a comment</string>
+    <string name="comments_reply">Reply</string>
+    <string name="comments_reply_to">Reply to %1$s</string>
+    <string name="comments_like">Like</string>
+    <string name="comments_more_actions">More actions</string>
+    <string name="comments_report">Report on Trakt</string>
+    <string name="comments_block">Block %1$s</string>
+    <string name="comments_blocked">Comments from %1$s are hidden</string>
+    <string name="comments_unwatched_warning">You haven\'t watched this yet, so comments are blurred to protect you from spoilers.</string>
+    <string name="comments_spoiler_hidden">Hidden comment that may contain spoilers</string>
+    <string name="comments_reveal">Show comment</string>
+    <string name="comments_reveal_spoiler">Show spoiler</string>
+    <string name="comments_error">Couldn\'t load comments. Tap to retry.</string>
+    <string name="comments_empty">No comments yet. Be the first!</string>
+    <string name="comments_load_more">Load more</string>
+    <string name="comments_placeholder">What did you think?</string>
+    <string name="comments_min_words">At least %1$d words</string>
+    <string name="comments_contains_spoilers">Contains spoilers</string>
+    <string name="comments_spoiler_hint">Blurs your comment for people who haven\'t watched it</string>
+    <string name="comments_post">Post</string>
+    <string name="comments_posted">Comment posted</string>
+    <plurals name="comments_replies">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
+
     <!-- Anime -->
     <string name="anime_this_season">This season</string>
     <string name="anime_season_format">%1$s %2$d</string>

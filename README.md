@@ -78,7 +78,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 1. ✅ Project setup: Compose, Material 3 Expressive theme, CI and PR checks
 2. ✅ Trakt sign-in and the Continue watching tab
 3. ✅ Movies & TV: browse, filters, search and title pages
-4. Episode pages and comments with the spoiler blur
+4. ✅ Episode pages and comments with the spoiler blur
 5. Anime tab on AniList, plus the AniList-to-Trakt mapping
 6. Settings: stats graphs, export and fetch interval
 7. Alerts, widgets and wallpapers

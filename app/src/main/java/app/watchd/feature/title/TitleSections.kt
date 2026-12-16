@@ -229,6 +229,7 @@ internal fun LazyListScope.titleSections(
     ratings: RatingDistribution?,
     onOpenTitle: (MediaItem) -> Unit,
     onOpenUrl: (String) -> Unit,
+    onOpenSeason: (Int) -> Unit,
 ) {
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
@@ -238,8 +239,15 @@ internal fun LazyListScope.titleSections(
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
     if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
     if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast) }
-    if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) item(key = "seasons") { Seasons(details) }
+    if (details.type == MediaType.Tv &&
+        details.seasons.isNotEmpty()
+    ) {
+        item(key = "seasons") { Seasons(details, onOpenSeason) }
+    }
     if (details.similar.isNotEmpty()) item(key = "similar") { Similar(details.similar, onOpenTitle) }
+}
+
+internal fun LazyListScope.attribution() {
     item(key = "attribution") {
         Text(
             text = stringResource(R.string.title_attribution),
@@ -343,7 +351,7 @@ private fun ProviderLogo(provider: Provider, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RatingGraph(ratings: RatingDistribution) {
+internal fun RatingGraph(ratings: RatingDistribution) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         SectionHeader(stringResource(R.string.title_ratings))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -488,7 +496,7 @@ private fun Cast(cast: List<Person>) {
 private val CAST_WIDTH = 84.dp
 
 @Composable
-private fun Seasons(details: TitleDetails) {
+private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.title_seasons))
         LazyRow(
@@ -500,7 +508,7 @@ private fun Seasons(details: TitleDetails) {
                     title = season.name,
                     posterUrl = season.posterUrl ?: details.posterUrl,
                     subtitle = pluralStringResource(R.plurals.title_episodes, season.episodeCount, season.episodeCount),
-                    onClick = {},
+                    onClick = { onOpenSeason(season.number) },
                     modifier = Modifier.width(SIMILAR_WIDTH),
                 )
             }

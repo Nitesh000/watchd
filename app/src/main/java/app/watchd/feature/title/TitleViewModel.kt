@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import app.watchd.core.data.auth.TraktAuthRepository
+import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
 import app.watchd.core.database.ProgressDao
@@ -38,8 +39,14 @@ data class TitleUiState(
     val signedIn: Boolean = false,
     val onWatchlist: Boolean = false,
     val busy: Boolean = false,
+    val traktId: Long? = null,
+    val watched: Boolean = false,
+    val watchStateKnown: Boolean = false,
 ) {
     val type: MediaType get() = MediaType.valueOf(route.type)
+    val commentTarget: CommentTarget? get() = traktId?.let {
+        if (type == MediaType.Movie) CommentTarget.Movie(it) else CommentTarget.Show(it)
+    }
 }
 
 sealed interface TitleEvent {
@@ -91,6 +98,15 @@ class TitleViewModel @Inject constructor(
                 val ratings = runCatching { repository.ratings(type, route.tmdbId) }.getOrNull()
                 local.update { it.copy(ratings = ratings) }
             }
+            viewModelScope.launch {
+                val traktId = runCatching { repository.traktId(type, route.tmdbId) }.getOrNull()
+                val watched = if (traktId != null && auth.session.value != null) {
+                    runCatching { repository.isWatched(type, route.tmdbId) }.getOrDefault(false)
+                } else {
+                    false
+                }
+                local.update { it.copy(traktId = traktId, watched = watched, watchStateKnown = true) }
+            }
         }
     }
 
@@ -124,6 +140,7 @@ class TitleViewModel @Inject constructor(
 
     fun markWatched() = action {
         repository.markMovieWatched(route.tmdbId)
+        local.update { it.copy(watched = true) }
         TitleMessage.MarkedWatched
     }
 
