@@ -85,7 +85,26 @@ data class TraktShowProgress(
     @SerialName("last_watched_at") val lastWatchedAt: String? = null,
     @SerialName("next_episode") val nextEpisode: TraktEpisode? = null,
     @SerialName("last_episode") val lastEpisode: TraktEpisode? = null,
+    val seasons: List<TraktSeasonProgress> = emptyList(),
 )
+
+@Serializable
+data class TraktSeasonProgress(
+    val number: Int,
+    val aired: Int = 0,
+    val completed: Int = 0,
+    val episodes: List<TraktEpisodeProgress> = emptyList(),
+)
+
+@Serializable
+data class TraktEpisodeProgress(
+    val number: Int,
+    val completed: Boolean = false,
+    @SerialName("last_watched_at") val lastWatchedAt: String? = null,
+)
+
+@Serializable
+data class TraktHistoryItem(val id: Long, @SerialName("watched_at") val watchedAt: String? = null)
 
 @Serializable
 data class TraktCalendarEntry(
@@ -120,7 +139,13 @@ data class TraktSyncMovie(val ids: TraktIds, @SerialName("watched_at") val watch
 data class TraktSyncEpisode(val ids: TraktIds, @SerialName("watched_at") val watchedAt: String? = null)
 
 @Serializable
-data class TraktSyncShow(val ids: TraktIds)
+data class TraktSyncShow(val ids: TraktIds, val seasons: List<TraktSyncSeason>? = null)
+
+@Serializable
+data class TraktSyncSeason(val number: Int, val episodes: List<TraktSyncEpisodeNumber>? = null)
+
+@Serializable
+data class TraktSyncEpisodeNumber(val number: Int)
 
 @Serializable
 data class TraktSyncResponse(
@@ -157,10 +182,13 @@ data class TraktComment(
 data class TraktPostComment(
     val comment: String,
     val spoiler: Boolean,
-    val movie: TraktMovie? = null,
-    val show: TraktShow? = null,
-    val episode: TraktEpisode? = null,
+    val movie: TraktIdsWrapper? = null,
+    val show: TraktIdsWrapper? = null,
+    val episode: TraktIdsWrapper? = null,
 )
+
+@Serializable
+data class TraktIdsWrapper(val ids: TraktIds)
 
 @Serializable
 data class TraktReply(val comment: String, val spoiler: Boolean)

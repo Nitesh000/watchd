@@ -100,6 +100,24 @@ interface TraktApi {
     @POST("comments/{id}/like")
     suspend fun like(@Path("id") commentId: Long)
 
+    @retrofit2.http.DELETE("comments/{id}/like")
+    suspend fun unlike(@Path("id") commentId: Long)
+
+    /** Watch history for one item; an empty list means it hasn't been watched. */
+    @GET("sync/history/{type}/{id}")
+    suspend fun history(
+        @Path("type") type: String,
+        @Path("id") traktId: Long,
+        @Query("limit") limit: Int = 1,
+    ): List<TraktHistoryItem>
+
+    @GET("shows/{id}/seasons/{season}/episodes/{episode}")
+    suspend fun episode(
+        @Path("id") showId: Long,
+        @Path("season") season: Int,
+        @Path("episode") episode: Int,
+    ): TraktEpisode
+
     @GET("users/me/stats")
     suspend fun myStats(): TraktStats
 

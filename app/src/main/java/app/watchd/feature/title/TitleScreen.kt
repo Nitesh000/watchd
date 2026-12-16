@@ -36,17 +36,28 @@ import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
+import app.watchd.feature.comments.CommentsViewModel
+import app.watchd.feature.comments.commentsSection
+import app.watchd.feature.comments.rememberCommentActions
 
 @Composable
 fun TitleScreen(
     onOpenTitle: (MediaItem) -> Unit,
+    onOpenSeason: (showTmdbId: Long, season: Int, showTitle: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TitleViewModel = hiltViewModel(),
+    commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val comments by commentsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting)
+    LaunchedEffect(state.commentTarget, state.watched, state.watchStateKnown) {
+        val target = state.commentTarget
+        if (target != null && state.watchStateKnown) commentsViewModel.bind(target, state.watched)
+    }
     val messages = mapOf(
         TitleMessage.AddedToWatchlist to stringResource(R.string.title_added_watchlist),
         TitleMessage.RemovedFromWatchlist to stringResource(R.string.title_removed_watchlist),
@@ -96,7 +107,15 @@ fun TitleScreen(
                                 onTick = viewModel::markWatched.takeIf { state.type == MediaType.Movie },
                             )
                         }
-                        titleSections(details, state.ratings, onOpenTitle, onOpenUrl = { openUrl(context, it) })
+                        titleSections(
+                            details = details,
+                            ratings = state.ratings,
+                            onOpenTitle = onOpenTitle,
+                            onOpenUrl = { openUrl(context, it) },
+                            onOpenSeason = { onOpenSeason(details.tmdbId, it, details.title) },
+                        )
+                        commentsSection(comments, commentActions)
+                        attribution()
                     }
                     state.loading -> item(key = "loading") { TitleBodySkeleton() }
                     else -> item(key = "error") { ErrorState(state.error, viewModel::load) }

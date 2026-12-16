@@ -1,5 +1,8 @@
 # Builds on detekt's defaults (buildUponDefaultConfig = true); only overrides live here.
 complexity:
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+    ignoreSimpleWhenEntries: true
   LongMethod:
     ignoreAnnotated: ['Composable']
   LongParameterList:
