@@ -31,5 +31,5 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - [x] 5. Anime tab details and the AniList-to-Trakt mapping
 - [x] 6. Settings: stats graphs, year in review, export/import (Letterboxd, MAL, Trakt JSON), settings backup, blocked users, WorkManager sync on the fetch interval
 - [x] 7. Alerts (exact alarms from the Trakt calendar), 6 Glance widgets, wallpapers (set or save)
-- [ ] 8. Share-image templates
+- [x] 8. Share-image templates (12, story/square, captured at 1080 px via GraphicsLayer, FileProvider share)
 - [ ] 9. Website, store assets, release

@@ -52,6 +52,8 @@ import app.watchd.feature.episodes.SeasonScreen
 import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.SettingsScreen
+import app.watchd.feature.share.ShareScreen
+import app.watchd.feature.share.ShareViewModel
 import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
 import kotlin.reflect.KClass
@@ -159,10 +161,12 @@ fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyF
                                 navController.navigate(TitleRoute(MediaType.Movie.name, id, title))
                             },
                             onBack = navController::navigateUp,
+                            onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
                         )
                     }
                     destination<SettingsRoute> { SettingsScreen(onOpenStats = { navController.navigate(StatsRoute) }) }
                     destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
+                    destination<ShareRoute> { ShareScreen(onBack = navController::navigateUp) }
                     destination<SearchRoute> {
                         SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
                     }
@@ -173,6 +177,9 @@ fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyF
                                 navController.navigate(SeasonRoute(id, season, title))
                             },
                             onBack = navController::navigateUp,
+                            onShare = { type, id ->
+                                navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, id, type.name))
+                            },
                         )
                     }
                     destination<SeasonRoute> { entry ->
@@ -198,6 +205,7 @@ private val FULL_SCREEN_ROUTES = listOf(
     EpisodeRoute::class,
     AnimeDetailRoute::class,
     StatsRoute::class,
+    ShareRoute::class,
 )
 
 /** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */

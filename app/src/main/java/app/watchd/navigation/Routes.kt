@@ -35,3 +35,7 @@ data class AnimeDetailRoute(val aniListId: Long, val title: String = "", val cov
 
 @Serializable
 data object StatsRoute
+
+/** [source] is "tmdb" (with [type] Movie or Tv) or "anilist". */
+@Serializable
+data class ShareRoute(val source: String, val id: Long, val type: String? = null)

@@ -40,8 +40,10 @@ class WallpaperRepository @Inject constructor(@ApplicationContext private val co
     }
 
     /** Saves to Pictures/Watchd. On Android 9 and lower the caller must hold WRITE_EXTERNAL_STORAGE. */
-    suspend fun saveToGallery(url: String, name: String) {
-        val bitmap = load(url)
+    suspend fun saveToGallery(url: String, name: String) = saveBitmapToGallery(load(url), name)
+
+    /** Saves [bitmap] to Pictures/Watchd as a JPEG. */
+    suspend fun saveBitmapToGallery(bitmap: Bitmap, name: String) {
         withContext(Dispatchers.IO) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {

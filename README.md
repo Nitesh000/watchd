@@ -13,6 +13,7 @@ Watchd (with a lowercase **d**, so it reads as "watched") is a native Android ap
 - **Stats:** hours watched, plus monthly and yearly graphs and a year in review.
 - **Alerts:** local notifications at each episode's exact air time.
 - **Widgets:** next up, upcoming this week, countdown, stats, airing today and poster pick.
+- **Share images:** 12 templates (Hero, Minimal, Ticket, Polaroid, Magazine, Neon, Split, Stats, VHS, Receipt, Glass, Big score) in story or square format, with your own rating. They're made on the device and shared as PNG.
 - **Wallpapers:** full-resolution TMDB backdrops and posters, and AniList banners and covers. Set them as wallpaper or save them to the gallery.
 - **Export and import:** Letterboxd CSV for movies, MAL XML for anime, Trakt JSON for TV. Import from Letterboxd and MAL or AniList. Back up and restore settings.
 
@@ -83,7 +84,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 5. ✅ Anime tab on AniList, plus the AniList-to-Trakt mapping
 6. ✅ Settings: stats graphs, export and fetch interval
 7. ✅ Alerts, widgets and wallpapers
-8. Share-image templates
+8. ✅ Share-image templates
 9. Website, store assets and the first Play Store release
 
 ## Credits
