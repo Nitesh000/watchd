@@ -12,6 +12,12 @@ interface AniListApi {
     @POST(".")
     suspend fun media(@Body body: GraphQlRequest): GraphQlResponse<MediaData>
 
+    @POST(".")
+    suspend fun mediaDetail(@Body body: GraphQlRequest): GraphQlResponse<MediaDetailData>
+
+    @POST(".")
+    suspend fun airing(@Body body: GraphQlRequest): GraphQlResponse<AiringPageData>
+
     companion object {
         const val BASE_URL = "https://graphql.anilist.co/"
     }

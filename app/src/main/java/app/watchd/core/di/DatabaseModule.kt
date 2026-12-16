@@ -2,6 +2,7 @@ package app.watchd.core.di
 
 import android.content.Context
 import androidx.room.Room
+import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.WatchdDatabase
 import dagger.Module
@@ -24,4 +25,7 @@ object DatabaseModule {
 
     @Provides
     fun progressDao(db: WatchdDatabase): ProgressDao = db.progressDao()
+
+    @Provides
+    fun animeMappingDao(db: WatchdDatabase): AnimeMappingDao = db.animeMappingDao()
 }

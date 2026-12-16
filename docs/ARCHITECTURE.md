@@ -16,6 +16,7 @@ Compose UI  ──▶  ViewModel (StateFlow<UiState>)  ──▶  Repository  �
   - **TMDB:** v3 endpoints with a v4 bearer read token.
   - **Trakt:** v2 with the `trakt-api-key` header, plus the user's OAuth bearer token when signed in.
   - **AniList:** GraphQL over a single POST endpoint. Root fields are aliased to lowercase.
+- **Anime mapping:** AniList has one entry per season or cour; Trakt and TMDB have one show with seasons. `AnimeMappingRepository` downloads Fribb's `anime-list-full.json` (streamed, not held in memory), stores AniList → TMDB id, season and episode offset in Room, and refreshes it weekly. A failed refresh keeps the old cache. TMDB episode = AniList episode + offset.
 - **Images:** a Coil 3 singleton that shares the OkHttp client, with a 250 MB disk cache.
 - **Settings:** a Preferences DataStore (`settings`). Trakt tokens live in a separate DataStore (`auth`) that is excluded from backups.
 
@@ -31,8 +32,6 @@ The TMDB token and the Trakt client ID and secret are injected as `BuildConfig` 
 
 | Feature | Library |
 | --- | --- |
-| Offline cache for progress, episodes and details | Room |
-| Long lists (discover, comments) | Paging 3 |
 | Background sync and exact air-time alerts | WorkManager plus AlarmManager or exact WorkManager scheduling |
 | Widgets | Glance |
 | Startup performance | Baseline Profiles and Macrobenchmark module |

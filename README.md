@@ -8,7 +8,7 @@ Watchd (with a lowercase **d**, so it reads as "watched") is a native Android ap
 
 - **Continue watching:** an *Upcoming* row with countdowns, then the next episode of every show you follow. Tick to mark watched.
 - **Movies & TV:** trending, search, discover by genre, language, country and rating. Title pages show trailers, where to watch, a rating graph and comments.
-- **Anime:** a separate tab built on AniList, with seasonal charts, airing countdowns, characters and studios.
+- **Anime:** a separate tab built on AniList, with seasonal charts, a weekly airing schedule, countdowns, characters, studios, score graphs and reviews. Mapped titles open their Trakt episodes and comments.
 - **Comments:** Trakt comments are spoiler-blurred until you've watched the title.
 - **Stats:** hours watched, plus monthly and yearly graphs and a year in review.
 - **Alerts:** local notifications at each episode's exact air time.
@@ -79,7 +79,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 2. ✅ Trakt sign-in and the Continue watching tab
 3. ✅ Movies & TV: browse, filters, search and title pages
 4. ✅ Episode pages and comments with the spoiler blur
-5. Anime tab on AniList, plus the AniList-to-Trakt mapping
+5. ✅ Anime tab on AniList, plus the AniList-to-Trakt mapping
 6. Settings: stats graphs, export and fetch interval
 7. Alerts, widgets and wallpapers
 8. Share-image templates
@@ -90,6 +90,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 - Movie and TV metadata and images come from [TMDB](https://www.themoviedb.org). *This product uses the TMDB API but is not endorsed or certified by TMDB.*
 - Tracking, comments, ratings and stats come from [Trakt](https://trakt.tv).
 - Anime data comes from [AniList](https://anilist.co).
+- Anime-to-TMDB episode mapping comes from [Fribb/anime-lists](https://github.com/Fribb/anime-lists). The app downloads it at runtime and doesn't bundle it.
 - Streaming availability comes from [JustWatch](https://www.justwatch.com), via TMDB.
 
 ## License

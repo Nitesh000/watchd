@@ -5,11 +5,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -21,6 +23,9 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,7 +50,9 @@ import app.watchd.core.common.Season
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.model.AnimeItem
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -54,7 +61,11 @@ private const val SKELETON_COUNT = 12
 private const val TICK_MS = 60_000L
 
 @Composable
-fun AnimeScreen(modifier: Modifier = Modifier, viewModel: AnimeViewModel = hiltViewModel()) {
+fun AnimeScreen(
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AnimeViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var now by remember { mutableStateOf(Instant.now()) }
@@ -69,27 +80,76 @@ fun AnimeScreen(modifier: Modifier = Modifier, viewModel: AnimeViewModel = hiltV
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_anime)) }, scrollBehavior = scrollBehavior) },
     ) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 112.dp),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "season-header") {
-                SeasonHeader(state.season, state.isCurrentSeason, viewModel::previousSeason, viewModel::nextSeason)
-            }
-            when {
-                state.loading -> items(SKELETON_COUNT) { PosterSkeleton() }
-                state.error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
-                    ErrorState(state.error, viewModel::retry)
+        val contentPadding = PaddingValues(
+            top = padding.calculateTopPadding() + 8.dp,
+            bottom = padding.calculateBottomPadding() + 16.dp,
+        )
+        when (state.view) {
+            AnimeView.Seasonal -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 112.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = contentPadding.calculateTopPadding(),
+                    bottom = contentPadding.calculateBottomPadding(),
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(span = {
+                    GridItemSpan(maxLineSpan)
+                }, key = "view-toggle") { ViewToggle(state.view, viewModel::setView) }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "season-header") {
+                    SeasonHeader(state.season, state.isCurrentSeason, viewModel::previousSeason, viewModel::nextSeason)
                 }
-                else -> items(state.items, key = { it.aniListId }) { AnimePoster(it, now) }
+                when {
+                    state.loading -> items(SKELETON_COUNT) { PosterSkeleton() }
+                    state.error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        ErrorState(state.error, viewModel::retry)
+                    }
+                    else -> items(state.items, key = { it.aniListId }) { item ->
+                        AnimePoster(item, now) { onOpenAnime(item.aniListId, item.title, item.coverUrl) }
+                    }
+                }
+            }
+            AnimeView.Airing -> LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+                item(key = "view-toggle") {
+                    Box(Modifier.padding(horizontal = 16.dp)) { ViewToggle(state.view, viewModel::setView) }
+                }
+                val error = state.airingError
+                if (error != null && state.airing.isEmpty()) {
+                    item(key = "airing-error") { ErrorState(error, viewModel::loadAiring) }
+                } else {
+                    airingList(state.airing, state.airingLoading, now) { entry ->
+                        onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewToggle(selected: AnimeView, onSelect: (AnimeView) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        AnimeView.entries.forEachIndexed { index, view ->
+            SegmentedButton(
+                selected = view == selected,
+                onClick = { onSelect(view) },
+                shape = SegmentedButtonDefaults.itemShape(index, AnimeView.entries.size),
+            ) {
+                Text(
+                    stringResource(
+                        if (view ==
+                            AnimeView.Seasonal
+                        ) {
+                            R.string.anime_view_seasonal
+                        } else {
+                            R.string.anime_view_airing
+                        },
+                    ),
+                )
             }
         }
     }
@@ -142,14 +202,15 @@ private fun seasonName(season: Season): String = stringResource(
 )
 
 @Composable
-private fun AnimePoster(item: AnimeItem, now: Instant) {
+private fun AnimePoster(item: AnimeItem, now: Instant, onClick: () -> Unit) {
     val airing = item.nextAiringAt
     val episode = item.nextEpisode
     PosterCard(
         title = item.title,
         posterUrl = item.coverUrl,
         subtitle = item.studio,
-        onClick = { /* Anime pages arrive with the anime milestone. */ },
+        onClick = onClick,
+        imageModifier = sharedElementModifier(animeCoverKey(item.aniListId)),
         badge = if (airing != null && episode != null) {
             {
                 Surface(

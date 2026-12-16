@@ -42,6 +42,8 @@ import app.watchd.R
 import app.watchd.core.designsystem.component.LocalNavAnimatedScope
 import app.watchd.core.designsystem.component.LocalSharedTransitionScope
 import app.watchd.core.model.MediaItem
+import app.watchd.core.model.MediaType
+import app.watchd.feature.anime.AnimeDetailScreen
 import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.episodes.EpisodeScreen
@@ -127,7 +129,23 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
                             onOpenSearch = { navController.navigate(SearchRoute) },
                         )
                     }
-                    destination<AnimeRoute> { AnimeScreen() }
+                    destination<AnimeRoute> {
+                        AnimeScreen(onOpenAnime = { id, title, cover ->
+                            navController.navigate(AnimeDetailRoute(id, title, cover))
+                        })
+                    }
+                    destination<AnimeDetailRoute> {
+                        AnimeDetailScreen(
+                            onOpenAnime = { navController.navigate(AnimeDetailRoute(it.id, it.title, it.coverUrl)) },
+                            onOpenSeason = { id, season, title ->
+                                navController.navigate(SeasonRoute(id, season, title))
+                            },
+                            onOpenMovie = { id, title ->
+                                navController.navigate(TitleRoute(MediaType.Movie.name, id, title))
+                            },
+                            onBack = navController::navigateUp,
+                        )
+                    }
                     destination<SettingsRoute> { SettingsScreen() }
                     destination<SearchRoute> {
                         SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
@@ -157,7 +175,13 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
     }
 }
 
-private val FULL_SCREEN_ROUTES = listOf(TitleRoute::class, SearchRoute::class, SeasonRoute::class, EpisodeRoute::class)
+private val FULL_SCREEN_ROUTES = listOf(
+    TitleRoute::class,
+    SearchRoute::class,
+    SeasonRoute::class,
+    EpisodeRoute::class,
+    AnimeDetailRoute::class,
+)
 
 /** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */
 private inline fun <reified T : Any> NavGraphBuilder.destination(
