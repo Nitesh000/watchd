@@ -21,7 +21,7 @@ sealed interface MoviesTvUiState {
 
 @HiltViewModel
 class MoviesTvViewModel @Inject constructor(
-    private val repository: MediaRepository
+    private val repository: MediaRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow<MoviesTvUiState>(MoviesTvUiState.Loading)
     val state: StateFlow<MoviesTvUiState> = _state.asStateFlow()

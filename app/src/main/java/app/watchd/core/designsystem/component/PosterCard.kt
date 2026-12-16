@@ -32,14 +32,14 @@ fun PosterCard(
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
     subtitle: String? = null,
-    badge: (@Composable () -> Unit)? = null
+    badge: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier) {
         Surface(
             onClick = onClick,
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT_RATIO)
+            modifier = Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT_RATIO),
         ) {
             Box {
                 if (posterUrl != null) {
@@ -47,13 +47,13 @@ fun PosterCard(
                         model = posterUrl,
                         contentDescription = title,
                         contentScale = ContentScale.Crop,
-                        modifier = imageModifier.fillMaxSize().clip(MaterialTheme.shapes.large)
+                        modifier = imageModifier.fillMaxSize().clip(MaterialTheme.shapes.large),
                     )
                 } else {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.align(Alignment.Center).padding(12.dp)
+                        modifier = Modifier.align(Alignment.Center).padding(12.dp),
                     )
                 }
                 if (badge != null) {
@@ -66,7 +66,7 @@ fun PosterCard(
             style = MaterialTheme.typography.labelLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp)
+            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
         )
         if (subtitle != null) {
             Text(
@@ -75,7 +75,7 @@ fun PosterCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp)
+                modifier = Modifier.padding(horizontal = 2.dp),
             )
         }
     }

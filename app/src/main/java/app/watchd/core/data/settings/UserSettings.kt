@@ -9,7 +9,7 @@ enum class FetchInterval(val hours: Long) {
     Hours12(12),
     Hours24(24),
     Days2(48),
-    Weekly(168)
+    Weekly(168),
 }
 
 data class UserSettings(
@@ -22,5 +22,5 @@ data class UserSettings(
     val hideAdult: Boolean = true,
     val spoilerSafe: Boolean = false,
     val showSpecials: Boolean = false,
-    val crashReportsOptIn: Boolean = false
+    val crashReportsOptIn: Boolean = false,
 )

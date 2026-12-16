@@ -11,14 +11,14 @@ interface TmdbApi {
         @Path("mediaType") mediaType: String = "all",
         @Path("window") window: String = "week",
         @Query("page") page: Int = 1,
-        @Query("language") language: String? = null
+        @Query("language") language: String? = null,
     ): TmdbPage<TmdbMediaDto>
 
     @GET("search/multi")
     suspend fun searchMulti(
         @Query("query") query: String,
         @Query("page") page: Int = 1,
-        @Query("include_adult") includeAdult: Boolean = false
+        @Query("include_adult") includeAdult: Boolean = false,
     ): TmdbPage<TmdbMediaDto>
 
     @GET("discover/{mediaType}")
@@ -30,7 +30,7 @@ interface TmdbApi {
         @Query("with_original_language") language: String? = null,
         @Query("with_origin_country") country: String? = null,
         @Query("vote_count.gte") minVotes: Int? = null,
-        @Query("include_adult") includeAdult: Boolean = false
+        @Query("include_adult") includeAdult: Boolean = false,
     ): TmdbPage<TmdbMediaDto>
 
     @GET("genre/{mediaType}/list")
@@ -39,13 +39,13 @@ interface TmdbApi {
     @GET("movie/{id}")
     suspend fun movie(
         @Path("id") id: Long,
-        @Query("append_to_response") append: String = DETAIL_APPENDS
+        @Query("append_to_response") append: String = DETAIL_APPENDS,
     ): TmdbDetailsDto
 
     @GET("tv/{id}")
     suspend fun tv(
         @Path("id") id: Long,
-        @Query("append_to_response") append: String = DETAIL_APPENDS
+        @Query("append_to_response") append: String = DETAIL_APPENDS,
     ): TmdbDetailsDto
 
     @GET("tv/{id}/season/{season}")

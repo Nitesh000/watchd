@@ -67,7 +67,7 @@ fun AnimeScreen(modifier: Modifier = Modifier, viewModel: AnimeViewModel = hiltV
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_anime)) }, scrollBehavior = scrollBehavior) }
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_anime)) }, scrollBehavior = scrollBehavior) },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 112.dp),
@@ -75,11 +75,11 @@ fun AnimeScreen(modifier: Modifier = Modifier, viewModel: AnimeViewModel = hiltV
                 start = 16.dp,
                 end = 16.dp,
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp
+                bottom = padding.calculateBottomPadding() + 16.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "season-header") {
                 SeasonHeader(state.season, state.isCurrentSeason, viewModel::previousSeason, viewModel::nextSeason)
@@ -100,18 +100,18 @@ private fun SeasonHeader(season: AnimeSeason, isCurrent: Boolean, onPrevious: ()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
     ) {
         FilledTonalIconButton(onClick = onPrevious) {
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.anime_previous_season)
+                contentDescription = stringResource(R.string.anime_previous_season),
             )
         }
         AnimatedContent(
             targetState = season,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "season"
+            label = "season",
         ) { s ->
             Text(
                 text = if (isCurrent) {
@@ -119,13 +119,13 @@ private fun SeasonHeader(season: AnimeSeason, isCurrent: Boolean, onPrevious: ()
                 } else {
                     stringResource(R.string.anime_season_format, seasonName(s.season), s.year)
                 },
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
             )
         }
         FilledTonalIconButton(onClick = onNext) {
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.anime_next_season)
+                contentDescription = stringResource(R.string.anime_next_season),
             )
         }
     }
@@ -138,7 +138,7 @@ private fun seasonName(season: Season): String = stringResource(
         Season.SPRING -> R.string.season_spring
         Season.SUMMER -> R.string.season_summer
         Season.FALL -> R.string.season_fall
-    }
+    },
 )
 
 @Composable
@@ -154,21 +154,21 @@ private fun AnimePoster(item: AnimeItem, now: Instant) {
             {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.small
+                    shape = MaterialTheme.shapes.small,
                 ) {
                     Text(
                         text = stringResource(
                             R.string.anime_next_episode,
                             episode,
-                            countdownLabel(Countdown.between(now, airing))
+                            countdownLabel(Countdown.between(now, airing)),
                         ),
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
             }
         } else {
             null
-        }
+        },
     )
 }

@@ -37,7 +37,7 @@ data class AniMediaDto(
     val genres: List<String> = emptyList(),
     val nextAiringEpisode: AniAiring? = null,
     val studios: AniStudios? = null,
-    val description: String? = null
+    val description: String? = null,
 )
 
 @Serializable

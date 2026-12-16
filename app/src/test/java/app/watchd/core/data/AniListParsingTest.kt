@@ -24,7 +24,7 @@ class AniListParsingTest {
         """.trimIndent()
         val response = json.decodeFromString(
             GraphQlResponse.serializer(PageData.serializer(AniMediaDto.serializer())),
-            body
+            body,
         )
         val item = response.data!!.page.media.single().toAnimeItem()
 

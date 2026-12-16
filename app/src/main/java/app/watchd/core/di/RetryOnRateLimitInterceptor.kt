@@ -13,7 +13,7 @@ private const val MAX_BACKOFF_MS = 10_000L
  * exponentially. Trakt, TMDB and AniList all rate-limit per IP or per app.
  */
 class RetryOnRateLimitInterceptor(
-    private val sleeper: (Long) -> Unit = Thread::sleep
+    private val sleeper: (Long) -> Unit = Thread::sleep,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         var response = chain.proceed(chain.request())

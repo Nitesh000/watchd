@@ -1,31 +1,236 @@
 package app.watchd.feature.continuewatching
 
+import android.content.Context
+import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.common.episodeCode
 import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.network.tmdb.TmdbApi
+import java.time.Instant
+import kotlinx.coroutines.delay
+
+private const val TICK_MS = 60_000L
+private const val SKELETON_CARDS = 3
+private const val SKELETON_ROWS = 5
 
 @Composable
-fun ContinueWatchingScreen(modifier: Modifier = Modifier) {
+fun ContinueWatchingScreen(modifier: Modifier = Modifier, viewModel: ContinueWatchingViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(TICK_MS)
+            now = Instant.now()
+        }
+    }
+
+    val markedFormat = stringResource(R.string.continue_marked_watched)
+    val undo = stringResource(R.string.action_undo)
+    val errorFallback = stringResource(R.string.error_body)
+    LaunchedEffect(viewModel) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is ContinueEvent.MarkedWatched -> {
+                    val result = snackbar.showSnackbar(
+                        message = markedFormat.format(
+                            event.item.showTitle,
+                            episodeCode(event.item.season, event.item.number),
+                        ),
+                        actionLabel = undo,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoMarkWatched(event.item)
+                }
+                is ContinueEvent.Error -> snackbar.showSnackbar(event.message ?: errorFallback)
+            }
+        }
+    }
+
     Scaffold(
-        modifier = modifier,
-        topBar = { LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.continue_title)) }) }
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            LargeFlexibleTopAppBar(title = {
+                Text(stringResource(R.string.continue_title))
+            }, scrollBehavior = scrollBehavior)
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        MessageState(
-            title = stringResource(R.string.continue_sign_in_title),
-            body = stringResource(R.string.continue_sign_in_body),
-            icon = Icons.Rounded.PlayCircle,
-            actionLabel = stringResource(R.string.continue_sign_in_action),
-            onAction = { /* Trakt sign-in arrives in the next milestone. */ },
-            modifier = Modifier.fillMaxSize().padding(padding)
+        when {
+            !state.configured -> MessageState(
+                title = stringResource(R.string.continue_sign_in_title),
+                body = stringResource(R.string.trakt_not_configured),
+                icon = Icons.Rounded.Key,
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
+            !state.signedIn -> MessageState(
+                title = stringResource(R.string.continue_sign_in_title),
+                body = stringResource(R.string.continue_sign_in_body),
+                icon = Icons.Rounded.PlayCircle,
+                actionLabel = stringResource(R.string.continue_sign_in_action),
+                onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
+            else -> PullToRefreshBox(
+                isRefreshing = state.refreshing && !state.firstLoad,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            ) {
+                ContinueContent(state, now, viewModel::markWatched, bottomPadding = padding.calculateBottomPadding())
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueContent(
+    state: ContinueUiState,
+    now: Instant,
+    onTick: (app.watchd.core.database.UpNextEntity) -> Unit,
+    bottomPadding: androidx.compose.ui.unit.Dp,
+) {
+    val loadingEmpty = state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty()
+    val allEmpty = !state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty() && state.watchlist.isEmpty()
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        when {
+            loadingEmpty -> skeletons()
+            allEmpty -> item {
+                MessageState(
+                    title = stringResource(R.string.continue_empty_title),
+                    body = stringResource(R.string.continue_empty_body),
+                    icon = Icons.Rounded.TaskAlt,
+                )
+            }
+            else -> {
+                if (state.upcoming.isNotEmpty()) {
+                    header(R.string.continue_upcoming)
+                    item(key = "upcoming-row") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(state.upcoming, key = {
+                                it.episodeTraktId
+                            }) { UpcomingCard(it, now, state.spoilerSafe) }
+                        }
+                    }
+                }
+                if (state.upNext.isNotEmpty()) {
+                    header(R.string.continue_up_next)
+                    items(state.upNext, key = { it.showTraktId }) { item ->
+                        UpNextRow(
+                            item = item,
+                            spoilerSafe = state.spoilerSafe,
+                            marking = item.showTraktId in state.marking,
+                            onTick = { onTick(item) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+                if (state.watchlist.isNotEmpty()) {
+                    header(R.string.continue_planned)
+                    item(key = "planned-row") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(state.watchlist, key = { "${it.type}-${it.traktId}" }) { item ->
+                                PosterCard(
+                                    title = item.title,
+                                    posterUrl = TmdbApi.poster(item.posterPath),
+                                    subtitle = item.year?.toString(),
+                                    onClick = {},
+                                    modifier = Modifier.width(112.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.header(title: Int) {
+    item(key = "header-$title") {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         )
     }
+}
+
+private fun LazyListScope.skeletons() {
+    item(key = "skeleton-upcoming") {
+        LazyRow(
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = false,
+        ) {
+            items(SKELETON_CARDS) {
+                SkeletonBox(
+                    Modifier.width(UPCOMING_CARD_WIDTH).height(UPCOMING_CARD_HEIGHT),
+                    MaterialTheme.shapes.extraLarge,
+                )
+            }
+        }
+    }
+    items(SKELETON_ROWS, key = { "skeleton-row-$it" }) {
+        SkeletonBox(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(UP_NEXT_ROW_HEIGHT),
+            MaterialTheme.shapes.large,
+        )
+    }
+}
+
+private fun openCustomTab(context: Context, uri: Uri) {
+    CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
 }

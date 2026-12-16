@@ -34,7 +34,7 @@ fun SkeletonBox(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shap
         initialValue = -SHIMMER_WIDTH,
         targetValue = SHIMMER_WIDTH * 3,
         animationSpec = infiniteRepeatable(tween(SHIMMER_DURATION_MS, easing = LinearEasing), RepeatMode.Restart),
-        label = "shimmerX"
+        label = "shimmerX",
     )
     Box(
         modifier
@@ -45,9 +45,9 @@ fun SkeletonBox(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shap
                     Brush.linearGradient(
                         colors = listOf(base, highlight, base),
                         start = Offset(x.value, 0f),
-                        end = Offset(x.value + SHIMMER_WIDTH, SHIMMER_WIDTH / 2)
-                    )
+                        end = Offset(x.value + SHIMMER_WIDTH, SHIMMER_WIDTH / 2),
+                    ),
                 )
-            }
+            },
     )
 }

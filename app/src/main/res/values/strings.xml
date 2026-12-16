@@ -10,6 +10,7 @@
 
     <!-- Common -->
     <string name="action_retry">Retry</string>
+    <string name="action_undo">Undo</string>
     <string name="error_title">Something went wrong</string>
     <string name="error_body">Check your connection and try again.</string>
     <string name="countdown_now">Airing now</string>
@@ -42,6 +43,14 @@
     <string name="continue_sign_in_title">Track what you watch</string>
     <string name="continue_sign_in_body">Sign in with Trakt to see your next episodes, upcoming airings and watchlist. Browsing works without an account.</string>
     <string name="continue_sign_in_action">Sign in with Trakt</string>
+    <string name="continue_planned">Planned</string>
+    <string name="continue_mark_watched">Mark watched</string>
+    <string name="continue_marked_watched">%1$s %2$s marked watched</string>
+    <string name="continue_progress">%1$d of %2$d watched</string>
+    <string name="continue_empty_title">All caught up</string>
+    <string name="continue_empty_body">Follow shows or add titles to your Trakt watchlist and they will show up here.</string>
+    <string name="sign_in_failed">Couldn\'t sign in to Trakt: %1$s</string>
+    <string name="sign_in_success">Signed in to Trakt</string>
     <string name="trakt_not_configured">Trakt isn\'t configured in this build. Add TRAKT_CLIENT_ID and TRAKT_CLIENT_SECRET to local.properties.</string>
 
     <!-- Movies & TV -->
@@ -65,6 +74,12 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_account">Trakt account</string>
+    <string name="settings_signed_in_as">Signed in as %1$s</string>
+    <string name="settings_signed_in">Signed in</string>
+    <string name="settings_not_signed_in">Not signed in</string>
+    <string name="settings_sign_in">Sign in</string>
+    <string name="settings_sign_out">Sign out</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
