@@ -9,7 +9,7 @@ data class TmdbPage<T>(
     val page: Int = 1,
     val results: List<T> = emptyList(),
     @SerialName("total_pages") val totalPages: Int = 1,
-    @SerialName("total_results") val totalResults: Int = 0
+    @SerialName("total_results") val totalResults: Int = 0,
 )
 
 @Serializable
@@ -26,7 +26,7 @@ data class TmdbMediaDto(
     @SerialName("release_date") val releaseDate: String? = null,
     @SerialName("first_air_date") val firstAirDate: String? = null,
     @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
-    val adult: Boolean = false
+    val adult: Boolean = false,
 ) {
     val displayTitle: String get() = title ?: name.orEmpty()
     val year: String? get() = (releaseDate ?: firstAirDate)?.take(4)?.takeIf { it.length == 4 }
@@ -63,7 +63,7 @@ data class TmdbDetailsDto(
     val videos: TmdbVideos? = null,
     val credits: TmdbCredits? = null,
     @SerialName("watch/providers") val watchProviders: TmdbWatchProviders? = null,
-    val similar: TmdbPage<TmdbMediaDto>? = null
+    val similar: TmdbPage<TmdbMediaDto>? = null,
 ) {
     val displayTitle: String get() = title ?: name.orEmpty()
 }
@@ -75,7 +75,7 @@ data class TmdbSeasonSummary(
     val name: String? = null,
     @SerialName("episode_count") val episodeCount: Int = 0,
     @SerialName("poster_path") val posterPath: String? = null,
-    @SerialName("air_date") val airDate: String? = null
+    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
@@ -90,7 +90,7 @@ data class TmdbVideo(
     val site: String,
     val type: String,
     val name: String = "",
-    val official: Boolean = false
+    val official: Boolean = false,
 ) {
     val youtubeUrl: String? get() = if (site == "YouTube") "https://www.youtube.com/watch?v=$key" else null
 }
@@ -103,7 +103,7 @@ data class TmdbCast(
     val id: Long,
     val name: String,
     val character: String? = null,
-    @SerialName("profile_path") val profilePath: String? = null
+    @SerialName("profile_path") val profilePath: String? = null,
 )
 
 @Serializable
@@ -120,14 +120,14 @@ data class TmdbCountryProviders(
     val rent: List<TmdbProvider> = emptyList(),
     val buy: List<TmdbProvider> = emptyList(),
     val free: List<TmdbProvider> = emptyList(),
-    val ads: List<TmdbProvider> = emptyList()
+    val ads: List<TmdbProvider> = emptyList(),
 )
 
 @Serializable
 data class TmdbProvider(
     @SerialName("provider_id") val id: Int,
     @SerialName("provider_name") val name: String,
-    @SerialName("logo_path") val logoPath: String? = null
+    @SerialName("logo_path") val logoPath: String? = null,
 )
 
 @Serializable
@@ -136,7 +136,7 @@ data class TmdbSeasonDto(
     @SerialName("season_number") val seasonNumber: Int,
     val name: String? = null,
     val overview: String? = null,
-    val episodes: List<TmdbEpisodeDto> = emptyList()
+    val episodes: List<TmdbEpisodeDto> = emptyList(),
 )
 
 @Serializable
@@ -149,5 +149,5 @@ data class TmdbEpisodeDto(
     @SerialName("still_path") val stillPath: String? = null,
     @SerialName("air_date") val airDate: String? = null,
     val runtime: Int? = null,
-    @SerialName("vote_average") val voteAverage: Double? = null
+    @SerialName("vote_average") val voteAverage: Double? = null,
 )

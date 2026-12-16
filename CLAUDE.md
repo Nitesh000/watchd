@@ -21,7 +21,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 ## Progress (build order from the plan)
 
 - [x] 1. Project setup: theme, app shell, network layer, CI, repo docs
-- [ ] 2. Trakt sign-in and Continue watching
+- [x] 2. Trakt sign-in and Continue watching (OAuth via Custom Tab, token refresh, Room cache)
 - [ ] 3. Movies & TV browse, filters, search, title pages
 - [ ] 4. Episode pages and comments with spoiler blur
 - [ ] 5. Anime tab details and the AniList-to-Trakt mapping

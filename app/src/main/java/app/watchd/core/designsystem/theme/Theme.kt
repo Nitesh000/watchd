@@ -15,7 +15,7 @@ fun WatchdTheme(
     themeMode: ThemeMode = ThemeMode.System,
     amoledBlack: Boolean = false,
     dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
@@ -35,6 +35,6 @@ fun WatchdTheme(
         colorScheme = colors,
         motionScheme = MotionScheme.expressive(),
         typography = WatchdTypography,
-        content = content
+        content = content,
     )
 }

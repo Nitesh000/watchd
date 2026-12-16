@@ -20,7 +20,7 @@ data class TraktSession(
     val refreshToken: String,
     /** Epoch seconds when the access token expires. */
     val expiresAt: Long,
-    val username: String?
+    val username: String?,
 )
 
 /**
@@ -30,7 +30,7 @@ data class TraktSession(
 @Singleton
 class TraktAuthStore @Inject constructor(
     @AuthPreferences private val dataStore: DataStore<Preferences>,
-    @ApplicationScope scope: CoroutineScope
+    @ApplicationScope scope: CoroutineScope,
 ) {
     val session: StateFlow<TraktSession?> = dataStore.data
         .map { prefs ->
@@ -39,7 +39,7 @@ class TraktAuthStore @Inject constructor(
                 accessToken = access,
                 refreshToken = prefs[Keys.Refresh].orEmpty(),
                 expiresAt = prefs[Keys.ExpiresAt] ?: 0L,
-                username = prefs[Keys.Username]
+                username = prefs[Keys.Username],
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, null)

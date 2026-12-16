@@ -41,14 +41,14 @@ fun MoviesTvScreen(modifier: Modifier = Modifier, viewModel: MoviesTvViewModel =
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.tab_movies_tv)) }, scrollBehavior = scrollBehavior)
-        }
+        },
     ) { padding ->
         when (val s = state) {
             MoviesTvUiState.NotConfigured -> MessageState(
                 title = stringResource(R.string.tmdb_not_configured_title),
                 body = stringResource(R.string.tmdb_not_configured_body),
                 icon = Icons.Rounded.Key,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
             is MoviesTvUiState.Error -> ErrorState(s.message, viewModel::load)
             MoviesTvUiState.Loading -> PosterGrid(padding) {
@@ -67,7 +67,7 @@ fun MoviesTvScreen(modifier: Modifier = Modifier, viewModel: MoviesTvViewModel =
 @Composable
 private fun PosterGrid(
     padding: PaddingValues,
-    content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit
+    content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 112.dp),
@@ -75,12 +75,12 @@ private fun PosterGrid(
             start = 16.dp,
             end = 16.dp,
             top = padding.calculateTopPadding() + 8.dp,
-            bottom = padding.calculateBottomPadding() + 16.dp
+            bottom = padding.calculateBottomPadding() + 16.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
-        content = content
+        content = content,
     )
 }
 
@@ -91,6 +91,6 @@ private fun MediaPoster(item: MediaItem) {
         title = item.title,
         posterUrl = item.posterUrl,
         subtitle = listOfNotNull(item.year, type).joinToString(" · "),
-        onClick = { /* Title pages arrive in the next milestone. */ }
+        onClick = { /* Title pages arrive in the next milestone. */ },
     )
 }

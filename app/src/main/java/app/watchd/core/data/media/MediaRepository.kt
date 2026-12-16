@@ -34,6 +34,6 @@ internal fun TmdbMediaDto.toMediaItem(fallbackType: MediaType? = null): MediaIte
         posterUrl = TmdbApi.poster(posterPath),
         backdropUrl = TmdbApi.backdrop(backdropPath),
         year = year,
-        rating = voteAverage
+        rating = voteAverage,
     )
 }

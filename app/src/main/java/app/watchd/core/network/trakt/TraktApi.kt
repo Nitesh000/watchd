@@ -27,19 +27,19 @@ interface TraktApi {
         @Path("id") traktId: Long,
         @Query("hidden") hidden: Boolean = false,
         @Query("specials") specials: Boolean = false,
-        @Query("count_specials") countSpecials: Boolean = false
+        @Query("count_specials") countSpecials: Boolean = false,
     ): TraktShowProgress
 
     @GET("calendars/my/shows/{start}/{days}")
     suspend fun myShowsCalendar(
         @Path("start") startDate: String,
-        @Path("days") days: Int
+        @Path("days") days: Int,
     ): List<TraktCalendarEntry>
 
     @GET("sync/watchlist/{type}/{sort}")
     suspend fun watchlist(
         @Path("type") type: String = "movies,shows",
-        @Path("sort") sort: String = "added"
+        @Path("sort") sort: String = "added",
     ): List<TraktListItem>
 
     // --- Mark watched ---
@@ -57,7 +57,7 @@ interface TraktApi {
     suspend fun episodeRatings(
         @Path("id") id: String,
         @Path("season") season: Int,
-        @Path("episode") episode: Int
+        @Path("episode") episode: Int,
     ): TraktRatings
 
     @GET("{type}/{id}/comments/{sort}")
@@ -66,7 +66,7 @@ interface TraktApi {
         @Path("id") id: String,
         @Path("sort") sort: String = "likes",
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
+        @Query("limit") limit: Int = 20,
     ): List<TraktComment>
 
     @GET("shows/{id}/seasons/{season}/episodes/{episode}/comments/{sort}")
@@ -75,7 +75,7 @@ interface TraktApi {
         @Path("season") season: Int,
         @Path("episode") episode: Int,
         @Path("sort") sort: String = "likes",
-        @Query("page") page: Int = 1
+        @Query("page") page: Int = 1,
     ): List<TraktComment>
 
     @GET("comments/{id}/replies")

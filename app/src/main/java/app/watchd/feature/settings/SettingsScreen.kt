@@ -2,6 +2,7 @@ package app.watchd.feature.settings
 
 import android.os.Build
 import androidx.annotation.StringRes
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,8 +12,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -29,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,15 +46,49 @@ import app.watchd.core.data.settings.ThemeMode
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
     val s by viewModel.settings.collectAsStateWithLifecycle()
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }, scrollBehavior = scrollBehavior)
-        }
+        },
     ) { padding ->
         LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp)) {
+            if (viewModel.traktConfigured) {
+                section(R.string.settings_account)
+                item {
+                    val current = session
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                when {
+                                    current == null -> stringResource(R.string.settings_not_signed_in)
+                                    current.username != null -> stringResource(
+                                        R.string.settings_signed_in_as,
+                                        current.username,
+                                    )
+                                    else -> stringResource(R.string.settings_signed_in)
+                                },
+                            )
+                        },
+                        trailingContent = {
+                            if (current == null) {
+                                FilledTonalButton(onClick = {
+                                    CustomTabsIntent.Builder().build().launchUrl(context, viewModel.authorizeUrl())
+                                }) { Text(stringResource(R.string.settings_sign_in)) }
+                            } else {
+                                OutlinedButton(onClick = viewModel::signOut) {
+                                    Text(stringResource(R.string.settings_sign_out))
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+
             section(R.string.settings_appearance)
             item { ThemeModePicker(s.themeMode, viewModel::setThemeMode) }
             item {
@@ -58,7 +96,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                     R.string.settings_amoled,
                     R.string.settings_amoled_summary,
                     s.amoledBlack,
-                    viewModel::setAmoled
+                    viewModel::setAmoled,
                 )
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -67,7 +105,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                         R.string.settings_dynamic_color,
                         R.string.settings_dynamic_color_summary,
                         s.dynamicColor,
-                        viewModel::setDynamicColor
+                        viewModel::setDynamicColor,
                     )
                 }
             }
@@ -78,7 +116,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                     R.string.settings_alerts,
                     R.string.settings_alerts_summary,
                     s.newEpisodeAlerts,
-                    viewModel::setAlerts
+                    viewModel::setAlerts,
                 )
             }
             item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
@@ -90,7 +128,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                     R.string.settings_spoiler_safe,
                     R.string.settings_spoiler_safe_summary,
                     s.spoilerSafe,
-                    viewModel::setSpoilerSafe
+                    viewModel::setSpoilerSafe,
                 )
             }
             item { SwitchRow(R.string.settings_specials, null, s.showSpecials, viewModel::setShowSpecials) }
@@ -102,7 +140,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                     R.string.settings_crash_reports,
                     R.string.settings_crash_reports_summary,
                     s.crashReportsOptIn,
-                    viewModel::setCrashReports
+                    viewModel::setCrashReports,
                 )
             }
 
@@ -110,7 +148,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
             item {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
-                    supportingContent = { Text(stringResource(R.string.settings_credits)) }
+                    supportingContent = { Text(stringResource(R.string.settings_credits)) },
                 )
             }
         }
@@ -123,7 +161,7 @@ private fun LazyListScope.section(@StringRes title: Int) {
             text = stringResource(title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp),
         )
     }
 }
@@ -140,9 +178,9 @@ private fun SwitchRow(@StringRes title: Int, @StringRes summary: Int?, checked: 
                 onCheckedChange = {
                     haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                     onChange(it)
-                }
+                },
             )
-        }
+        },
     )
 }
 
@@ -151,14 +189,14 @@ private fun ThemeModePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) 
     val labels = mapOf(
         ThemeMode.System to R.string.settings_theme_system,
         ThemeMode.Light to R.string.settings_theme_light,
-        ThemeMode.Dark to R.string.settings_theme_dark
+        ThemeMode.Dark to R.string.settings_theme_dark,
     )
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         ThemeMode.entries.forEachIndexed { index, mode ->
             SegmentedButton(
                 selected = mode == selected,
                 onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size)
+                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
             ) { Text(stringResource(labels.getValue(mode))) }
         }
     }
@@ -181,7 +219,7 @@ private fun FetchIntervalPicker(selected: FetchInterval, onSelect: (FetchInterva
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_fetch_interval)) },
             supportingContent = { Text(stringResource(selected.label())) },
-            modifier = Modifier.clickable { expanded = true }
+            modifier = Modifier.clickable { expanded = true },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             FetchInterval.entries.forEach { interval ->
@@ -190,7 +228,7 @@ private fun FetchIntervalPicker(selected: FetchInterval, onSelect: (FetchInterva
                     onClick = {
                         onSelect(interval)
                         expanded = false
-                    }
+                    },
                 )
             }
         }

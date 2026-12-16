@@ -1,0 +1,72 @@
+package app.watchd.core.database
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ProgressDao {
+    @Query("SELECT * FROM up_next ORDER BY lastWatchedAt DESC")
+    fun upNext(): Flow<List<UpNextEntity>>
+
+    @Query("SELECT * FROM upcoming WHERE firstAired >= :fromIso ORDER BY firstAired ASC")
+    fun upcoming(fromIso: String): Flow<List<UpcomingEntity>>
+
+    @Query("SELECT * FROM watchlist ORDER BY listedAt DESC")
+    fun watchlist(): Flow<List<WatchlistEntity>>
+
+    @Query("SELECT posterPath FROM up_next WHERE showTmdbId = :tmdbId AND posterPath IS NOT NULL LIMIT 1")
+    suspend fun cachedShowPoster(tmdbId: Long): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertUpNext(item: UpNextEntity)
+
+    @Query("DELETE FROM up_next WHERE showTraktId = :showTraktId")
+    suspend fun deleteUpNext(showTraktId: Long)
+
+    @Transaction
+    suspend fun replaceUpNext(items: List<UpNextEntity>) {
+        clearUpNext()
+        insertUpNext(items)
+    }
+
+    @Transaction
+    suspend fun replaceUpcoming(items: List<UpcomingEntity>) {
+        clearUpcoming()
+        insertUpcoming(items)
+    }
+
+    @Transaction
+    suspend fun replaceWatchlist(items: List<WatchlistEntity>) {
+        clearWatchlist()
+        insertWatchlist(items)
+    }
+
+    @Transaction
+    suspend fun clearAll() {
+        clearUpNext()
+        clearUpcoming()
+        clearWatchlist()
+    }
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertUpNext(items: List<UpNextEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertUpcoming(items: List<UpcomingEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWatchlist(items: List<WatchlistEntity>)
+
+    @Query("DELETE FROM up_next")
+    suspend fun clearUpNext()
+
+    @Query("DELETE FROM upcoming")
+    suspend fun clearUpcoming()
+
+    @Query("DELETE FROM watchlist")
+    suspend fun clearWatchlist()
+}

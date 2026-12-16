@@ -13,5 +13,5 @@ internal val WatchdTypography = Base.copy(
     headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
     headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
     headlineSmall = Base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-    titleLarge = Base.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+    titleLarge = Base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
 )

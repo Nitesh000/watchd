@@ -2,12 +2,15 @@ package app.watchd.core.di
 
 import android.content.Context
 import app.watchd.BuildConfig
+import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.auth.TraktAuthStore
+import app.watchd.core.data.auth.TraktAuthenticator
 import app.watchd.core.network.anilist.AniListApi
 import app.watchd.core.network.tmdb.TmdbApi
 import app.watchd.core.network.tmdb.TmdbAuthInterceptor
 import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktHeadersInterceptor
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -59,17 +62,23 @@ object NetworkModule {
     fun tmdb(base: OkHttpClient, json: Json): TmdbApi = retrofit(
         baseUrl = TmdbApi.BASE_URL,
         client = base.newBuilder().addInterceptor(TmdbAuthInterceptor(BuildConfig.TMDB_READ_TOKEN)).build(),
-        json = json
+        json = json,
     ).create(TmdbApi::class.java)
 
     @Provides
     @Singleton
-    fun trakt(base: OkHttpClient, json: Json, auth: TraktAuthStore): TraktApi = retrofit(
+    fun trakt(
+        base: OkHttpClient,
+        json: Json,
+        auth: TraktAuthStore,
+        authRepository: Lazy<TraktAuthRepository>,
+    ): TraktApi = retrofit(
         baseUrl = TraktApi.BASE_URL,
         client = base.newBuilder()
             .addInterceptor(TraktHeadersInterceptor(BuildConfig.TRAKT_CLIENT_ID, auth::currentAccessToken))
+            .authenticator(TraktAuthenticator(authRepository))
             .build(),
-        json = json
+        json = json,
     ).create(TraktApi::class.java)
 
     @Provides
@@ -77,7 +86,7 @@ object NetworkModule {
     fun aniList(base: OkHttpClient, json: Json): AniListApi = retrofit(
         baseUrl = AniListApi.BASE_URL,
         client = base,
-        json = json
+        json = json,
     ).create(AniListApi::class.java)
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()

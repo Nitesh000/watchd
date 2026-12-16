@@ -10,7 +10,7 @@ data class TraktTokenRequest(
     @SerialName("client_id") val clientId: String,
     @SerialName("client_secret") val clientSecret: String,
     @SerialName("redirect_uri") val redirectUri: String,
-    @SerialName("grant_type") val grantType: String
+    @SerialName("grant_type") val grantType: String,
 )
 
 @Serializable
@@ -19,14 +19,14 @@ data class TraktToken(
     @SerialName("refresh_token") val refreshToken: String,
     @SerialName("expires_in") val expiresIn: Long,
     @SerialName("created_at") val createdAt: Long,
-    @SerialName("token_type") val tokenType: String = "bearer"
+    @SerialName("token_type") val tokenType: String = "bearer",
 )
 
 @Serializable
 data class TraktRevokeRequest(
     val token: String,
     @SerialName("client_id") val clientId: String,
-    @SerialName("client_secret") val clientSecret: String
+    @SerialName("client_secret") val clientSecret: String,
 )
 
 @Serializable
@@ -37,7 +37,7 @@ data class TraktUser(
     val username: String,
     val name: String? = null,
     val vip: Boolean = false,
-    val images: TraktUserImages? = null
+    val images: TraktUserImages? = null,
 )
 
 @Serializable
@@ -52,7 +52,7 @@ data class TraktIds(
     val slug: String? = null,
     val imdb: String? = null,
     val tmdb: Long? = null,
-    val tvdb: Long? = null
+    val tvdb: Long? = null,
 )
 
 @Serializable
@@ -68,14 +68,14 @@ data class TraktEpisode(
     val title: String? = null,
     val ids: TraktIds = TraktIds(),
     @SerialName("first_aired") val firstAired: String? = null,
-    val runtime: Int? = null
+    val runtime: Int? = null,
 )
 
 @Serializable
 data class TraktWatchedShow(
     val plays: Int = 0,
     @SerialName("last_watched_at") val lastWatchedAt: String? = null,
-    val show: TraktShow
+    val show: TraktShow,
 )
 
 @Serializable
@@ -84,14 +84,14 @@ data class TraktShowProgress(
     val completed: Int = 0,
     @SerialName("last_watched_at") val lastWatchedAt: String? = null,
     @SerialName("next_episode") val nextEpisode: TraktEpisode? = null,
-    @SerialName("last_episode") val lastEpisode: TraktEpisode? = null
+    @SerialName("last_episode") val lastEpisode: TraktEpisode? = null,
 )
 
 @Serializable
 data class TraktCalendarEntry(
     @SerialName("first_aired") val firstAired: String,
     val episode: TraktEpisode,
-    val show: TraktShow
+    val show: TraktShow,
 )
 
 @Serializable
@@ -100,14 +100,14 @@ data class TraktListItem(
     @SerialName("listed_at") val listedAt: String? = null,
     val type: String,
     val movie: TraktMovie? = null,
-    val show: TraktShow? = null
+    val show: TraktShow? = null,
 )
 
 @Serializable
 data class TraktSyncItems(
     val movies: List<TraktSyncMovie> = emptyList(),
     val episodes: List<TraktSyncEpisode> = emptyList(),
-    val shows: List<TraktSyncShow> = emptyList()
+    val shows: List<TraktSyncShow> = emptyList(),
 )
 
 @Serializable
@@ -122,7 +122,7 @@ data class TraktSyncShow(val ids: TraktIds)
 @Serializable
 data class TraktSyncResponse(
     val added: TraktSyncCounts? = null,
-    val deleted: TraktSyncCounts? = null
+    val deleted: TraktSyncCounts? = null,
 )
 
 @Serializable
@@ -133,7 +133,7 @@ data class TraktRatings(
     val rating: Double = 0.0,
     val votes: Int = 0,
     /** Keys "1".."10" to vote counts. */
-    val distribution: Map<String, Int> = emptyMap()
+    val distribution: Map<String, Int> = emptyMap(),
 )
 
 @Serializable
@@ -147,7 +147,7 @@ data class TraktComment(
     val replies: Int = 0,
     val likes: Int = 0,
     @SerialName("user_rating") val userRating: Int? = null,
-    val user: TraktUser
+    val user: TraktUser,
 )
 
 @Serializable
@@ -156,7 +156,7 @@ data class TraktPostComment(
     val spoiler: Boolean,
     val movie: TraktMovie? = null,
     val show: TraktShow? = null,
-    val episode: TraktEpisode? = null
+    val episode: TraktEpisode? = null,
 )
 
 @Serializable
@@ -165,7 +165,7 @@ data class TraktReply(val comment: String, val spoiler: Boolean)
 @Serializable
 data class TraktStats(
     val movies: TraktStatsBlock = TraktStatsBlock(),
-    val episodes: TraktStatsBlock = TraktStatsBlock()
+    val episodes: TraktStatsBlock = TraktStatsBlock(),
 )
 
 @Serializable

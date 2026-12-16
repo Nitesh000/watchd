@@ -27,12 +27,12 @@ fun MessageState(
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Rounded.CloudOff,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
@@ -40,7 +40,7 @@ fun MessageState(
             body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
             FilledTonalButton(onClick = onAction) { Text(actionLabel) }
@@ -55,6 +55,6 @@ fun ErrorState(message: String?, onRetry: () -> Unit, modifier: Modifier = Modif
         body = message ?: stringResource(R.string.error_body),
         actionLabel = stringResource(R.string.action_retry),
         onAction = onRetry,
-        modifier = modifier
+        modifier = modifier,
     )
 }

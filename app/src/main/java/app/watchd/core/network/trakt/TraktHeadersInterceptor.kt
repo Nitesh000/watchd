@@ -9,7 +9,7 @@ import okhttp3.Response
  */
 class TraktHeadersInterceptor(
     private val clientId: String,
-    private val accessToken: () -> String?
+    private val accessToken: () -> String?,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val builder = chain.request().newBuilder()

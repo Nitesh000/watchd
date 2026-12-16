@@ -11,7 +11,7 @@ data class MediaItem(
     val posterUrl: String?,
     val backdropUrl: String?,
     val year: String?,
-    val rating: Double?
+    val rating: Double?,
 )
 
 data class AnimeItem(
@@ -27,5 +27,5 @@ data class AnimeItem(
     val studio: String?,
     val genres: List<String>,
     val nextEpisode: Int?,
-    val nextAiringAt: Instant?
+    val nextAiringAt: Instant?,
 )

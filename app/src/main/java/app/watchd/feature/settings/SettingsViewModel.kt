@@ -1,7 +1,10 @@
 package app.watchd.feature.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.watchd.core.data.auth.TraktAuthRepository
+import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.settings.ThemeMode
@@ -17,8 +20,15 @@ private const val STOP_TIMEOUT_MS = 5_000L
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val repository: SettingsRepository
+    private val repository: SettingsRepository,
+    private val auth: TraktAuthRepository,
 ) : ViewModel() {
+    val session: StateFlow<TraktSession?> = auth.session
+    val traktConfigured: Boolean get() = auth.isConfigured
+
+    fun authorizeUrl(): Uri = auth.authorizeUrl()
+    fun signOut() = launch { auth.signOut() }
+
     val settings: StateFlow<UserSettings> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UserSettings())
 

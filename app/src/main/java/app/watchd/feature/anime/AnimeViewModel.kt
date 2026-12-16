@@ -24,14 +24,14 @@ data class AnimeUiState(
     val isCurrentSeason: Boolean,
     val loading: Boolean = true,
     val items: List<AnimeItem> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
 )
 
 @HiltViewModel
 class AnimeViewModel @Inject constructor(
     private val repository: AnimeRepository,
     private val settings: SettingsRepository,
-    clock: Clock
+    clock: Clock,
 ) : ViewModel() {
     private val currentSeason = AnimeSeason.of(LocalDate.now(clock))
     private val _state = MutableStateFlow(AnimeUiState(season = currentSeason, isCurrentSeason = true))

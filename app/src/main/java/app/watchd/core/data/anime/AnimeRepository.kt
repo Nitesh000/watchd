@@ -25,8 +25,8 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
                     put("year", season.year)
                     put("page", page)
                     put("isAdult", includeAdult)
-                }
-            )
+                },
+            ),
         )
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
         return response.data?.page?.media.orEmpty().map { it.toAnimeItem() }
@@ -46,5 +46,5 @@ internal fun AniMediaDto.toAnimeItem() = AnimeItem(
     studio = studios?.nodes?.firstOrNull()?.name,
     genres = genres,
     nextEpisode = nextAiringEpisode?.episode,
-    nextAiringAt = nextAiringEpisode?.airingAt?.let(Instant::ofEpochSecond)
+    nextAiringAt = nextAiringEpisode?.airingAt?.let(Instant::ofEpochSecond),
 )

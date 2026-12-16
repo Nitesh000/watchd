@@ -39,14 +39,14 @@ private enum class TopLevel(
     val routeClass: KClass<*>,
     @StringRes val label: Int,
     val selectedIcon: ImageVector,
-    val icon: ImageVector
+    val icon: ImageVector,
 ) {
     Continue(
         ContinueRoute,
         ContinueRoute::class,
         R.string.tab_continue,
         Icons.Rounded.PlayCircle,
-        Icons.Outlined.PlayCircle
+        Icons.Outlined.PlayCircle,
     ),
     MoviesTv(MoviesTvRoute, MoviesTvRoute::class, R.string.tab_movies_tv, Icons.Rounded.Movie, Icons.Outlined.Movie),
     Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
@@ -55,8 +55,8 @@ private enum class TopLevel(
         SettingsRoute::class,
         R.string.tab_settings,
         Icons.Rounded.Settings,
-        Icons.Outlined.Settings
-    )
+        Icons.Outlined.Settings,
+    ),
 }
 
 /**
@@ -86,10 +86,10 @@ fun WatchdRoot(modifier: Modifier = Modifier) {
                         }
                     },
                     icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                    label = { Text(stringResource(tab.label)) }
+                    label = { Text(stringResource(tab.label)) },
                 )
             }
-        }
+        },
     ) {
         NavHost(navController = navController, startDestination = ContinueRoute) {
             composable<ContinueRoute> { ContinueWatchingScreen() }

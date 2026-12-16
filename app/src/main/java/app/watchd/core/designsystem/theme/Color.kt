@@ -37,7 +37,7 @@ internal val WatchdLightColors = lightColorScheme(
     surfaceContainerLow = Color(0xFFFFF0EE),
     surfaceContainer = Color(0xFFFCEAE7),
     surfaceContainerHigh = Color(0xFFF6E4E1),
-    surfaceContainerHighest = Color(0xFFF1DFDC)
+    surfaceContainerHighest = Color(0xFFF1DFDC),
 )
 
 internal val WatchdDarkColors = darkColorScheme(
@@ -69,7 +69,7 @@ internal val WatchdDarkColors = darkColorScheme(
     surfaceContainerLow = Color(0xFF231918),
     surfaceContainer = Color(0xFF271D1C),
     surfaceContainerHigh = Color(0xFF322827),
-    surfaceContainerHighest = Color(0xFF3D3231)
+    surfaceContainerHighest = Color(0xFF3D3231),
 )
 
 /** Pushes every background-ish surface to true black for OLED panels, keeping accents intact. */
@@ -81,5 +81,5 @@ internal fun ColorScheme.toAmoled(): ColorScheme = copy(
     surfaceContainerLow = Color(0xFF0A0A0A),
     surfaceContainer = Color(0xFF101010),
     surfaceContainerHigh = Color(0xFF171717),
-    surfaceContainerHighest = Color(0xFF1F1F1F)
+    surfaceContainerHighest = Color(0xFF1F1F1F),
 )

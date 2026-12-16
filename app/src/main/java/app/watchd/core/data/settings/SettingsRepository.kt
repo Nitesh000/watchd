@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 
 @Singleton
 class SettingsRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
 ) {
     val settings: Flow<UserSettings> = dataStore.data.map { it.toSettings() }
 
@@ -39,7 +39,7 @@ class SettingsRepository @Inject constructor(
             hideAdult = this[Keys.HideAdult] ?: defaults.hideAdult,
             spoilerSafe = this[Keys.SpoilerSafe] ?: defaults.spoilerSafe,
             showSpecials = this[Keys.Specials] ?: defaults.showSpecials,
-            crashReportsOptIn = this[Keys.CrashReports] ?: defaults.crashReportsOptIn
+            crashReportsOptIn = this[Keys.CrashReports] ?: defaults.crashReportsOptIn,
         )
     }
 
