@@ -39,10 +39,6 @@
         <item quantity="one">in %d week</item>
         <item quantity="other">in %d weeks</item>
     </plurals>
-    <plurals name="episode_number">
-        <item quantity="one">Ep %d</item>
-        <item quantity="other">Ep %d</item>
-    </plurals>
 
     <!-- Continue watching -->
     <string name="continue_title">Continue watching</string>
@@ -142,7 +138,10 @@
     <string name="comments_empty">No comments yet. Be the first!</string>
     <string name="comments_load_more">Load more</string>
     <string name="comments_placeholder">What did you think?</string>
-    <string name="comments_min_words">At least %1$d words</string>
+    <plurals name="comments_min_words">
+        <item quantity="one">At least %d word</item>
+        <item quantity="other">At least %d words</item>
+    </plurals>
     <string name="comments_contains_spoilers">Contains spoilers</string>
     <string name="comments_spoiler_hint">Blurs your comment for people who haven\'t watched it</string>
     <string name="comments_post">Post</string>
@@ -183,7 +182,6 @@
     <string name="anime_where_to_watch">Where to watch</string>
     <string name="anime_reviews">Reviews</string>
     <string name="anime_review_score">%1$d/100</string>
-    <string name="anime_studio">Studio</string>
     <string name="anime_list_current">Watching</string>
     <string name="anime_list_planning">Planning</string>
     <string name="anime_list_completed">Completed</string>
@@ -272,6 +270,51 @@
     <string name="settings_sync_now">Sync now</string>
     <string name="settings_sync_now_summary">Fetch progress, history and anime mapping</string>
 
+    <!-- Alerts -->
+    <string name="alert_title">New episode of %1$s</string>
+    <string name="alert_episode_code">S%1$02dE%2$02d</string>
+    <string name="alert_channel">New episodes</string>
+    <string name="alert_channel_description">When an episode of a show you follow airs</string>
+    <string name="settings_exact_alerts">Allow on-time alerts</string>
+    <string name="settings_exact_alerts_summary">Without this, alerts can arrive up to 10 minutes late</string>
+    <string name="settings_notifications_off">Notifications are turned off for Watchd</string>
+    <string name="settings_notifications_allow">Allow</string>
+
+    <!-- Widgets -->
+    <string name="widget_next_up_name">Next up</string>
+    <string name="widget_next_up_description">The next episode to watch, with a tick to mark it watched</string>
+    <string name="widget_upcoming_name">Upcoming this week</string>
+    <string name="widget_upcoming_description">Airings this week, in your time zone</string>
+    <string name="widget_countdown_name">Countdown</string>
+    <string name="widget_countdown_description">How long until the next episode of a show you follow</string>
+    <string name="widget_stats_name">Watch stats</string>
+    <string name="widget_stats_description">Hours this month, titles finished and your streak</string>
+    <string name="widget_airing_today_name">Airing today</string>
+    <string name="widget_airing_today_description">Episodes and anime coming out today</string>
+    <string name="widget_poster_pick_name">Tonight\'s pick</string>
+    <string name="widget_poster_pick_description">A rotating poster from your watchlist</string>
+    <string name="widget_upcoming">This week</string>
+    <string name="widget_airing_today">Today</string>
+    <string name="widget_tonight">Tonight\'s pick</string>
+    <string name="widget_nothing_up_next">You\'re all caught up</string>
+    <string name="widget_nothing_upcoming">Nothing airing soon</string>
+    <string name="widget_nothing_today">Nothing airing today</string>
+    <string name="widget_watchlist_empty">Add titles to your watchlist to get a pick</string>
+
+    <!-- Wallpapers -->
+    <string name="wallpaper_title">Wallpaper</string>
+    <string name="wallpaper_home">Set as home screen</string>
+    <string name="wallpaper_lock">Set as lock screen</string>
+    <string name="wallpaper_both">Set as both</string>
+    <string name="wallpaper_save">Save to gallery</string>
+    <string name="wallpaper_set">Wallpaper set</string>
+    <string name="wallpaper_saved">Saved to Pictures/Watchd</string>
+    <string name="wallpaper_failed">Couldn\'t do that.</string>
+    <string name="wallpaper_backdrop">Backdrop</string>
+    <string name="wallpaper_poster">Poster</string>
+    <string name="wallpaper_banner">Banner</string>
+    <string name="wallpaper_cover">Cover</string>
+
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
     <string name="settings_account">Trakt account</string>
@@ -280,7 +323,6 @@
     <string name="settings_not_signed_in">Not signed in</string>
     <string name="settings_sign_in">Sign in</string>
     <string name="settings_sign_out">Sign out</string>
-    <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>

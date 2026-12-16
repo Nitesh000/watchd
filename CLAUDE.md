@@ -6,7 +6,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 
 - JDK 21, Android SDK with `platforms;android-37.2` (`compileSdk = release(37) { minorApiLevel = 2 }`).
 - Cloud sessions: the SDK isn't preinstalled. Install the command-line tools into `/opt/android-sdk`, then `sdkmanager "platform-tools" "platforms;android-37.2"`, and write `sdk.dir=/opt/android-sdk` to `local.properties`.
-- Check everything: `./gradlew ktlintCheck detekt testDebugUnitTest assembleDebug`.
+- Check everything: `./gradlew ktlintCheck detekt testDebugUnitTest assembleDebug lintDebug` (CI runs lint too).
 - Auto-format: `./gradlew ktlintFormat`.
 
 ## Conventions
@@ -18,6 +18,8 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Every user-facing string goes in `strings.xml`. Use plurals for counts.
 - Use skeletons (`SkeletonBox`, `PosterSkeleton`), never spinners.
 - Charts use `BarChart` (one hue, tap a bar for its value, all values in the semantics description).
+- Composables read the locale with `currentLocale()`, never `Locale.getDefault()` (Compose lint).
+- Full-bleed screens use `contentWindowInsets = WindowInsets(0)` and still apply the Scaffold padding.
 - Background work goes through `SyncWorker`. Add post-sync work as a `SyncHook` multibinding.
 
 ## Progress (build order from the plan)
@@ -28,6 +30,6 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - [x] 4. Episode pages and comments with spoiler blur (report via trakt.tv, local block list)
 - [x] 5. Anime tab details and the AniList-to-Trakt mapping
 - [x] 6. Settings: stats graphs, year in review, export/import (Letterboxd, MAL, Trakt JSON), settings backup, blocked users, WorkManager sync on the fetch interval
-- [ ] 7. Alerts, widgets, wallpapers
+- [x] 7. Alerts (exact alarms from the Trakt calendar), 6 Glance widgets, wallpapers (set or save)
 - [ ] 8. Share-image templates
 - [ ] 9. Website, store assets, release

@@ -18,6 +18,15 @@ interface ProgressDao {
     @Query("SELECT * FROM watchlist ORDER BY listedAt DESC")
     fun watchlist(): Flow<List<WatchlistEntity>>
 
+    @Query("SELECT * FROM upcoming WHERE firstAired >= :fromIso ORDER BY firstAired ASC")
+    suspend fun upcomingOnce(fromIso: String): List<UpcomingEntity>
+
+    @Query("SELECT * FROM up_next ORDER BY lastWatchedAt DESC")
+    suspend fun upNextOnce(): List<UpNextEntity>
+
+    @Query("SELECT * FROM watchlist ORDER BY listedAt DESC")
+    suspend fun watchlistOnce(): List<WatchlistEntity>
+
     @Query("SELECT EXISTS(SELECT 1 FROM watchlist WHERE type = :type AND tmdbId = :tmdbId)")
     fun isOnWatchlist(type: String, tmdbId: Long): Flow<Boolean>
 

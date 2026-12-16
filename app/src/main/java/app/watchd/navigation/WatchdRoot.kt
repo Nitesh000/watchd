@@ -21,6 +21,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +55,8 @@ import app.watchd.feature.settings.SettingsScreen
 import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 private enum class TopLevel(
     val route: Any,
@@ -86,8 +89,19 @@ private enum class TopLevel(
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun WatchdRoot(modifier: Modifier = Modifier) {
+fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyFlow()) {
     val navController = rememberNavController()
+    LaunchedEffect(navController, deepLinks) {
+        deepLinks.collect { link ->
+            when (link) {
+                is DeepLink.Title -> navController.navigate(TitleRoute(link.type.name, link.tmdbId, link.title))
+                DeepLink.Continue -> navController.navigate(ContinueRoute) {
+                    popUpTo(navController.graph.findStartDestination().id)
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val haptics = LocalHapticFeedback.current

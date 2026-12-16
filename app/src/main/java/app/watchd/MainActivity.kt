@@ -15,9 +15,12 @@ import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.settings.UserSettings
 import app.watchd.core.designsystem.theme.WatchdTheme
+import app.watchd.navigation.DeepLink
 import app.watchd.navigation.WatchdRoot
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -26,6 +29,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settingsRepository: SettingsRepository
 
     @Inject lateinit var traktAuth: TraktAuthRepository
+
+    private val deepLinks = Channel<DeepLink>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -39,7 +44,7 @@ class MainActivity : ComponentActivity() {
                 amoledBlack = settings.amoledBlack,
                 dynamicColor = settings.dynamicColor,
             ) {
-                WatchdRoot()
+                WatchdRoot(deepLinks = deepLinks.receiveAsFlow())
             }
         }
     }
@@ -50,6 +55,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        DeepLink.from(intent)?.let {
+            deepLinks.trySend(it)
+            return
+        }
         val uri = intent?.data
         if (!traktAuth.isAuthRedirect(uri) || uri == null) return
         lifecycleScope.launch {
