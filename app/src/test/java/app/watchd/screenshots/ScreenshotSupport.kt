@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -123,10 +122,8 @@ fun AppFrame(
             LocalFloatingNavInset provides
                 if (selectedTab != null) FloatingNavReservedSpace else FloatingNavReservedSpace * 0,
         ) {
-            // Surface sets the content colour, as the app's Scaffold does.
-            Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.fillMaxSize().emberGlow()) { content() }
-            }
+            // A plain background like the app's root, no Surface: the theme alone must set text colors.
+            Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).emberGlow()) { content() }
             Box(Modifier.fillMaxSize()) {
                 if (selectedTab != null) {
                     FloatingNavBar(NAV_ITEMS, selectedTab, onSelect = {

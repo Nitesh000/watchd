@@ -4,6 +4,22 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.4.0] - versionCode 4
+
+Trakt sign-in, smoother navigation and a tidier Settings.
+
+### Fixed
+
+- Trakt sign-in. Watchd now signs in through auth.trakt.tv, as Trakt requires for every app, and shows Trakt's own message if a sign-in is refused instead of failing quietly.
+- Dark mode: text that sat outside a card or list could draw black on the dark background. Everything now uses the theme's text color.
+- Going back from Stats or any other page. The tabs and the floating nav move as one page now, so the nav bar no longer pops in over a page that is leaving, and no page shows through another mid-slide.
+
+### Changed
+
+- New back animation in the Material 3 style: the page shrinks with rounded corners and slides away to reveal the one below, following the back gesture. Opening a page slides it in as a card.
+- Settings is split into categories (Accounts, Appearance, Display and tabs, Content and spoilers, Sync and alerts, Your data, Privacy) on a new home page. Stats lives on Profile.
+- The website moved to watchd.thecodingant.in.
+
 ## [0.3.0] - versionCode 3
 
 People pages and AniList.

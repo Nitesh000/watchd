@@ -2,11 +2,13 @@ package app.watchd.core.designsystem.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import app.watchd.core.data.settings.ThemeMode
 
@@ -35,6 +37,9 @@ fun WatchdTheme(
         colorScheme = colors,
         motionScheme = MotionScheme.expressive(),
         typography = WatchdTypography,
-        content = content,
-    )
+    ) {
+        // Compose's default content color is black. Anything drawn outside a Scaffold or Surface
+        // (overlays, the floating nav, Box-based screens) would otherwise be black on dark.
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+    }
 }

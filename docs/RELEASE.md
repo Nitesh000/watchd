@@ -30,7 +30,7 @@ For now, releases go to GitHub Releases as a signed APK. The Play Store comes la
    - Description, a link (the website or this repo), privacy policy `https://watchd.thecodingant.in/privacy.html`, and a page with "Watchd uses Trakt but is not endorsed or certified by Trakt" (the README and the website credits).
    - Ask for **sign-in (PKCE)**, not read-only: a read-only Production app answers every sign-in with "not allowed", the owner's too.
    - Redirect URI `https://watchd.thecodingant.in/auth/trakt`. Production apps refuse custom schemes such as `watchd://`; the app opens this address as a verified App Link (`website/.well-known/assetlinks.json`).
-   - Put the Production app's client ID in the `TRAKT_CLIENT_ID` secret and run a release. Keep the Development app (with both redirect URIs) for debug builds.
+   - Put the Production app's client ID in the `TRAKT_CLIENT_ID` secret, set the `TRAKT_REDIRECT_URI` secret to `https://watchd.thecodingant.in/auth/trakt` (the default is `watchd://auth/trakt`, which only Development apps accept), and run a release. The website must be live on the domain first, so Android can verify the App Link. Keep the Development app (with both redirect URIs) for debug builds.
    - On Google Play with Play App Signing, add the Play signing certificate's SHA-256 (Play Console → App integrity) to `assetlinks.json` too, or the App Link won't verify for Play installs (the fallback page still works).
 
 ## Every release

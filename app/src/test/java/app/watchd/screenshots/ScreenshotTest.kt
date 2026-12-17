@@ -38,6 +38,7 @@ import app.watchd.feature.movies.MoviesHomeState
 import app.watchd.feature.movies.MoviesTvHome
 import app.watchd.feature.person.PersonContent
 import app.watchd.feature.person.PersonUiState
+import app.watchd.feature.settings.SettingsHomeContent
 import app.watchd.navigation.PersonRoute
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -61,6 +62,16 @@ class ScreenshotTest {
     private val now = Instant.parse("2026-12-17T19:30:00Z")
 
     private fun capture(name: String) = compose.onRoot().captureRoboImage("screenshots/$name.png")
+
+    @Test
+    fun settingsHome() {
+        compose.setContent {
+            AppFrame {
+                SettingsHomeContent(showAccounts = true, onOpen = {}, onOpenAbout = {}, onBack = {})
+            }
+        }
+        capture("settings_home")
+    }
 
     @Test
     fun animeHome() {
