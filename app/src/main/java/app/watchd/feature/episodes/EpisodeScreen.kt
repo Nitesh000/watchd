@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -35,12 +34,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,12 +46,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.episodeCode
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.SpoilerImage
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
 import app.watchd.feature.title.RatingGraph
 import app.watchd.feature.title.TitleBodySkeleton
-import coil3.compose.AsyncImage
 
 private const val STILL_ASPECT = 16f / 9f
 private const val SCRIM_ALPHA = 0.8f
@@ -186,21 +183,13 @@ private fun RowScope.WatchedLabel(text: Int) {
 private fun Still(state: EpisodeUiState) {
     val background = MaterialTheme.colorScheme.surface
     Box(Modifier.fillMaxWidth().aspectRatio(STILL_ASPECT).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        val still = state.episode?.stillUrl
-        if (state.hideDetails) {
-            Icon(
-                Icons.Rounded.VisibilityOff,
-                contentDescription = stringResource(R.string.spoiler_hidden),
-                modifier = Modifier.align(Alignment.Center),
-            )
-        } else if (still != null) {
-            AsyncImage(
-                model = still,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        SpoilerImage(
+            url = state.episode?.stillUrl,
+            hidden = state.hideDetails,
+            contentDescription = null,
+            hiddenDescription = stringResource(R.string.spoiler_hidden),
+            modifier = Modifier.fillMaxSize(),
+        )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to background)))
     }
 }

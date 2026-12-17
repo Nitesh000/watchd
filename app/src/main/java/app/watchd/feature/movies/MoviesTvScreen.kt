@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,8 @@ import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.topLevelWindowInsets
+import app.watchd.core.designsystem.component.transparentTopBarColors
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
@@ -80,9 +83,12 @@ fun MoviesTvScreen(
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
+        contentWindowInsets = topLevelWindowInsets(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_movies_tv)) },
+                colors = transparentTopBarColors(),
                 actions = {
                     IconButton(onClick = onOpenSearch) {
                         Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.movies_search_hint))

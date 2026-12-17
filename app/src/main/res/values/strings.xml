@@ -7,6 +7,31 @@
     <string name="tab_movies_tv">Movies &amp; TV</string>
     <string name="tab_anime">Anime</string>
     <string name="tab_settings">Settings</string>
+    <string name="tab_profile">Profile</string>
+    <string name="profile_watch_time">Watch time</string>
+    <string name="profile_episodes">Episodes</string>
+    <string name="profile_movies">Movies</string>
+    <string name="profile_streak">Streak</string>
+    <string name="profile_this_month">This month</string>
+    <string name="profile_shows_row">Shows</string>
+    <string name="profile_movies_row">Movies</string>
+    <string name="profile_watchlist_row">Watchlist</string>
+    <string name="profile_stats_action">Stats and year in review</string>
+    <string name="profile_sign_in_title">Everything you watch, in one place</string>
+    <string name="profile_sign_in_body">Sign in with Trakt to see your watch time, streaks, shows, movies and watchlist.</string>
+    <string name="profile_nothing_yet">Nothing here yet. Mark something as watched and it shows up here.</string>
+    <string name="profile_duration_months">%1$dmo %2$dd %3$dh</string>
+    <string name="profile_duration_days">%1$dd %2$dh</string>
+    <string name="profile_duration_hours">%1$dh %2$dm</string>
+    <string name="profile_avatar">Profile picture</string>
+    <plurals name="profile_streak_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="profile_episodes_watched">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
 
     <!-- Common -->
     <string name="action_retry">Retry</string>
@@ -375,8 +400,8 @@
     <string name="settings_fetch_interval">Fetch interval</string>
     <string name="settings_wifi_only">Wi-Fi only</string>
     <string name="settings_content">Content</string>
-    <string name="settings_spoiler_safe">Spoiler-safe mode</string>
-    <string name="settings_spoiler_safe_summary">Hide titles, thumbnails and descriptions of unwatched episodes</string>
+    <string name="settings_spoiler_safe">Hide episode spoilers</string>
+    <string name="settings_spoiler_safe_summary">Blur images and hide titles and synopses for episodes you haven\'t watched</string>
     <string name="settings_specials">Show specials</string>
     <string name="settings_hide_adult">Hide adult titles</string>
     <string name="settings_privacy">Privacy</string>
