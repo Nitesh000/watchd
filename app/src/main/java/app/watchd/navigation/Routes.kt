@@ -73,3 +73,7 @@ data class PersonRoute(val source: String, val id: Long, val name: String = "", 
 /** The signed-in user's AniList lists. [type] is a LibraryType name. */
 @Serializable
 data class AniListLibraryRoute(val type: String = "Anime")
+
+/** Everything in one Profile row. [list] is a ProfileList name. */
+@Serializable
+data class ProfileListRoute(val list: String)

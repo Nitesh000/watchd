@@ -7,6 +7,7 @@ import app.watchd.core.alerts.AlertScheduler
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
+import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
@@ -50,6 +51,7 @@ class SettingsViewModel @Inject constructor(
     fun setSpoilerSafe(enabled: Boolean) = launch { repository.setSpoilerSafe(enabled) }
     fun setShowSpecials(enabled: Boolean) = launch { repository.setShowSpecials(enabled) }
     fun setCrashReports(enabled: Boolean) = launch { repository.setCrashReportsOptIn(enabled) }
+    fun setProfileIdentity(identity: ProfileIdentity) = launch { repository.setProfileIdentity(identity) }
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }

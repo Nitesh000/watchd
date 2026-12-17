@@ -46,6 +46,8 @@ class SettingsRepository @Inject constructor(
         it[Keys.ShowAnime] = enabled || it[Keys.ShowMoviesTv] == false
     }
     suspend fun setContinueFilter(filter: ContinueFilter) = dataStore.edit { it[Keys.ContinueFilter] = filter.name }
+    suspend fun setProfileIdentity(identity: ProfileIdentity) =
+        dataStore.edit { it[Keys.ProfileIdentity] = identity.name }
 
     private fun Preferences.toSettings(): UserSettings {
         val defaults = UserSettings()
@@ -69,6 +71,7 @@ class SettingsRepository @Inject constructor(
             showMoviesTvTab = this[Keys.ShowMoviesTv] ?: defaults.showMoviesTvTab,
             showAnimeTab = this[Keys.ShowAnime] ?: defaults.showAnimeTab,
             continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
+            profileIdentity = enumOr(this[Keys.ProfileIdentity], defaults.profileIdentity),
         )
     }
 
@@ -95,5 +98,6 @@ class SettingsRepository @Inject constructor(
         val ShowMoviesTv = booleanPreferencesKey("show_movies_tv_tab")
         val ShowAnime = booleanPreferencesKey("show_anime_tab")
         val ContinueFilter = stringPreferencesKey("continue_filter")
+        val ProfileIdentity = stringPreferencesKey("profile_identity")
     }
 }

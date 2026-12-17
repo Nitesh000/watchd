@@ -32,7 +32,11 @@ data class TraktRevokeRequest(
 )
 
 @Serializable
-data class TraktUserSettings(val user: TraktUser)
+data class TraktUserSettings(val user: TraktUser, val account: TraktAccountSettings? = null)
+
+/** The profile cover a VIP member picked on trakt.tv. */
+@Serializable
+data class TraktAccountSettings(@SerialName("cover_image") val coverImage: String? = null)
 
 @Serializable
 data class TraktUser(
@@ -40,6 +44,7 @@ data class TraktUser(
     val name: String? = null,
     val vip: Boolean = false,
     val images: TraktUserImages? = null,
+    @SerialName("vip_cover_image") val vipCoverImage: String? = null,
 )
 
 @Serializable

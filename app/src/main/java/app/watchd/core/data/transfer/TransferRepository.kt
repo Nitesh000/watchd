@@ -41,8 +41,10 @@ class TransferRepository @Inject constructor(
     private val json: Json,
     private val clock: Clock,
 ) {
-    suspend fun letterboxdCsv(zone: ZoneId = ZoneId.systemDefault()): String {
+    suspend fun letterboxdCsv(zone: ZoneId = ZoneId.systemDefault(), onProgress: OnTransferProgress = {}): String {
+        onProgress(TransferProgress(TransferStage.Refreshing))
         history.sync()
+        onProgress(TransferProgress(TransferStage.Writing))
         val ratings = trakt.myRatings("movies").mapNotNull { r -> r.movie?.ids?.trakt?.let { it to r.rating } }.toMap()
         val seen = mutableSetOf<Long?>()
         val rows = historyDao.byType(TYPE_MOVIE).sortedBy { it.watchedAt }.map { play ->
@@ -59,9 +61,11 @@ class TransferRepository @Inject constructor(
         return Letterboxd.write(rows)
     }
 
-    suspend fun malXml(): String {
+    suspend fun malXml(onProgress: OnTransferProgress = {}): String {
+        onProgress(TransferProgress(TransferStage.Refreshing))
         history.sync()
         mappings.ensureFresh()
+        onProgress(TransferProgress(TransferStage.Writing))
         val episodes = historyDao.byType(TYPE_EPISODE)
         val showIds = episodes.mapNotNull { it.tmdbId }.distinct()
         val maps = showIds.chunked(SQL_CHUNK).flatMap { mappingDao.byTmdbTv(it) }
@@ -70,19 +74,25 @@ class TransferRepository @Inject constructor(
         return MalXml.write(buildMalEntries(episodes, maps, info, ratings))
     }
 
-    suspend fun traktJson(): String {
+    suspend fun traktJson(onProgress: OnTransferProgress = {}): String {
         val sections = listOf("watched/movies", "watched/shows", "ratings", "watchlist")
+        val raw = sections.mapIndexed { i, section ->
+            onProgress(TransferProgress(TransferStage.Refreshing, i, sections.size))
+            section.replace('/', '_') to trakt.rawSync(section)
+        }
+        onProgress(TransferProgress(TransferStage.Writing))
         val body = buildJsonObject {
             put("exported_at", clock.instant().toString())
             put("source", "Watchd")
-            sections.forEach { put(it.replace('/', '_'), trakt.rawSync(it)) }
+            raw.forEach { (key, value) -> put(key, value) }
         }
         return json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), body)
     }
 
-    suspend fun importLetterboxd(rows: List<LetterboxdImportRow>): ImportResult {
+    suspend fun importLetterboxd(rows: List<LetterboxdImportRow>, onProgress: OnTransferProgress = {}): ImportResult {
         val notFound = mutableListOf<String>()
-        val resolved = rows.mapNotNull { row ->
+        val resolved = rows.mapIndexedNotNull { i, row ->
+            onProgress(TransferProgress(TransferStage.Matching, i, rows.size))
             val ids = when {
                 row.tmdbId != null -> TraktIds(tmdb = row.tmdbId)
                 row.imdbId != null -> TraktIds(imdb = row.imdbId)
@@ -91,29 +101,34 @@ class TransferRepository @Inject constructor(
             if (ids == null) notFound += row.title
             ids?.let { row to it }
         }
-        resolved.filter { it.first.watchedDate != null }.chunked(SYNC_CHUNK).forEach { chunk ->
-            trakt.addToHistory(
-                TraktSyncItems(
-                    movies = chunk.map { (row, ids) ->
-                        TraktSyncMovie(ids, row.watchedDate!!.toNoonUtc())
-                    },
-                ),
-            )
+        val watched = resolved.filter { it.first.watchedDate != null }.chunked(SYNC_CHUNK).map { chunk ->
+            suspend {
+                trakt.addToHistory(
+                    TraktSyncItems(
+                        movies = chunk.map { (row, ids) ->
+                            TraktSyncMovie(ids, row.watchedDate!!.toNoonUtc())
+                        },
+                    ),
+                )
+            }
         }
-        resolved.filter { it.first.rating10 != null }.chunked(SYNC_CHUNK).forEach { chunk ->
-            trakt.addRatings(
-                TraktRatingsBody(
-                    chunk.map { (row, ids) ->
-                        TraktRatedMovie(ids, row.rating10!!.coerceIn(1, MAX_RATING))
-                    },
-                ),
-            )
+        val rated = resolved.filter { it.first.rating10 != null }.chunked(SYNC_CHUNK).map { chunk ->
+            suspend {
+                trakt.addRatings(
+                    TraktRatingsBody(
+                        chunk.map { (row, ids) ->
+                            TraktRatedMovie(ids, row.rating10!!.coerceIn(1, MAX_RATING))
+                        },
+                    ),
+                )
+            }
         }
-        history.sync()
+        send(watched + rated, onProgress)
         return ImportResult(resolved.size, notFound)
     }
 
-    suspend fun importMal(entries: List<MalEntry>): ImportResult {
+    suspend fun importMal(entries: List<MalEntry>, onProgress: OnTransferProgress = {}): ImportResult {
+        onProgress(TransferProgress(TransferStage.Matching))
         mappings.ensureFresh()
         val notFound = mutableListOf<String>()
         val shows = mutableListOf<TraktSyncShow>()
@@ -136,25 +151,49 @@ class TransferRepository @Inject constructor(
                 else -> notFound += entry.title.ifEmpty { "MAL ${entry.malId}" }
             }
         }
-        shows.chunked(SYNC_CHUNK).forEach { trakt.addToHistory(TraktSyncItems(shows = it)) }
-        movies.chunked(SYNC_CHUNK).forEach { trakt.addToHistory(TraktSyncItems(movies = it)) }
-        history.sync()
+        send(
+            shows.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(shows = it)) } } +
+                movies.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(movies = it)) } },
+            onProgress,
+        )
         return ImportResult(shows.size + movies.size, notFound)
     }
 
     /** Sends a Bingers export to Trakt: history, ratings, watchlist and favourites. */
-    suspend fun importBingers(export: BingersExport): ImportResult {
+    suspend fun importBingers(export: BingersExport, onProgress: OnTransferProgress = {}): ImportResult {
         val plan = Bingers.plan(export)
-        plan.historyShows.chunkedByEpisodes(EPISODE_CHUNK).forEach { trakt.addToHistory(TraktSyncItems(shows = it)) }
-        plan.historyMovies.chunked(SYNC_CHUNK).forEach { trakt.addToHistory(TraktSyncItems(movies = it)) }
-        if (plan.ratings.movies.isNotEmpty() || plan.ratings.shows.isNotEmpty()) trakt.addRatings(plan.ratings)
-        plan.watchlist.movies.chunked(SYNC_CHUNK).forEach { trakt.addToWatchlist(TraktSyncItems(movies = it)) }
-        plan.watchlist.shows.chunked(SYNC_CHUNK).forEach { trakt.addToWatchlist(TraktSyncItems(shows = it)) }
-        if (plan.favorites.movies.isNotEmpty() || plan.favorites.shows.isNotEmpty()) {
-            runCatching { trakt.addToFavorites(plan.favorites) }
+        val steps = buildList<suspend () -> Any?> {
+            plan.historyShows.chunkedByEpisodes(EPISODE_CHUNK).forEach {
+                add { trakt.addToHistory(TraktSyncItems(shows = it)) }
+            }
+            plan.historyMovies.chunked(SYNC_CHUNK).forEach { add { trakt.addToHistory(TraktSyncItems(movies = it)) } }
+            if (plan.ratings.movies.isNotEmpty() ||
+                plan.ratings.shows.isNotEmpty()
+            ) {
+                add { trakt.addRatings(plan.ratings) }
+            }
+            plan.watchlist.movies.chunked(SYNC_CHUNK).forEach {
+                add { trakt.addToWatchlist(TraktSyncItems(movies = it)) }
+            }
+            plan.watchlist.shows.chunked(SYNC_CHUNK).forEach {
+                add { trakt.addToWatchlist(TraktSyncItems(shows = it)) }
+            }
+            if (plan.favorites.movies.isNotEmpty() || plan.favorites.shows.isNotEmpty()) {
+                add { runCatching { trakt.addToFavorites(plan.favorites) } }
+            }
         }
-        history.sync()
+        send(steps, onProgress)
         return ImportResult(plan.titleCount, plan.skipped)
+    }
+
+    /** Runs each Trakt request in order, counting them, then refreshes the local history. */
+    private suspend fun send(steps: List<suspend () -> Any?>, onProgress: OnTransferProgress) {
+        steps.forEachIndexed { i, step ->
+            onProgress(TransferProgress(TransferStage.Sending, i, steps.size))
+            step()
+        }
+        onProgress(TransferProgress(TransferStage.Refreshing))
+        history.sync()
     }
 
     private fun List<TraktSyncShow>.chunkedByEpisodes(max: Int): List<List<TraktSyncShow>> {

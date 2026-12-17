@@ -1,12 +1,16 @@
 package app.watchd.screenshots
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import app.watchd.R
 import app.watchd.core.common.AnimeSeason
 import app.watchd.core.common.Season
 import app.watchd.core.data.anime.AnimeShelf
@@ -17,6 +21,10 @@ import app.watchd.core.data.anime.TrendWindow
 import app.watchd.core.data.media.MediaShelf
 import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.ContinueFilter
+import app.watchd.core.data.settings.ProfileIdentity
+import app.watchd.core.data.stats.StatsSummary
+import app.watchd.core.data.transfer.TransferProgress
+import app.watchd.core.data.transfer.TransferStage
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.database.WatchlistEntity
@@ -38,7 +46,15 @@ import app.watchd.feature.movies.MoviesHomeState
 import app.watchd.feature.movies.MoviesTvHome
 import app.watchd.feature.person.PersonContent
 import app.watchd.feature.person.PersonUiState
+import app.watchd.feature.profile.ProfileAccount
+import app.watchd.feature.profile.ProfileAccounts
+import app.watchd.feature.profile.ProfileActions
+import app.watchd.feature.profile.ProfileHeader
+import app.watchd.feature.profile.StatTiles
+import app.watchd.feature.settings.DataActions
+import app.watchd.feature.settings.DataJob
 import app.watchd.feature.settings.SettingsHomeContent
+import app.watchd.feature.settings.dataItems
 import app.watchd.navigation.PersonRoute
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -71,6 +87,57 @@ class ScreenshotTest {
             }
         }
         capture("settings_home")
+    }
+
+    @Test
+    fun dataJob() {
+        compose.setContent {
+            AppFrame {
+                LazyColumn {
+                    dataItems(
+                        DataActions(export = {}, import = {}),
+                        DataJob(R.string.data_import_bingers, TransferProgress(TransferStage.Sending, 3, 8)),
+                    )
+                }
+            }
+        }
+        capture("data_job")
+    }
+
+    @Test
+    fun profileHeader() {
+        val accounts = ProfileAccounts(
+            primary = ProfileAccount(ProfileIdentity.AniList, "Nitesh", "Nitesh", null, null),
+            secondary = ProfileAccount(ProfileIdentity.Trakt, "Nitesh Tudu", "nitesh", null, null),
+        )
+        val summary = StatsSummary(
+            totalMinutes = 203_000,
+            movies = 412,
+            episodes = 12_840,
+            thisMonthMinutes = 2_350,
+            finishedThisMonth = 3,
+            currentStreakDays = 12,
+            monthly = emptyList(),
+            yearly = emptyList(),
+            years = emptyList(),
+        )
+        compose.setContent {
+            AppFrame {
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    ProfileHeader(accounts, onOpenSettings = {}, onChoose = {})
+                    ProfileActions(
+                        showStats = true,
+                        aniListConfigured = true,
+                        aniListSignedIn = true,
+                        onOpenStats = {},
+                        onOpenLibrary = {},
+                        onConnectAniList = {},
+                    )
+                    StatTiles(summary)
+                }
+            }
+        }
+        capture("profile_header")
     }
 
     @Test

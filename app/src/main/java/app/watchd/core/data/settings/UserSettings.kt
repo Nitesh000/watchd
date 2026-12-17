@@ -9,6 +9,9 @@ enum class ThemeMode { System, Light, Dark }
 /** What the Continue tab shows. */
 enum class ContinueFilter { All, MoviesTv, Anime }
 
+/** Whose avatar, name and banner the Profile header shows. */
+enum class ProfileIdentity { Trakt, AniList }
+
 /** The tab the app opens on. */
 enum class StartTab { Continue, MoviesTv, Anime, Profile }
 
@@ -45,6 +48,7 @@ data class UserSettings(
     val showMoviesTvTab: Boolean = true,
     val showAnimeTab: Boolean = true,
     val continueFilter: ContinueFilter = ContinueFilter.All,
+    val profileIdentity: ProfileIdentity = ProfileIdentity.Trakt,
 ) {
     /** The start tab, falling back to Continue when the chosen tab is hidden. */
     val effectiveStartTab: StartTab get() = when {

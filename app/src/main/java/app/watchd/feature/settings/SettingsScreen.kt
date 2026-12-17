@@ -56,6 +56,7 @@ import app.watchd.R
 import app.watchd.core.alerts.AlertReceiver
 import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
+import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
 import app.watchd.core.designsystem.component.PillToggle
@@ -93,10 +94,11 @@ fun SettingsCategoryScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val dataActions = rememberDataActions(dataViewModel, snackbar)
-    val busy by dataViewModel.busy.collectAsStateWithLifecycle()
+    val job by dataViewModel.job.collectAsStateWithLifecycle()
     val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
+    val aniListSession by aniListViewModel.session.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -129,6 +131,12 @@ fun SettingsCategoryScreen(
                 SettingsCategory.Accounts -> {
                     if (viewModel.traktConfigured) item(key = "trakt") { TraktAccountRow(session, viewModel) }
                     aniListAccountItems(aniListViewModel)
+                    if (session != null && aniListSession != null) {
+                        section(R.string.settings_profile_identity)
+                        item(key = "profile-identity") {
+                            ProfileIdentityPicker(s.profileIdentity, viewModel::setProfileIdentity)
+                        }
+                    }
                 }
                 SettingsCategory.Appearance -> appearanceItems(s, viewModel)
                 SettingsCategory.Display -> displayItems(s, displayViewModel)
@@ -138,7 +146,7 @@ fun SettingsCategoryScreen(
                     blockedItems(blocked, dataViewModel::unblock)
                 }
                 SettingsCategory.Sync -> syncItems(s, viewModel, dataViewModel::syncNow)
-                SettingsCategory.Data -> dataItems(dataActions, busy)
+                SettingsCategory.Data -> dataItems(dataActions, job)
                 SettingsCategory.Privacy -> item {
                     SwitchRow(
                         R.string.settings_crash_reports,
@@ -224,7 +232,7 @@ private fun LazyListScope.syncItems(s: UserSettings, viewModel: SettingsViewMode
     }
 }
 
-private fun LazyListScope.section(@StringRes title: Int) {
+internal fun LazyListScope.section(@StringRes title: Int) {
     item(key = "section-$title") {
         Text(
             text = stringResource(title),
@@ -268,6 +276,28 @@ private fun ThemeModePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) 
         fill = true,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     )
+}
+
+@Composable
+private fun ProfileIdentityPicker(selected: ProfileIdentity, onSelect: (ProfileIdentity) -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            stringResource(R.string.settings_profile_identity_summary),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        PillToggle(
+            options = listOf(
+                stringResource(R.string.profile_source_trakt),
+                stringResource(R.string.profile_source_anilist),
+            ),
+            selectedIndex = ProfileIdentity.entries.indexOf(selected),
+            onSelect = { onSelect(ProfileIdentity.entries[it]) },
+            fill = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @StringRes

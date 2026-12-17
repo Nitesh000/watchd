@@ -29,6 +29,7 @@ data class AniListSession(
     val userId: Long?,
     val name: String?,
     val avatarUrl: String?,
+    val bannerUrl: String? = null,
 )
 
 /** Stores the AniList token in `anilist_auth`, which is excluded from backups. */
@@ -46,6 +47,7 @@ class AniListAuthStore @Inject constructor(
                 userId = prefs[Keys.UserId],
                 name = prefs[Keys.Name],
                 avatarUrl = prefs[Keys.Avatar],
+                bannerUrl = prefs[Keys.Banner],
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -62,6 +64,7 @@ class AniListAuthStore @Inject constructor(
             session.userId?.let { id -> it[Keys.UserId] = id }
             session.name?.let { name -> it[Keys.Name] = name }
             session.avatarUrl?.let { url -> it[Keys.Avatar] = url }
+            session.bannerUrl?.let { url -> it[Keys.Banner] = url }
         }
     }
 
@@ -83,6 +86,7 @@ class AniListAuthStore @Inject constructor(
         val UserId = longPreferencesKey("user_id")
         val Name = stringPreferencesKey("name")
         val Avatar = stringPreferencesKey("avatar_url")
+        val Banner = stringPreferencesKey("banner_url")
         val PendingSince = longPreferencesKey("pending_since")
     }
 }
@@ -139,7 +143,14 @@ class AniListAuthRepository @Inject constructor(
         val response = api.viewer(GraphQlRequest(AniListQueries.VIEWER))
         response.errors.firstOrNull()?.let { throw java.io.IOException(it.message) }
         val viewer = response.data?.viewer ?: return
-        store.save(current.copy(userId = viewer.id, name = viewer.name, avatarUrl = viewer.avatar?.large))
+        store.save(
+            current.copy(
+                userId = viewer.id,
+                name = viewer.name,
+                avatarUrl = viewer.avatar?.large,
+                bannerUrl = viewer.bannerImage,
+            ),
+        )
     }
 
     suspend fun signOut() = store.clear()
