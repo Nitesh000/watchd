@@ -19,12 +19,19 @@ For now, releases go to GitHub Releases as a signed APK. The Play Store comes la
    | `WATCHD_KEYSTORE_BASE64` | Yes | `base64 -w0 watchd-upload.jks` |
    | `WATCHD_KEYSTORE_PASSWORD`, `WATCHD_KEY_ALIAS`, `WATCHD_KEY_PASSWORD` | Yes | From step 1 |
    | `TMDB_READ_TOKEN` | For movies and TV | themoviedb.org → Settings → API → "API Read Access Token" |
-   | `TRAKT_CLIENT_ID` | For Trakt sign-in | trakt.tv/oauth/applications, redirect URI `watchd://auth/trakt` |
+   | `TRAKT_CLIENT_ID` | For Trakt sign-in | app.trakt.tv/apps, redirect URIs `https://watchd.thecodingant.in/auth/trakt` (and `watchd://auth/trakt` on the Development app). Use the **Production** app's client ID for public releases: a Development app lets in only you and up to 16 invited people. See "Trakt production access" below. |
    | `ANILIST_CLIENT_ID` | For AniList sign-in and list sync | anilist.co/settings/developer → Create client, redirect URL `watchd://auth/anilist`. Only the numeric ID; no secret. |
    | `TRAKT_CLIENT_SECRET` | No | Only for Trakt apps that were issued one. Sign-in uses PKCE. |
    | `PLAY_SERVICE_ACCOUNT_JSON` | No | Turns on the Play upload (see below) |
 
 3. **Website.** In repo settings → Pages, set the source to "GitHub Actions". The `Website` workflow deploys `website/` from the default branch. The site is served at `watchd.thecodingant.in`: add a DNS `CNAME` record `watchd` → `nitesh000.github.io` at the `thecodingant.in` DNS host, then enter `watchd.thecodingant.in` under **Custom domain** in the same Pages settings and tick **Enforce HTTPS** once the certificate is issued. (`website/CNAME` records the domain, but with Actions deploys GitHub reads it from the setting, not the file.)
+
+4. **Trakt production access.** A new Trakt app is a *Development* app: only you and up to 16 people you invite (its sign-in list) can sign in. For everyone else, open the app at app.trakt.tv/apps and choose **Request Production access**:
+   - Description, a link (the website or this repo), privacy policy `https://watchd.thecodingant.in/privacy.html`, and a page with "Watchd uses Trakt but is not endorsed or certified by Trakt" (the README and the website credits).
+   - Ask for **sign-in (PKCE)**, not read-only: a read-only Production app answers every sign-in with "not allowed", the owner's too.
+   - Redirect URI `https://watchd.thecodingant.in/auth/trakt`. Production apps refuse custom schemes such as `watchd://`; the app opens this address as a verified App Link (`website/.well-known/assetlinks.json`).
+   - Put the Production app's client ID in the `TRAKT_CLIENT_ID` secret and run a release. Keep the Development app (with both redirect URIs) for debug builds.
+   - On Google Play with Play App Signing, add the Play signing certificate's SHA-256 (Play Console → App integrity) to `assetlinks.json` too, or the App Link won't verify for Play installs (the fallback page still works).
 
 ## Every release
 
