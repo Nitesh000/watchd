@@ -38,6 +38,7 @@ internal fun buildMalEntries(
                 watchedEpisodes = count,
                 score = showRatings[key.first],
                 status = if (total != null && count >= total) MalStatus.Completed else MalStatus.Watching,
+                aniListId = m.anilistId,
             )
         }
     }.sortedBy { it.title }

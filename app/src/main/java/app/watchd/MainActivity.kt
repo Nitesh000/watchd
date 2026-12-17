@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.watchd.core.data.auth.AniListAuthRepository
 import app.watchd.core.data.auth.SignInResult
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.settings.SettingsRepository
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settingsRepository: SettingsRepository
 
     @Inject lateinit var traktAuth: TraktAuthRepository
+
+    @Inject lateinit var aniListAuth: AniListAuthRepository
 
     private val deepLinks = Channel<DeepLink>(Channel.CONFLATED)
 
@@ -78,10 +81,15 @@ class MainActivity : ComponentActivity() {
             deepLinks.trySend(it)
             return
         }
-        val uri = intent?.data
-        if (!traktAuth.isAuthRedirect(uri) || uri == null) return
+        val uri = intent?.data ?: return
+        val signIn: (suspend () -> SignInResult)? = when {
+            traktAuth.isAuthRedirect(uri) -> ({ traktAuth.completeSignIn(uri) })
+            aniListAuth.isAuthRedirect(uri) -> ({ aniListAuth.completeSignIn(uri) })
+            else -> null
+        }
+        if (signIn == null) return
         lifecycleScope.launch {
-            val message = when (val result = traktAuth.completeSignIn(uri)) {
+            val message = when (val result = signIn()) {
                 SignInResult.Success -> getString(R.string.sign_in_success)
                 SignInResult.Cancelled -> null
                 SignInResult.Expired -> getString(R.string.sign_in_expired)

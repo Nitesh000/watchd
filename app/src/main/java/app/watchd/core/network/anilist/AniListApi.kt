@@ -19,6 +19,21 @@ interface AniListApi {
     suspend fun airing(@Body body: GraphQlRequest): GraphQlResponse<AiringPageData>
 
     @POST(".")
+    suspend fun viewer(@Body body: GraphQlRequest): GraphQlResponse<ViewerData>
+
+    @POST(".")
+    suspend fun listEntry(@Body body: GraphQlRequest): GraphQlResponse<ListEntryData>
+
+    @POST(".")
+    suspend fun saveListEntry(@Body body: GraphQlRequest): GraphQlResponse<SaveListEntryData>
+
+    @POST(".")
+    suspend fun deleteListEntry(@Body body: GraphQlRequest): GraphQlResponse<DeleteListEntryData>
+
+    @POST(".")
+    suspend fun listCollection(@Body body: GraphQlRequest): GraphQlResponse<ListCollectionData>
+
+    @POST(".")
     suspend fun staff(@Body body: GraphQlRequest): GraphQlResponse<StaffData>
 
     @POST(".")

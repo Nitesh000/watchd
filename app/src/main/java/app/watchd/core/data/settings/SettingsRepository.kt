@@ -34,6 +34,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setPosterTitle(position: PosterTitle) = dataStore.edit { it[Keys.PosterTitle] = position.name }
     suspend fun setCatalogLayout(layout: CatalogLayout) = dataStore.edit { it[Keys.CatalogLayout] = layout.name }
     suspend fun setShowRatings(enabled: Boolean) = dataStore.edit { it[Keys.ShowRatings] = enabled }
+
+    suspend fun setSyncAniListProgress(enabled: Boolean) = dataStore.edit { it[Keys.SyncAniList] = enabled }
     suspend fun setStartTab(tab: StartTab) = dataStore.edit { it[Keys.StartTab] = tab.name }
 
     suspend fun setShowMoviesTvTab(enabled: Boolean) = dataStore.edit {
@@ -62,6 +64,7 @@ class SettingsRepository @Inject constructor(
             posterTitle = enumOr(this[Keys.PosterTitle], defaults.posterTitle),
             catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
             showRatings = this[Keys.ShowRatings] ?: defaults.showRatings,
+            syncAniListProgress = this[Keys.SyncAniList] ?: defaults.syncAniListProgress,
             startTab = enumOr(this[Keys.StartTab], defaults.startTab),
             showMoviesTvTab = this[Keys.ShowMoviesTv] ?: defaults.showMoviesTvTab,
             showAnimeTab = this[Keys.ShowAnime] ?: defaults.showAnimeTab,
@@ -87,6 +90,7 @@ class SettingsRepository @Inject constructor(
         val PosterTitle = stringPreferencesKey("poster_title")
         val CatalogLayout = stringPreferencesKey("catalog_layout")
         val ShowRatings = booleanPreferencesKey("show_ratings")
+        val SyncAniList = booleanPreferencesKey("sync_anilist_progress")
         val StartTab = stringPreferencesKey("start_tab")
         val ShowMoviesTv = booleanPreferencesKey("show_movies_tv_tab")
         val ShowAnime = booleanPreferencesKey("show_anime_tab")

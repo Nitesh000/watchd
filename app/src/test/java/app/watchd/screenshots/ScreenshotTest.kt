@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onRoot
 import app.watchd.core.common.AnimeSeason
 import app.watchd.core.common.Season
 import app.watchd.core.data.anime.AnimeShelf
+import app.watchd.core.data.anime.LibraryItem
+import app.watchd.core.data.anime.LibraryType
+import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.data.anime.TrendWindow
 import app.watchd.core.data.media.MediaShelf
 import app.watchd.core.data.person.PersonSource
@@ -28,6 +31,9 @@ import app.watchd.feature.anime.AnimeHomeState
 import app.watchd.feature.anime.Rail
 import app.watchd.feature.continuewatching.ContinueContent
 import app.watchd.feature.continuewatching.ContinueUiState
+import app.watchd.feature.library.LibraryActions
+import app.watchd.feature.library.LibraryContent
+import app.watchd.feature.library.LibraryUiState
 import app.watchd.feature.movies.MoviesHomeState
 import app.watchd.feature.movies.MoviesTvHome
 import app.watchd.feature.person.PersonContent
@@ -171,6 +177,26 @@ class ScreenshotTest {
             }
         }
         capture("person_voice_actor")
+    }
+
+    @Test
+    fun aniListLibrary() {
+        val statuses = listOf(ListStatus.Current, ListStatus.Current, ListStatus.Current, ListStatus.Planning)
+        val items = Fixtures.anime("season").take(12).mapIndexed { i, a ->
+            LibraryItem(
+                entryId = a.aniListId, mediaId = a.aniListId, type = LibraryType.Anime, title = a.title,
+                coverUrl = a.coverUrl, status = statuses[i % statuses.size], progress = 3 + i,
+                total = a.episodes ?: 12, score = if (i % 3 == 0) 80 + i else 0, format = a.format, year = 2026,
+                siteUrl = null, nextEpisode = null, nextAiringAt = null, updatedAt = 0,
+            )
+        }
+        val state = LibraryUiState(items = mapOf(LibraryType.Anime to items), loading = false)
+        compose.setContent {
+            AppFrame(selectedTab = 3) {
+                LibraryContent(state, LibraryActions({}, {}, {}, {}, {}, {}))
+            }
+        }
+        capture("anilist_lists")
     }
 }
 

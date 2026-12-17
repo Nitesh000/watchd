@@ -160,4 +160,45 @@ object AniListQueries {
           }
         }
     """.trimIndent()
+
+    val VIEWER = """
+        query { viewer: Viewer { id name avatar { large } } }
+    """.trimIndent()
+
+    /** The signed-in user's list entry for one title (anime or manga). */
+    val LIST_ENTRY = """
+        query (${'$'}id: Int) {
+          media: Media(id: ${'$'}id) {
+            id type episodes chapters
+            mediaListEntry { id status progress score(format: POINT_100) repeat }
+          }
+        }
+    """.trimIndent()
+
+    val SAVE_LIST_ENTRY = """
+        mutation (${'$'}mediaId: Int, ${'$'}status: MediaListStatus, ${'$'}progress: Int, ${'$'}scoreRaw: Int) {
+          entry: SaveMediaListEntry(mediaId: ${'$'}mediaId, status: ${'$'}status, progress: ${'$'}progress, scoreRaw: ${'$'}scoreRaw) {
+            id status progress score(format: POINT_100) repeat
+          }
+        }
+    """.trimIndent()
+
+    val DELETE_LIST_ENTRY = """
+        mutation (${'$'}id: Int) { result: DeleteMediaListEntry(id: ${'$'}id) { deleted } }
+    """.trimIndent()
+
+    /** A user's whole anime or manga list, grouped by status. */
+    val LIST_COLLECTION = """
+        query (${'$'}userId: Int, ${'$'}type: MediaType) {
+          collection: MediaListCollection(userId: ${'$'}userId, type: ${'$'}type, sort: [UPDATED_TIME_DESC]) {
+            lists {
+              name status isCustomList
+              entries {
+                id status progress score(format: POINT_100) updatedAt
+                media { $MEDIA_CARD_FIELDS type isAdult chapters volumes siteUrl }
+              }
+            }
+          }
+        }
+    """.trimIndent()
 }

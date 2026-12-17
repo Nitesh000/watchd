@@ -58,6 +58,16 @@
                     android:pathPrefix="/trakt"
                     android:scheme="${traktRedirectScheme}" />
             </intent-filter>
+            <!-- AniList OAuth redirect: watchd://auth/anilist#access_token=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="auth"
+                    android:pathPrefix="/anilist"
+                    android:scheme="${traktRedirectScheme}" />
+            </intent-filter>
         </activity>
 
         <receiver

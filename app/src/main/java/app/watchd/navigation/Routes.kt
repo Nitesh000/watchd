@@ -63,3 +63,7 @@ data object AboutRoute
 /** A cast member (TMDB) or a voice actor or staff member (AniList). [source] is a PersonSource name. */
 @Serializable
 data class PersonRoute(val source: String, val id: Long, val name: String = "", val imageUrl: String? = null)
+
+/** The signed-in user's AniList lists. [type] is a LibraryType name. */
+@Serializable
+data class AniListLibraryRoute(val type: String = "Anime")

@@ -2,6 +2,7 @@ package app.watchd.core.di
 
 import android.content.Context
 import app.watchd.BuildConfig
+import app.watchd.core.data.auth.AniListAuthStore
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.data.auth.TraktAuthenticator
@@ -90,9 +91,22 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun aniList(base: OkHttpClient, json: Json): AniListApi = retrofit(
+    fun aniList(base: OkHttpClient, json: Json, auth: AniListAuthStore): AniListApi = retrofit(
         baseUrl = AniListApi.BASE_URL,
-        client = base,
+        client = base.newBuilder()
+            .addInterceptor { chain ->
+                // Signed in: send the token, so list queries and mutations work and results follow
+                // the user's AniList content settings.
+                val token = auth.currentToken()
+                val request = chain.request()
+                if (token == null) return@addInterceptor chain.proceed(request)
+                val response = chain.proceed(request.newBuilder().header("Authorization", "Bearer $token").build())
+                // A revoked token must not break browsing: retry the request signed out.
+                if (response.code != HTTP_UNAUTHORIZED) return@addInterceptor response
+                response.close()
+                chain.proceed(request)
+            }
+            .build(),
         json = json,
     ).create(AniListApi::class.java)
 
@@ -103,6 +117,8 @@ object NetworkModule {
         client = base,
         json = json,
     ).create(AnimeListsApi::class.java)
+
+    private const val HTTP_UNAUTHORIZED = 401
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(baseUrl)

@@ -8,6 +8,7 @@ name: Release
 #   Required: WATCHD_KEYSTORE_BASE64, WATCHD_KEYSTORE_PASSWORD, WATCHD_KEY_ALIAS, WATCHD_KEY_PASSWORD
 #   For a working app: TMDB_READ_TOKEN, TRAKT_CLIENT_ID
 #   Optional: TRAKT_CLIENT_SECRET (only for Trakt apps that were issued one; PKCE apps have none)
+#   Optional: ANILIST_CLIENT_ID (AniList sign-in; redirect URL watchd://auth/anilist)
 #   Optional: PLAY_SERVICE_ACCOUNT_JSON (a Google Play service account with release permissions)
 on:
   push:
@@ -82,6 +83,7 @@ jobs:
           WATCHD_KEY_PASSWORD: ${{ secrets.WATCHD_KEY_PASSWORD }}
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID }}
           TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
         run: |
           ./gradlew assembleRelease bundleRelease

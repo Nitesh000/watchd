@@ -104,8 +104,8 @@ class TransferFormatsTest {
         val result = buildMalEntries(episodes, mappings, info, showRatings = mapOf(100L to 8))
 
         assertThat(result).containsExactly(
-            MalEntry(11, "Cour 1", 12, 12, 8, MalStatus.Completed),
-            MalEntry(22, "Cour 2", 12, 3, 8, MalStatus.Watching),
+            MalEntry(11, "Cour 1", 12, 12, 8, MalStatus.Completed, aniListId = 1),
+            MalEntry(22, "Cour 2", 12, 3, 8, MalStatus.Watching, aniListId = 2),
         ).inOrder()
     }
 }
