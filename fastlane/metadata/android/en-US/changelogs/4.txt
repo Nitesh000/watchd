@@ -1,0 +1,5 @@
+Trakt sign-in, smoother navigation and a tidier Settings.
+- Trakt sign-in fixed: it now goes through auth.trakt.tv
+- Dark mode: no more black text on dark backgrounds
+- New Material 3 back animation; going back from any page is smooth
+- Settings grouped into categories

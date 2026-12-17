@@ -9,6 +9,7 @@ name: Release
 #   For a working app: TMDB_READ_TOKEN, TRAKT_CLIENT_ID
 #   Optional: TRAKT_CLIENT_SECRET (only for Trakt apps that were issued one; PKCE apps have none)
 #   Optional: ANILIST_CLIENT_ID (AniList sign-in; redirect URL watchd://auth/anilist)
+#   Optional: TRAKT_REDIRECT_URI (https://watchd.thecodingant.in/auth/trakt for a Trakt Production app)
 #   Optional: PLAY_SERVICE_ACCOUNT_JSON (a Google Play service account with release permissions)
 on:
   push:
@@ -84,6 +85,7 @@ jobs:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID }}
+          TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
           TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
         run: |
           ./gradlew assembleRelease bundleRelease

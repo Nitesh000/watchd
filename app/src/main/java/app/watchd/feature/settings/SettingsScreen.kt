@@ -18,15 +18,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -38,7 +38,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -56,17 +56,37 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.watchd.BuildConfig
 import app.watchd.R
 import app.watchd.core.alerts.AlertReceiver
+import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ThemeMode
+import app.watchd.core.data.settings.UserSettings
 
+/** The Settings home: a list of categories. Each one opens [SettingsCategoryScreen]. */
 @Composable
 fun SettingsScreen(
-    onOpenStats: () -> Unit,
-    onBack: () -> Unit,
+    onOpenCategory: (SettingsCategory) -> Unit,
     onOpenAbout: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    aniListViewModel: AniListAccountViewModel = hiltViewModel(),
+) {
+    SettingsHomeContent(
+        showAccounts = viewModel.traktConfigured || aniListViewModel.configured,
+        onOpen = onOpenCategory,
+        onOpenAbout = onOpenAbout,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+/** One category of settings on its own page. */
+@Composable
+fun SettingsCategoryScreen(
+    category: SettingsCategory,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     dataViewModel: DataViewModel = hiltViewModel(),
@@ -79,15 +99,15 @@ fun SettingsScreen(
     val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tab_settings)) },
+            LargeTopAppBar(
+                title = { Text(stringResource(category.title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -96,6 +116,7 @@ fun SettingsScreen(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -106,125 +127,100 @@ fun SettingsScreen(
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            if (viewModel.traktConfigured || aniListViewModel.configured) section(R.string.settings_account)
-            if (viewModel.traktConfigured) {
-                item {
-                    val current = session
-                    ListItem(
-                        overlineContent = { Text(stringResource(R.string.settings_trakt)) },
-                        headlineContent = {
-                            Text(
-                                when {
-                                    current == null -> stringResource(R.string.settings_not_signed_in)
-                                    current.username != null -> stringResource(
-                                        R.string.settings_signed_in_as,
-                                        current.username,
-                                    )
-                                    else -> stringResource(R.string.settings_signed_in)
-                                },
-                            )
-                        },
-                        trailingContent = {
-                            if (current == null) {
-                                FilledTonalButton(onClick = {
-                                    CustomTabsIntent.Builder().build().launchUrl(context, viewModel.authorizeUrl())
-                                }) { Text(stringResource(R.string.settings_sign_in)) }
-                            } else {
-                                OutlinedButton(onClick = viewModel::signOut) {
-                                    Text(stringResource(R.string.settings_sign_out))
-                                }
-                            }
-                        },
-                    )
+            when (category) {
+                SettingsCategory.Accounts -> {
+                    if (viewModel.traktConfigured) item(key = "trakt") { TraktAccountRow(session, viewModel) }
+                    aniListAccountItems(aniListViewModel)
                 }
-            }
-
-            aniListAccountItems(aniListViewModel)
-
-            item(key = "stats") {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.stats_entry)) },
-                    supportingContent = { Text(stringResource(R.string.stats_entry_summary)) },
-                    leadingContent = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onOpenStats),
-                )
-            }
-
-            section(R.string.settings_appearance)
-            item { ThemeModePicker(s.themeMode, viewModel::setThemeMode) }
-            item {
-                SwitchRow(
-                    R.string.settings_amoled,
-                    R.string.settings_amoled_summary,
-                    s.amoledBlack,
-                    viewModel::setAmoled,
-                )
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                item {
+                SettingsCategory.Appearance -> appearanceItems(s, viewModel)
+                SettingsCategory.Display -> displayItems(s, displayViewModel)
+                SettingsCategory.Content -> {
+                    contentItems(s, viewModel)
+                    section(R.string.blocked_title)
+                    blockedItems(blocked, dataViewModel::unblock)
+                }
+                SettingsCategory.Sync -> syncItems(s, viewModel, dataViewModel::syncNow)
+                SettingsCategory.Data -> dataItems(dataActions, busy)
+                SettingsCategory.Privacy -> item {
                     SwitchRow(
-                        R.string.settings_dynamic_color,
-                        R.string.settings_dynamic_color_summary,
-                        s.dynamicColor,
-                        viewModel::setDynamicColor,
+                        R.string.settings_crash_reports,
+                        R.string.settings_crash_reports_summary,
+                        s.crashReportsOptIn,
+                        viewModel::setCrashReports,
                     )
                 }
-            }
-
-            section(R.string.settings_display)
-            displayItems(s, displayViewModel)
-
-            section(R.string.settings_sync)
-            item(key = "alerts") { AlertsRow(s.newEpisodeAlerts, viewModel) }
-            item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
-            item { SwitchRow(R.string.settings_wifi_only, null, s.wifiOnly, viewModel::setWifiOnly) }
-            item(key = "sync-now") {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_sync_now)) },
-                    supportingContent = { Text(stringResource(R.string.settings_sync_now_summary)) },
-                    leadingContent = { Icon(Icons.Rounded.Sync, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = dataViewModel::syncNow),
-                )
-            }
-
-            section(R.string.data_section)
-            dataItems(dataActions, busy)
-
-            section(R.string.settings_content)
-            item {
-                SwitchRow(
-                    R.string.settings_spoiler_safe,
-                    R.string.settings_spoiler_safe_summary,
-                    s.spoilerSafe,
-                    viewModel::setSpoilerSafe,
-                )
-            }
-            item { SwitchRow(R.string.settings_specials, null, s.showSpecials, viewModel::setShowSpecials) }
-            item { SwitchRow(R.string.settings_hide_adult, null, s.hideAdult, viewModel::setHideAdult) }
-
-            section(R.string.blocked_title)
-            blockedItems(blocked, dataViewModel::unblock)
-
-            section(R.string.settings_privacy)
-            item {
-                SwitchRow(
-                    R.string.settings_crash_reports,
-                    R.string.settings_crash_reports_summary,
-                    s.crashReportsOptIn,
-                    viewModel::setCrashReports,
-                )
-            }
-
-            section(R.string.settings_about)
-            item(key = "about") {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.about_entry)) },
-                    supportingContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
-                    leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onOpenAbout),
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun TraktAccountRow(session: TraktSession?, viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    ListItem(
+        overlineContent = { Text(stringResource(R.string.settings_trakt)) },
+        headlineContent = {
+            Text(
+                when {
+                    session == null -> stringResource(R.string.settings_not_signed_in)
+                    session.username != null -> stringResource(R.string.settings_signed_in_as, session.username)
+                    else -> stringResource(R.string.settings_signed_in)
+                },
+            )
+        },
+        trailingContent = {
+            if (session == null) {
+                FilledTonalButton(onClick = {
+                    CustomTabsIntent.Builder().build().launchUrl(context, viewModel.authorizeUrl())
+                }) { Text(stringResource(R.string.settings_sign_in)) }
+            } else {
+                OutlinedButton(onClick = viewModel::signOut) { Text(stringResource(R.string.settings_sign_out)) }
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
+private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsViewModel) {
+    item { ThemeModePicker(s.themeMode, viewModel::setThemeMode) }
+    item { SwitchRow(R.string.settings_amoled, R.string.settings_amoled_summary, s.amoledBlack, viewModel::setAmoled) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        item {
+            SwitchRow(
+                R.string.settings_dynamic_color,
+                R.string.settings_dynamic_color_summary,
+                s.dynamicColor,
+                viewModel::setDynamicColor,
+            )
+        }
+    }
+}
+
+private fun LazyListScope.contentItems(s: UserSettings, viewModel: SettingsViewModel) {
+    item {
+        SwitchRow(
+            R.string.settings_spoiler_safe,
+            R.string.settings_spoiler_safe_summary,
+            s.spoilerSafe,
+            viewModel::setSpoilerSafe,
+        )
+    }
+    item { SwitchRow(R.string.settings_specials, null, s.showSpecials, viewModel::setShowSpecials) }
+    item { SwitchRow(R.string.settings_hide_adult, null, s.hideAdult, viewModel::setHideAdult) }
+}
+
+private fun LazyListScope.syncItems(s: UserSettings, viewModel: SettingsViewModel, onSyncNow: () -> Unit) {
+    item(key = "alerts") { AlertsRow(s.newEpisodeAlerts, viewModel) }
+    item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
+    item { SwitchRow(R.string.settings_wifi_only, null, s.wifiOnly, viewModel::setWifiOnly) }
+    item(key = "sync-now") {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_sync_now)) },
+            supportingContent = { Text(stringResource(R.string.settings_sync_now_summary)) },
+            leadingContent = { Icon(Icons.Rounded.Sync, contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.clickable(onClick = onSyncNow),
+        )
     }
 }
 
@@ -245,6 +241,7 @@ private fun SwitchRow(@StringRes title: Int, @StringRes summary: Int?, checked: 
     ListItem(
         headlineContent = { Text(stringResource(title)) },
         supportingContent = summary?.let { { Text(stringResource(it)) } },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         trailingContent = {
             Switch(
                 checked = checked,
@@ -292,6 +289,7 @@ private fun FetchIntervalPicker(selected: FetchInterval, onSelect: (FetchInterva
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_fetch_interval)) },
             supportingContent = { Text(stringResource(selected.label())) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable { expanded = true },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

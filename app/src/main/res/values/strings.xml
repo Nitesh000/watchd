@@ -601,4 +601,20 @@
     <string name="list_increment">One more</string>
     <string name="profile_anilist_lists">AniList lists</string>
     <string name="profile_anilist_lists_summary">Your anime and manga, with +1 progress</string>
+    <string name="settings_cat_accounts">Accounts</string>
+    <string name="settings_cat_accounts_summary">Trakt and AniList sign-in, list sync</string>
+    <string name="settings_cat_appearance_summary">Theme, AMOLED black, wallpaper colors</string>
+    <string name="settings_cat_display">Display and tabs</string>
+    <string name="settings_cat_display_summary">Grid or list, poster titles, ratings, which tabs show</string>
+    <string name="settings_cat_content">Content and spoilers</string>
+    <string name="settings_cat_content_summary">Spoiler blur, specials, adult titles, blocked users</string>
+    <string name="settings_cat_sync_summary">New-episode alerts, background sync, Wi-Fi only</string>
+    <string name="settings_cat_data_summary">Import from Letterboxd, MAL, AniList and Bingers, export, backups</string>
+    <string name="settings_cat_privacy_summary">Crash reports</string>
+    <string name="settings_cat_about_summary">Version %1$s, credits and support</string>
+    <string name="settings_group_you">You</string>
+    <string name="settings_group_look">Look and feel</string>
+    <string name="settings_group_watching">Watching</string>
+    <string name="settings_group_data">Data and privacy</string>
+    <string name="settings_group_app">Watchd</string>
 </resources>

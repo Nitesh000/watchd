@@ -3,22 +3,23 @@ package app.watchd.navigation
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -33,18 +34,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -79,6 +86,8 @@ import app.watchd.feature.person.PersonScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.AboutScreen
+import app.watchd.feature.settings.SettingsCategory
+import app.watchd.feature.settings.SettingsCategoryScreen
 import app.watchd.feature.settings.SettingsScreen
 import app.watchd.feature.share.ShareScreen
 import app.watchd.feature.share.ShareViewModel
@@ -108,55 +117,48 @@ private enum class TopLevel(
     ),
 }
 
-private val TOP_LEVEL_CLASSES = TopLevel.entries.map { it.routeClass }
-
-private fun NavDestination.isTopLevel() = TOP_LEVEL_CLASSES.any { hasRoute(it) }
-
-// Motion: Material's emphasized-decelerate curve. Tweens (not springs) so the predictive-back
-// gesture can scrub the pop animation frame by frame.
+// Motion, after Material 3's predictive back. Forward: the new page slides in from the right as a
+// card over the old one, which drifts a little the other way. Back: the top page shrinks to 90 %
+// with rounded corners, then flies off to the right, revealing the page below as it settles in.
+// Pages are opaque and never fade, so text never doubles up mid-transition. Tweens with the
+// emphasized curves (not springs) so the back gesture can scrub them frame by frame.
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private const val PUSH_MS = 400
+private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+private const val PUSH_MS = 420
+private const val SHRINK_MS = 260
 private const val TAB_FADE_IN_MS = 220
 private const val TAB_FADE_OUT_MS = 120
-private const val PARALLAX_DIVISOR = 4
+private const val PARALLAX_DIVISOR = 5
+private const val BACK_SCALE = 0.9f
+internal val PageCornerInMotion = 28.dp
+internal const val SHADOW_PER_CORNER = 0.6f
 
-private typealias NavTransition = AnimatedContentTransitionScope<NavBackStackEntry>
+internal typealias NavTransition = AnimatedContentTransitionScope<NavBackStackEntry>
 
-private fun NavTransition.isTabSwitch() =
-    initialState.destination.isTopLevel() && targetState.destination.isTopLevel()
+internal val enter: NavTransition.() -> EnterTransition = {
+    slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { it }
+}
+internal val exit: NavTransition.() -> ExitTransition = {
+    slideOutHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
+}
+internal val popEnter: NavTransition.() -> EnterTransition = {
+    slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
+}
+internal val popExit: NavTransition.() -> ExitTransition = {
+    scaleOut(tween(SHRINK_MS, easing = Emphasized), targetScale = BACK_SCALE) +
+        slideOutHorizontally(tween(PUSH_MS, easing = EmphasizedAccelerate)) { it }
+}
 
-private val enter: NavTransition.() -> EnterTransition = {
-    if (isTabSwitch()) {
-        fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS))
-    } else {
-        slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { it }
-    }
+// Tabs swap in place: the old one fades out before the new one fades in, so they never overlap.
+private val tabEnter: NavTransition.() -> EnterTransition = {
+    fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS))
 }
-private val exit: NavTransition.() -> ExitTransition = {
-    if (isTabSwitch()) {
-        fadeOut(tween(TAB_FADE_OUT_MS))
-    } else {
-        slideOutHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
-    }
-}
-private val popEnter: NavTransition.() -> EnterTransition = {
-    if (isTabSwitch()) {
-        fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS))
-    } else {
-        slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
-    }
-}
-private val popExit: NavTransition.() -> ExitTransition = {
-    if (isTabSwitch()) {
-        fadeOut(tween(TAB_FADE_OUT_MS))
-    } else {
-        slideOutHorizontally(tween(PUSH_MS, easing = Emphasized)) { it }
-    }
-}
+private val tabExit: NavTransition.() -> ExitTransition = { fadeOut(tween(TAB_FADE_OUT_MS)) }
 
 /**
- * App shell: the NavHost under a floating pill navigation bar. The pill overlays the content and
- * slides away on full-screen pages, so no screen ever resizes in the middle of a transition.
+ * App shell. The root stack holds [MainRoute] (the tabs and the floating nav, one opaque page)
+ * and every pushed page. Opening Stats slides the whole tab page aside, nav bar included, and
+ * back brings it in as one piece, so the nav bar never pops in over a page that is leaving.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -168,76 +170,107 @@ fun WatchdRoot(
     deepLinks: Flow<DeepLink> = emptyFlow(),
 ) {
     val navController = rememberNavController()
+    val tabsController = rememberNavController()
+    var openContinue by remember { mutableStateOf(false) }
     LaunchedEffect(navController, deepLinks) {
         deepLinks.collect { link ->
             when (link) {
                 is DeepLink.Title -> navController.navigate(TitleRoute(link.type.name, link.tmdbId, link.title))
-                DeepLink.Continue -> navController.navigate(ContinueRoute) {
-                    popUpTo(navController.graph.findStartDestination().id)
-                    launchSingleTop = true
+                DeepLink.Continue -> {
+                    navController.popBackStack(MainRoute, inclusive = false)
+                    openContinue = true
                 }
             }
         }
     }
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val destination = backStackEntry?.destination
-    val showNav = destination?.isTopLevel() != false
     val tabs = TopLevel.entries.filter {
         (it != TopLevel.MoviesTv || showMoviesTv) && (it != TopLevel.Anime || showAnime)
     }
-    val selected = tabs.indexOfFirst { tab ->
-        destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
-    }
-    val navItems = tabs.map {
-        FloatingNavItem(stringResource(it.label), it.icon, it.selectedIcon)
-    }
-    // A tab hidden in Settings while it's open: go back to Continue.
-    LaunchedEffect(showMoviesTv, showAnime, destination) {
-        val hidden = TopLevel.entries - tabs.toSet()
-        if (hidden.any { tab -> destination?.hasRoute(tab.routeClass) == true }) {
-            navController.navigate(ContinueRoute) {
-                popUpTo(navController.graph.findStartDestination().id)
-                launchSingleTop = true
-            }
-        }
-    }
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).emberGlow()) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalFloatingNavInset provides FloatingNavReservedSpace) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                     NavHost(
                         navController = navController,
-                        startDestination = startTab.route(),
+                        startDestination = MainRoute,
                         enterTransition = enter,
                         exitTransition = exit,
                         popEnterTransition = popEnter,
                         popExitTransition = popExit,
                     ) {
+                        destination<MainRoute> {
+                            MainTabs(
+                                tabsController = tabsController,
+                                navController = navController,
+                                startTab = startTab,
+                                tabs = tabs,
+                                openContinue = openContinue,
+                                onConsumeOpenContinue = { openContinue = false },
+                            )
+                        }
                         graph(navController)
                     }
                 }
             }
         }
-        AnimatedVisibility(
-            visible = showNav,
-            enter = slideInVertically(tween(PUSH_MS, easing = Emphasized)) { it } + fadeIn(),
-            exit = slideOutVertically(tween(PUSH_MS, easing = Emphasized)) { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            FloatingNavBar(
-                items = navItems,
-                selectedIndex = selected,
-                onSelect = { index ->
-                    val tab = tabs[index]
-                    navController.navigate(tab.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-            )
+    }
+}
+
+/** The tabs in their own stack under the floating nav. Tab content shares the shell's animated scope. */
+@Composable
+private fun MainTabs(
+    tabsController: NavHostController,
+    navController: NavController,
+    startTab: StartTab,
+    tabs: List<TopLevel>,
+    openContinue: Boolean,
+    onConsumeOpenContinue: () -> Unit,
+) {
+    val backStackEntry by tabsController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val selected = tabs.indexOfFirst { tab ->
+        destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
+    }
+    val navItems = tabs.map { FloatingNavItem(stringResource(it.label), it.icon, it.selectedIcon) }
+    // A tab hidden in Settings while it's open: go back to Continue.
+    LaunchedEffect(tabs, destination) {
+        val hidden = TopLevel.entries - tabs.toSet()
+        if (hidden.any { tab -> destination?.hasRoute(tab.routeClass) == true }) tabsController.showTab(ContinueRoute)
+    }
+    val consumeOpenContinue by rememberUpdatedState(onConsumeOpenContinue)
+    LaunchedEffect(openContinue) {
+        if (openContinue) {
+            tabsController.showTab(ContinueRoute)
+            consumeOpenContinue()
         }
+    }
+    val start = remember { startTab.route() }
+    Box(Modifier.fillMaxSize()) {
+        NavHost(
+            navController = tabsController,
+            startDestination = start,
+            enterTransition = tabEnter,
+            exitTransition = tabExit,
+            popEnterTransition = tabEnter,
+            popExitTransition = tabExit,
+        ) {
+            tabs(navController)
+        }
+        FloatingNavBar(
+            items = navItems,
+            selectedIndex = selected,
+            onSelect = { index -> tabsController.showTab(tabs[index].route) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+private fun NavController.showTab(route: Any) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 
@@ -249,16 +282,16 @@ private fun StartTab.route(): Any = when (this) {
 }
 
 private fun NavGraphBuilder.graph(navController: NavController) {
-    tabs(navController)
     browsePages(navController)
     detailPages(navController)
+    settingsPages(navController)
     personPage(navController)
     animePage(navController)
 }
 
 private fun NavGraphBuilder.tabs(navController: NavController) {
-    destination<ContinueRoute> { ContinueWatchingScreen(onOpenTitle = navController::openTitle) }
-    destination<MoviesTvRoute> {
+    tab<ContinueRoute> { ContinueWatchingScreen(onOpenTitle = navController::openTitle) }
+    tab<MoviesTvRoute> {
         MoviesTvScreen(
             onOpenTitle = navController::openTitle,
             onOpenSearch = { navController.navigate(SearchRoute) },
@@ -268,7 +301,7 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             },
         )
     }
-    destination<AnimeRoute> {
+    tab<AnimeRoute> {
         AnimeScreen(
             onOpenAnime = navController::openAnime,
             onOpenBrowse = { shelf, genre, search ->
@@ -277,7 +310,7 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenSchedule = { navController.navigate(AnimeScheduleRoute) },
         )
     }
-    destination<ProfileRoute> {
+    tab<ProfileRoute> {
         ProfileScreen(
             onOpenTitle = navController::openTitle,
             onOpenSettings = { navController.navigate(SettingsRoute) },
@@ -349,14 +382,23 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
     }
 }
 
-private fun NavGraphBuilder.detailPages(navController: NavController) {
+private fun NavGraphBuilder.settingsPages(navController: NavController) {
     destination<SettingsRoute> {
         SettingsScreen(
-            onOpenStats = { navController.navigate(StatsRoute) },
-            onBack = navController::navigateUp,
+            onOpenCategory = { navController.navigate(SettingsCategoryRoute(it.name)) },
             onOpenAbout = { navController.navigate(AboutRoute) },
+            onBack = navController::navigateUp,
         )
     }
+    destination<SettingsCategoryRoute> { entry ->
+        SettingsCategoryScreen(
+            category = SettingsCategory.valueOf(entry.toRoute<SettingsCategoryRoute>().category),
+            onBack = navController::navigateUp,
+        )
+    }
+}
+
+private fun NavGraphBuilder.detailPages(navController: NavController) {
     destination<AboutRoute> { AboutScreen(onBack = navController::navigateUp) }
     destination<AniListLibraryRoute> {
         val context = LocalContext.current
@@ -407,23 +449,45 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
     destination<EpisodeRoute> { EpisodeScreen(onBack = navController::navigateUp) }
 }
 
-/** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */
-private inline fun <reified T : Any> NavGraphBuilder.destination(
+/**
+ * A root-stack page: opaque, with its own ember glow, so the page underneath never shows through
+ * while one slides over the other. Exposes its [AnimatedContentScope] for shared elements.
+ */
+internal inline fun <reified T : Any> NavGraphBuilder.destination(
     crossinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
+        // Square at rest, rounded while the page moves (a card sliding in, or shrinking away on back).
+        val corner by transition.animateDp(label = "page-corner") {
+            if (it == EnterExitState.Visible) 0.dp else PageCornerInMotion
+        }
         CompositionLocalProvider(LocalNavAnimatedScope provides this) {
-            // Tabs draw on the shared ember glow; pushed pages get their own opaque copy of it so
-            // the page underneath never shows through while one slides over the other.
-            if (TOP_LEVEL_CLASSES.any { entry.destination.hasRoute(it) }) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        shape = RoundedCornerShape(corner)
+                        clip = corner > 0.dp
+                        // A soft edge so the moving card reads above the page it uncovers.
+                        shadowElevation = corner.toPx() * SHADOW_PER_CORNER
+                    }
+                    .background(MaterialTheme.colorScheme.background)
+                    .emberGlow(),
+            ) {
                 content(entry)
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).emberGlow()) {
-                    content(entry)
-                }
             }
         }
     }
+}
+
+/**
+ * A tab inside [MainTabs]. It keeps the shell's [LocalNavAnimatedScope], so a poster's shared
+ * element runs when a title page is pushed over the shell, not when tabs swap.
+ */
+private inline fun <reified T : Any> NavGraphBuilder.tab(
+    crossinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry -> content(entry) }
 }
 
 private fun NavController.openAnime(id: Long, title: String, coverUrl: String?) {

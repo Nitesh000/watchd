@@ -2,6 +2,9 @@ package app.watchd.navigation
 
 import kotlinx.serialization.Serializable
 
+/** The tab shell: the four tabs and the floating nav, pushed pages slide over it as one page. */
+@Serializable data object MainRoute
+
 @Serializable data object ContinueRoute
 
 @Serializable data object MoviesTvRoute
@@ -11,6 +14,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProfileRoute
 
 @Serializable data object SettingsRoute
+
+/** One page of Settings; [category] is a [app.watchd.feature.settings.SettingsCategory] name. */
+@Serializable data class SettingsCategoryRoute(val category: String)
 
 @Serializable data object SearchRoute
 

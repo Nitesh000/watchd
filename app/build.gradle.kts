@@ -29,21 +29,21 @@ android {
         applicationId = "in.thecodingant.watchd"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "TMDB_READ_TOKEN", secret("TMDB_READ_TOKEN").asBuildConfigString())
         buildConfigField("String", "TRAKT_CLIENT_ID", secret("TRAKT_CLIENT_ID").asBuildConfigString())
         buildConfigField("String", "TRAKT_CLIENT_SECRET", secret("TRAKT_CLIENT_SECRET").asBuildConfigString())
-        // Trakt production apps only accept https redirects backed by verified App Links
-        // (website/.well-known/assetlinks.json). The page at that address also forwards to
-        // watchd://auth/trakt for builds the App Link doesn't verify for, such as debug builds.
+        // watchd://auth/trakt works on a Trakt Development app. Production apps only accept https
+        // redirects: set TRAKT_REDIRECT_URI=https://watchd.thecodingant.in/auth/trakt, a verified
+        // App Link (website/.well-known/assetlinks.json) whose page also forwards to watchd://.
         buildConfigField(
             "String",
             "TRAKT_REDIRECT_URI",
-            secret("TRAKT_REDIRECT_URI").ifEmpty { "https://watchd.thecodingant.in/auth/trakt" }.asBuildConfigString(),
+            secret("TRAKT_REDIRECT_URI").ifEmpty { "watchd://auth/trakt" }.asBuildConfigString(),
         )
         // AniList sign-in (implicit grant): only the client ID; the redirect is watchd://auth/anilist.
         buildConfigField("String", "ANILIST_CLIENT_ID", secret("ANILIST_CLIENT_ID").asBuildConfigString())
