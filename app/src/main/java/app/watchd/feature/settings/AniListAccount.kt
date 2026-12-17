@@ -5,6 +5,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -100,11 +101,13 @@ private fun AniListAccountRow(viewModel: AniListAccountViewModel) {
         },
         trailingContent = {
             if (current == null) {
-                FilledTonalButton(onClick = { viewModel.signIn(context) }) {
+                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.signIn(context) }) {
                     Text(stringResource(R.string.settings_sign_in))
                 }
             } else {
-                OutlinedButton(onClick = viewModel::signOut) { Text(stringResource(R.string.settings_sign_out)) }
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = viewModel::signOut) {
+                    Text(stringResource(R.string.settings_sign_out))
+                }
             }
         },
     )

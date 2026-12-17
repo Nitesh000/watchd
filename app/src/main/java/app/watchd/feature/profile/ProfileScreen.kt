@@ -27,11 +27,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +60,7 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.feature.settings.AniListAccountViewModel
 import coil3.compose.AsyncImage
@@ -119,14 +116,14 @@ fun ProfileScreen(
                     MessageState(
                         title = stringResource(R.string.profile_sign_in_title),
                         body = stringResource(R.string.trakt_not_configured),
-                        icon = Icons.Rounded.Person,
+                        icon = Symbols.Person,
                     )
                 }
                 !state.signedIn -> item(key = "signin") {
                     MessageState(
                         title = stringResource(R.string.profile_sign_in_title),
                         body = stringResource(R.string.profile_sign_in_body),
-                        icon = Icons.Rounded.Person,
+                        icon = Symbols.Person,
                         actionLabel = stringResource(R.string.continue_sign_in_action),
                         onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
                     )
@@ -134,8 +131,12 @@ fun ProfileScreen(
                 else -> {
                     state.summary?.let { summary -> item(key = "stats") { StatTiles(summary) } }
                     item(key = "statsAction") {
-                        FilledTonalButton(onClick = onOpenStats, modifier = Modifier.padding(horizontal = 20.dp)) {
-                            Icon(Icons.Rounded.BarChart, contentDescription = null)
+                        FilledTonalButton(
+                            shapes = ButtonDefaults.shapes(),
+                            onClick = onOpenStats,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        ) {
+                            Icon(Symbols.BarChart, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.profile_stats_action))
                         }
@@ -194,6 +195,7 @@ private fun ProfileHeader(state: ProfileUiState, onOpenSettings: () -> Unit) {
                 .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to colors.background)),
         )
         IconButton(
+            shapes = IconButtonDefaults.shapes(),
             onClick = onOpenSettings,
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = Color.Black.copy(alpha = 0.35f),
@@ -201,7 +203,7 @@ private fun ProfileHeader(state: ProfileUiState, onOpenSettings: () -> Unit) {
             ),
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
         ) {
-            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.tab_settings))
+            Icon(Symbols.Settings, contentDescription = stringResource(R.string.tab_settings))
         }
         Column(Modifier.padding(top = BANNER_HEIGHT - AVATAR_SIZE / 2).padding(horizontal = 20.dp)) {
             Surface(
@@ -219,7 +221,7 @@ private fun ProfileHeader(state: ProfileUiState, onOpenSettings: () -> Unit) {
                     )
                 } else {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(48.dp))
+                        Icon(Symbols.Person, contentDescription = null, modifier = Modifier.size(48.dp))
                     }
                 }
             }
@@ -398,7 +400,7 @@ private fun AniListCard(name: String?, avatarUrl: String?, signedIn: Boolean, on
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+            Icon(Symbols.ArrowForward, contentDescription = null)
         }
     }
 }

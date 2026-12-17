@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +18,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 
@@ -73,7 +72,7 @@ fun SpoilerImage(
                 modifier = Modifier.align(Alignment.Center),
             ) {
                 Icon(
-                    Icons.Rounded.VisibilityOff,
+                    Symbols.VisibilityOff,
                     contentDescription = if (url == null) hiddenDescription else null,
                     modifier = Modifier.padding(8.dp).size(20.dp),
                 )

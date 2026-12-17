@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.watchd.core.designsystem.icon.Symbols
 
 private const val METER_ALPHA = 0.32f
 private const val PERCENT = 100f
@@ -116,7 +115,7 @@ fun TagMeter(name: String, rank: Int, spoiler: Boolean, modifier: Modifier = Mod
             ) {
                 if (spoiler) {
                     Icon(
-                        Icons.Rounded.VisibilityOff,
+                        Symbols.VisibilityOff,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(14.dp),

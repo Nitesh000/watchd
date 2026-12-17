@@ -1,40 +1,35 @@
 package app.watchd.core.designsystem.component
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val SEGMENT_WIDTH = 84.dp
-private val TOGGLE_HEIGHT = 34.dp
+private val SEGMENT_WIDTH = 72.dp
+private val TOGGLE_HEIGHT = 36.dp
 
 /**
- * A compact two-or-more-way switch: a small capsule with a highlight that springs between
- * options. Takes far less room than a full-width segmented button.
+ * A Material 3 Expressive connected button group: one option per button, the selected one filled.
+ * Buttons squish when pressed and the selected one morphs into a full pill, all on the theme's
+ * expressive springs. With [fill] the buttons share the row's width equally.
  */
 @Composable
 fun PillToggle(
@@ -43,59 +38,43 @@ fun PillToggle(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     segmentWidth: Dp = SEGMENT_WIDTH,
+    fill: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
-    val offset by animateDpAsState(
-        segmentWidth * selectedIndex,
-        spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "pillOffset",
-    )
-    Box(
-        modifier
-            .height(TOGGLE_HEIGHT)
-            .width(segmentWidth * options.size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    Row(
+        modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        Box(
-            Modifier
-                .offset(x = offset)
-                .width(segmentWidth)
-                .fillMaxHeight()
-                .padding(3.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Row(Modifier.selectableGroup()) {
-            options.forEachIndexed { index, label ->
-                val selected = index == selectedIndex
-                val color by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "pillText",
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(segmentWidth)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = {
-                                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                onSelect(index)
-                            },
-                        ),
-                ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = color,
-                    )
-                }
+        options.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            ToggleButton(
+                checked = selected,
+                onCheckedChange = {
+                    if (!selected) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(index)
+                    }
+                },
+                shapes = connectedShapes(index, options.lastIndex),
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                modifier = Modifier
+                    .then(if (fill) Modifier.weight(1f) else Modifier.widthIn(min = segmentWidth))
+                    .heightIn(min = TOGGLE_HEIGHT)
+                    .semantics { role = Role.Tab },
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
+}
+
+@Composable
+private fun connectedShapes(index: Int, last: Int): ToggleButtonShapes = when (index) {
+    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+    last -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
 }

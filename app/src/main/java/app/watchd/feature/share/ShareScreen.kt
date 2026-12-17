@@ -16,20 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -52,8 +47,10 @@ import app.watchd.R
 import app.watchd.core.data.share.ShareCardData
 import app.watchd.core.data.share.ShareKind
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.icon.Symbols
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.coroutines.cancellation.CancellationException
@@ -74,9 +71,9 @@ fun ShareScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: Sh
             TopAppBar(
                 title = { Text(stringResource(R.string.share_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            Symbols.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -146,27 +143,14 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
             }
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            SingleChoiceSegmentedButtonRow(Modifier.width(220.dp)) {
-                ShareFormat.entries.forEachIndexed { index, format ->
-                    SegmentedButton(
-                        selected = format == state.format,
-                        onClick = { viewModel.setFormat(format) },
-                        shape = SegmentedButtonDefaults.itemShape(index, ShareFormat.entries.size),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (format ==
-                                    ShareFormat.Story
-                                ) {
-                                    R.string.share_story
-                                } else {
-                                    R.string.share_square
-                                },
-                            ),
-                        )
-                    }
-                }
-            }
+            PillToggle(
+                options = ShareFormat.entries.map {
+                    stringResource(if (it == ShareFormat.Story) R.string.share_story else R.string.share_square)
+                },
+                selectedIndex = ShareFormat.entries.indexOf(state.format),
+                onSelect = { viewModel.setFormat(ShareFormat.entries[it]) },
+                segmentWidth = 104.dp,
+            )
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -188,6 +172,7 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                         storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -201,11 +186,12 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
                 enabled = !state.busy,
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(Icons.Rounded.Download, contentDescription = null)
+                Icon(Symbols.Download, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.wallpaper_save))
             }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     capture {
                         context.startActivity(ShareExporter.shareIntent(ShareExporter.writePng(context, it), chooser))
@@ -214,7 +200,7 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
                 enabled = !state.busy,
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(Icons.Rounded.Share, contentDescription = null)
+                Icon(Symbols.Share, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.share_action))
             }

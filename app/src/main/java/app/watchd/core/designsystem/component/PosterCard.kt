@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
 const val POSTER_ASPECT_RATIO = 2f / 3f
@@ -272,7 +271,7 @@ fun RatingPill(rating: String, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Icon(
-                Icons.Rounded.Star,
+                Symbols.StarFilled,
                 contentDescription = null,
                 tint = Color(0xFFFFC24B),
                 modifier = Modifier.size(12.dp),

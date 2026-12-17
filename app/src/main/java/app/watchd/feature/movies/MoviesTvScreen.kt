@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +40,7 @@ import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.shelf
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import java.util.Locale
@@ -106,12 +102,12 @@ internal fun MoviesTvHome(
                 ),
             ) {
                 GlassIconButton(
-                    Icons.Rounded.Tune,
+                    Symbols.Tune,
                     stringResource(R.string.browse_filters),
                     onClick = { onOpenBrowse(type, null, null) },
                 )
                 GlassIconButton(
-                    Icons.Rounded.Search,
+                    Symbols.Search,
                     stringResource(R.string.movies_search_hint),
                     onClick = onOpenSearch,
                 )
@@ -134,7 +130,7 @@ internal fun MoviesTvHome(
                 MessageState(
                     title = stringResource(R.string.tmdb_not_configured_title),
                     body = stringResource(R.string.tmdb_not_configured_body),
-                    icon = Icons.Rounded.Key,
+                    icon = Symbols.Key,
                     modifier = Modifier.padding(top = 48.dp),
                 )
             }
@@ -230,7 +226,7 @@ private fun BrowseAllCard(type: MediaType, onClick: () -> Unit) {
                 )
                 Text(stringResource(R.string.browse_all_body), style = MaterialTheme.typography.bodyMedium)
             }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+            Icon(Symbols.ArrowForward, contentDescription = null)
         }
     }
 }

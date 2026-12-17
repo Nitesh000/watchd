@@ -14,12 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -48,6 +42,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.wallpaper.WallpaperTarget
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
 /** One image the user can pick, such as "Backdrop" or "Poster". */
@@ -62,13 +57,14 @@ fun WallpaperButton(options: List<WallpaperOption>, name: String, modifier: Modi
     if (options.isEmpty()) return
     var open by rememberSaveable { mutableStateOf(false) }
     FilledTonalIconButton(
+        shapes = IconButtonDefaults.shapes(),
         onClick = { open = true },
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
         ),
         modifier = modifier,
     ) {
-        Icon(Icons.Rounded.Wallpaper, contentDescription = stringResource(R.string.wallpaper_title))
+        Icon(Symbols.Wallpaper, contentDescription = stringResource(R.string.wallpaper_title))
     }
     if (open) WallpaperSheet(options, name, onDismiss = { open = false })
 }
@@ -128,16 +124,16 @@ fun WallpaperSheet(
                 }
             }
             if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
-            SheetRow(Icons.Rounded.Home, stringResource(R.string.wallpaper_home), !busy) {
+            SheetRow(Symbols.Home, stringResource(R.string.wallpaper_home), !busy) {
                 viewModel.set(selected.url, WallpaperTarget.Home)
             }
-            SheetRow(Icons.Rounded.Lock, stringResource(R.string.wallpaper_lock), !busy) {
+            SheetRow(Symbols.Lock, stringResource(R.string.wallpaper_lock), !busy) {
                 viewModel.set(selected.url, WallpaperTarget.Lock)
             }
-            SheetRow(Icons.Rounded.PhoneAndroid, stringResource(R.string.wallpaper_both), !busy) {
+            SheetRow(Symbols.PhoneAndroid, stringResource(R.string.wallpaper_both), !busy) {
                 viewModel.set(selected.url, WallpaperTarget.Both)
             }
-            SheetRow(Icons.Rounded.Download, stringResource(R.string.wallpaper_save), !busy) {
+            SheetRow(Symbols.Download, stringResource(R.string.wallpaper_save), !busy) {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                     storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 } else {

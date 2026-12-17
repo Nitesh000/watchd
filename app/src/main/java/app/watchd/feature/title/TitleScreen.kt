@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -38,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
@@ -133,13 +131,14 @@ fun TitleScreen(
                 }
             }
             FilledTonalIconButton(
+                shapes = IconButtonDefaults.shapes(),
                 onClick = onBack,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
                 ),
                 modifier = Modifier.statusBarsPadding().padding(8.dp),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                Icon(Symbols.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
             Row(
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
@@ -157,12 +156,13 @@ fun TitleScreen(
                     name = details?.title.orEmpty(),
                 )
                 FilledTonalIconButton(
+                    shapes = IconButtonDefaults.shapes(),
                     onClick = { onShare(state.type, state.route.tmdbId) },
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
                     ),
                 ) {
-                    Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share_open))
+                    Icon(Symbols.Share, contentDescription = stringResource(R.string.share_open))
                 }
             }
         }

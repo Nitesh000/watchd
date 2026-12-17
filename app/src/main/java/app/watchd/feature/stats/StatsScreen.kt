@@ -14,14 +14,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -45,6 +44,7 @@ import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.icon.Symbols
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
@@ -61,9 +61,9 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: St
             TopAppBar(
                 title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            Symbols.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }

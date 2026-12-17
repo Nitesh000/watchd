@@ -8,11 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -38,6 +37,7 @@ import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.designsystem.component.ChoiceChip
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.library.label
 import app.watchd.navigation.AnimeDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -132,7 +132,7 @@ internal fun AnimeListEntryCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (entry.id != null) {
-                    TextButton(onClick = viewModel::remove, enabled = !state.saving) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = viewModel::remove, enabled = !state.saving) {
                         Text(stringResource(R.string.list_remove))
                     }
                 }
@@ -168,14 +168,20 @@ private fun ProgressStepper(entry: ListEntry, saving: Boolean, onChange: (Int) -
                 fontWeight = FontWeight.Black,
             )
         }
-        FilledTonalIconButton(onClick = { onChange(-1) }, enabled = !saving && entry.progress > 0) {
-            Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.list_decrement))
+        FilledTonalIconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onChange(-1) },
+            enabled =
+            !saving && entry.progress > 0,
+        ) {
+            Icon(Symbols.Remove, contentDescription = stringResource(R.string.list_decrement))
         }
         FilledTonalIconButton(
+            shapes = IconButtonDefaults.shapes(),
             onClick = { onChange(1) },
             enabled = !saving && (entry.total == null || entry.progress < entry.total),
         ) {
-            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.list_increment))
+            Icon(Symbols.Add, contentDescription = stringResource(R.string.list_increment))
         }
     }
 }

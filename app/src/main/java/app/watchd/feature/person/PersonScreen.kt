@@ -24,8 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -67,6 +65,7 @@ import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.shelf
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -113,7 +112,7 @@ internal fun PersonContent(
                 else -> ErrorState(state.error, onRetry, Modifier.align(Alignment.Center))
             }
             GlassIconButton(
-                Icons.AutoMirrored.Rounded.ArrowBack,
+                Symbols.ArrowBack,
                 stringResource(R.string.action_back),
                 onBack,
                 Modifier.statusBarsPadding().padding(start = 12.dp, top = 8.dp),

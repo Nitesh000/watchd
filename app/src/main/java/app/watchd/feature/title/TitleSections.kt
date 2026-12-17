@@ -22,12 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.BookmarkAdded
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +53,7 @@ import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
@@ -140,7 +136,7 @@ internal fun TitleHero(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Icon(
-                                Icons.Rounded.Star,
+                                Symbols.StarFilled,
                                 null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
@@ -195,17 +191,17 @@ internal fun TitleActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (signedIn) {
-            FilledTonalButton(onClick = onToggleWatchlist, enabled = !busy) {
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onToggleWatchlist, enabled = !busy) {
                 Icon(
-                    if (onWatchlist) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd,
+                    if (onWatchlist) Symbols.BookmarkAddedFilled else Symbols.BookmarkAdd,
                     contentDescription = null,
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist))
             }
             if (onTick != null) {
-                OutlinedButton(onClick = onTick, enabled = !busy) {
-                    Icon(Icons.Rounded.Check, contentDescription = null)
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onTick, enabled = !busy) {
+                    Icon(Symbols.Check, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.title_watched))
                 }
@@ -414,7 +410,7 @@ private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
                             )
                             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                                 Icon(
-                                    Icons.Rounded.PlayArrow,
+                                    Symbols.PlayArrowFilled,
                                     contentDescription = null,
                                     modifier = Modifier.padding(8.dp),
                                 )

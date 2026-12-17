@@ -6,14 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -34,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.icon.Symbols
 
 /**
  * The top of a browse screen: back, title and a filter button with the number of filters set,
@@ -59,9 +56,9 @@ fun BrowseTopBar(
                 Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             navigationIcon = {
-                IconButton(onClick = onBack) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                     Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        Symbols.ArrowBack,
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }
@@ -69,7 +66,7 @@ fun BrowseTopBar(
             actions = {
                 if (onOpenFilters != null) {
                     GlassIconButton(
-                        Icons.Rounded.Tune,
+                        Symbols.Tune,
                         stringResource(R.string.browse_filters),
                         onClick = onOpenFilters,
                         badge = filterCount,
@@ -88,11 +85,11 @@ fun BrowseTopBar(
                 value = search,
                 onValueChange = onSearchChange,
                 placeholder = { Text(searchHint) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                leadingIcon = { Icon(Symbols.Search, contentDescription = null) },
                 trailingIcon = if (search.isNotEmpty()) {
                     {
-                        IconButton(onClick = { onSearchChange("") }) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onSearchChange("") }) {
+                            Icon(Symbols.Close, contentDescription = stringResource(R.string.search_clear))
                         }
                     }
                 } else {
