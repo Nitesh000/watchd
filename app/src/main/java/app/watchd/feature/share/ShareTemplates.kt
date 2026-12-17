@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 
 /** Strings and numbers a template shows, already localised by the screen. */
 data class ShareText(
@@ -130,18 +133,26 @@ private fun Brand(text: ShareText, color: Color, modifier: Modifier = Modifier) 
     )
 }
 
+/** Five star icons for a 0–10 rating, rounded to the nearest half star. */
 @Composable
 private fun Stars(value: Double?, color: Color, size: Int = 16) {
     if (value == null) return
-    val filled = (value / 2).toInt().coerceIn(0, 5)
-    val half = (value / 2) - filled >= 0.5
-    Text(
-        "★".repeat(filled) + (if (half) "½" else "") + "☆".repeat((5 - filled - if (half) 1 else 0).coerceAtLeast(0)),
-        color = color,
-        fontSize = size.sp,
-        letterSpacing = 2.sp,
-    )
+    val halves = (value.coerceIn(0.0, MAX_RATING) + HALF_STEP_ROUNDING).toInt()
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        repeat(STAR_COUNT) { i ->
+            val icon = when {
+                halves >= (i + 1) * 2 -> Symbols.StarFilled
+                halves == i * 2 + 1 -> TagSymbols.StarHalf
+                else -> Symbols.Star
+            }
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(size.dp))
+        }
+    }
 }
+
+private const val STAR_COUNT = 5
+private const val MAX_RATING = 10.0
+private const val HALF_STEP_ROUNDING = 0.5
 
 @Composable
 private fun BoxScope.Scrim(from: Float = 0.35f) {
@@ -471,12 +482,20 @@ private fun Vhs(text: ShareText, images: ShareImages) {
             stripes.forEach { Box(Modifier.fillMaxWidth().weight(1f).background(it)) }
         }
         Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 94.dp, top = 32.dp, bottom = 32.dp)) {
-            Text(
-                "▶ " + text.labels.play.uppercase(),
-                color = Color(0xFF2EC4B6),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 16.sp,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Symbols.PlayArrowFilled,
+                    contentDescription = null,
+                    tint = Color(0xFF2EC4B6),
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    " " + text.labels.play.uppercase(),
+                    color = Color(0xFF2EC4B6),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 16.sp,
+                )
+            }
             Text(text.date, color = Color(0xFFF7C59F), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             Poster(images, Modifier.fillMaxWidth(), corner = 2)
@@ -544,7 +563,12 @@ private fun Receipt(text: ShareText, images: ShareImages) {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
-                Text(text.rating ?: "✓", color = ink, fontFamily = mono, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                val receiptRating = text.rating
+                if (receiptRating != null) {
+                    Text(receiptRating, color = ink, fontFamily = mono, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    Icon(Symbols.Check, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text(text.kicker.uppercase(), color = ink, fontFamily = mono, fontSize = 11.sp)
@@ -600,13 +624,18 @@ private fun BigRating(text: ShareText, images: ShareImages) {
         Column(Modifier.fillMaxSize()) {
             Text(text.kicker, color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text(
-                text.rating ?: "✓",
-                color = Color.Black,
-                fontSize = 120.sp,
-                fontWeight = FontWeight.Black,
-                lineHeight = 120.sp,
-            )
+            val bigRating = text.rating
+            if (bigRating != null) {
+                Text(
+                    bigRating,
+                    color = Color.Black,
+                    fontSize = 120.sp,
+                    fontWeight = FontWeight.Black,
+                    lineHeight = 120.sp,
+                )
+            } else {
+                Icon(Symbols.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(120.dp))
+            }
             Text(
                 text.title,
                 color = Color.Black,

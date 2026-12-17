@@ -3,12 +3,15 @@ package app.watchd.screenshots
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -59,6 +62,11 @@ import app.watchd.feature.settings.DataActions
 import app.watchd.feature.settings.DataJob
 import app.watchd.feature.settings.SettingsHomeContent
 import app.watchd.feature.settings.dataItems
+import app.watchd.feature.share.ShareCard
+import app.watchd.feature.share.ShareImages
+import app.watchd.feature.share.ShareLabels
+import app.watchd.feature.share.ShareTemplate
+import app.watchd.feature.share.ShareText
 import app.watchd.navigation.PersonRoute
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -168,6 +176,32 @@ class ScreenshotTest {
             }
         }
         capture("tags")
+    }
+
+    @Test
+    fun shareHero() {
+        val text = ShareText(
+            title = "Severance",
+            kicker = "Just finished",
+            year = "2022",
+            meta = "2022 · Drama",
+            genres = listOf("Drama", "Mystery"),
+            rating = "7.5",
+            ratingValue = 7.5,
+            tagline = null,
+            credit = null,
+            date = "17 Dec 2026",
+            statLines = emptyList(),
+            brand = "WATCHD",
+            labels = ShareLabels("Admit one", "Date", "Score", "Total", "Play"),
+        )
+        compose.setContent {
+            Row(Modifier.size(width = 540.dp, height = 480.dp)) {
+                ShareCard(ShareTemplate.Hero, text, ShareImages(null, null, Color(0xFFFF6B35)), Modifier.weight(1f))
+                ShareCard(ShareTemplate.Vhs, text, ShareImages(null, null, Color(0xFFFF6B35)), Modifier.weight(1f))
+            }
+        }
+        capture("share_hero")
     }
 
     @Test
