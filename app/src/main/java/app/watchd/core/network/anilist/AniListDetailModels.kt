@@ -154,3 +154,46 @@ data class AniAiringMedia(
     val format: String? = null,
     val popularity: Int? = null,
 )
+
+@Serializable
+data class StaffData(val staff: AniStaffDto? = null)
+
+@Serializable
+data class AniStaffDto(
+    val id: Long,
+    val name: AniStaffName = AniStaffName(),
+    val image: AniImage? = null,
+    val description: String? = null,
+    val primaryOccupations: List<String> = emptyList(),
+    val dateOfBirth: AniFuzzyDate? = null,
+    val dateOfDeath: AniFuzzyDate? = null,
+    val age: Int? = null,
+    val homeTown: String? = null,
+    val yearsActive: List<Int> = emptyList(),
+    val favourites: Int? = null,
+    val siteUrl: String? = null,
+    val characterMedia: AniStaffCharacterMedia? = null,
+    val staffMedia: AniStaffMedia? = null,
+)
+
+@Serializable
+data class AniStaffName(val full: String? = null, val native: String? = null, val userPreferred: String? = null)
+
+@Serializable
+data class AniFuzzyDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
+
+@Serializable
+data class AniStaffCharacterMedia(val edges: List<AniStaffCharacterEdge> = emptyList())
+
+@Serializable
+data class AniStaffCharacterEdge(
+    val characterRole: String? = null,
+    val node: AniMediaDto,
+    val characters: List<AniPerson?> = emptyList(),
+)
+
+@Serializable
+data class AniStaffMedia(val edges: List<AniStaffMediaEdge> = emptyList())
+
+@Serializable
+data class AniStaffMediaEdge(val staffRole: String? = null, val node: AniMediaDto)

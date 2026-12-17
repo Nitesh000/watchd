@@ -59,3 +59,7 @@ data class MediaBrowseRoute(val type: String, val genreId: Int? = null, val genr
 
 @Serializable
 data object AboutRoute
+
+/** A cast member (TMDB) or a voice actor or staff member (AniList). [source] is a PersonSource name. */
+@Serializable
+data class PersonRoute(val source: String, val id: Long, val name: String = "", val imageUrl: String? = null)

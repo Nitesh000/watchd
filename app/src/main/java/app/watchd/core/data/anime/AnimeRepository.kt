@@ -257,6 +257,7 @@ internal fun AniMediaDetailDto.toDetails() = AnimeDetails(
             imageUrl = edge.node.image?.large,
             voiceActor = va?.name?.userPreferred,
             voiceActorImageUrl = va?.image?.large,
+            voiceActorId = va?.id,
         )
     },
     relations = relations?.edges.orEmpty().filter { it.node.type == "ANIME" }.map { it.node.toRef(it.relationType) },

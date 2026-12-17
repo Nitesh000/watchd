@@ -225,6 +225,7 @@ internal fun LazyListScope.animeSections(
     onOpenAnime: (AnimeRef) -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenGenre: (String) -> Unit,
+    onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
 ) {
     val next = details.nextAiringAt
     val nextEpisode = details.nextEpisode
@@ -235,7 +236,7 @@ internal fun LazyListScope.animeSections(
     if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
     if (details.statusDistribution.isNotEmpty()) item(key = "status") { StatusBar(details.statusDistribution) }
     if (details.tags.isNotEmpty()) item(key = "tags") { Tags(details.tags, showSpoilerTags, onToggleSpoilerTags) }
-    if (details.characters.isNotEmpty()) item(key = "characters") { Characters(details.characters) }
+    if (details.characters.isNotEmpty()) item(key = "characters") { Characters(details.characters, onOpenVoiceActor) }
     if (details.relations.isNotEmpty()) {
         item(key = "relations") { Refs(stringResource(R.string.anime_relations), details.relations, onOpenAnime) }
     }
@@ -449,21 +450,27 @@ private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: 
 }
 
 @Composable
-private fun Characters(characters: List<AnimeCharacter>) {
+private fun Characters(characters: List<AnimeCharacter>, onOpen: (AnimeCharacter) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.anime_characters))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(characters, key = { it.id }) { character -> CharacterCard(character) }
+            items(characters, key = { it.id }) { character -> CharacterCard(character, onOpen) }
         }
     }
 }
 
 @Composable
-private fun CharacterCard(character: AnimeCharacter) {
-    Column(Modifier.width(CHARACTER_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun CharacterCard(character: AnimeCharacter, onOpen: (AnimeCharacter) -> Unit) {
+    // Tapping a character opens their voice actor's page, when AniList lists one.
+    val clickable = if (character.voiceActorId != null) {
+        Modifier.clip(MaterialTheme.shapes.medium).clickable { onOpen(character) }
+    } else {
+        Modifier
+    }
+    Column(Modifier.width(CHARACTER_WIDTH).then(clickable), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             Surface(
                 shape = CircleShape,

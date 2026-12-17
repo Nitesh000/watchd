@@ -40,6 +40,7 @@ import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
+import app.watchd.core.model.Person
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
@@ -53,6 +54,7 @@ fun TitleScreen(
     onBack: () -> Unit,
     onShare: (type: MediaType, tmdbId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPerson: (Person) -> Unit = {},
     viewModel: TitleViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
@@ -121,6 +123,7 @@ fun TitleScreen(
                             onOpenTitle = onOpenTitle,
                             onOpenUrl = { openUrl(context, it) },
                             onOpenSeason = { onOpenSeason(details.tmdbId, it, details.title) },
+                            onOpenPerson = onOpenPerson,
                         )
                         commentsSection(comments, commentActions)
                         attribution()

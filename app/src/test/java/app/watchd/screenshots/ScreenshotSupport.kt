@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import app.watchd.core.data.anime.toAnimeItem
+import app.watchd.core.data.person.PersonDetails
+import app.watchd.core.data.person.toDetails
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.FloatingNavBar
@@ -37,6 +39,8 @@ import app.watchd.core.designsystem.component.emberGlow
 import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.core.model.AnimeItem
 import app.watchd.core.network.anilist.AniMediaDto
+import app.watchd.core.network.anilist.GraphQlResponse
+import app.watchd.core.network.anilist.StaffData
 import coil3.asImage
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
@@ -53,6 +57,12 @@ object Fixtures {
     }
 
     fun anime(set: String): List<AnimeItem> = anime.getValue(set).map { it.toAnimeItem() }
+
+    /** Kana Hanazawa's AniList staff page, fetched with the app's own query. */
+    fun staff(): PersonDetails {
+        val text = Fixtures::class.java.getResource("/screenshots/staff.json")!!.readText()
+        return json.decodeFromString<GraphQlResponse<StaffData>>(text).data!!.staff!!.toDetails(includeAdult = false)
+    }
 }
 
 private const val GRADIENT_W = 342
