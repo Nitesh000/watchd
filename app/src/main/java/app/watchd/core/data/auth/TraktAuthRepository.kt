@@ -203,6 +203,7 @@ class TraktAuthRepository @Inject constructor(
                 displayName = user.name?.takeIf { it.isNotBlank() },
                 avatarUrl = user.images?.avatar?.full,
                 coverUrl = (settings.account?.coverImage ?: user.vipCoverImage)?.takeIf { it.isNotBlank() },
+                vip = user.vip,
             ),
         )
     }
@@ -214,6 +215,7 @@ class TraktAuthRepository @Inject constructor(
         username = user?.username,
         displayName = user?.name?.takeIf { it.isNotBlank() },
         avatarUrl = user?.images?.avatar?.full,
+        vip = user?.vip ?: false,
     )
 
     private companion object {

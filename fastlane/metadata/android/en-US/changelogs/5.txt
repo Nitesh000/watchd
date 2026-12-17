@@ -1,0 +1,6 @@
+Material 3 Expressive, a better Profile and fixed stats.
+- Mark a whole series watched
+- Choose Trakt or AniList for your Profile header
+- See all on Profile rows; import progress card
+- Expressive icons, buttons, nav and snackbars
+- Stats no longer show 0

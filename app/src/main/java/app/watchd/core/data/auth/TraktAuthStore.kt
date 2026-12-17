@@ -2,6 +2,7 @@ package app.watchd.core.data.auth
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -27,6 +28,8 @@ data class TraktSession(
     val avatarUrl: String? = null,
     /** The profile cover, set by Trakt VIP members. */
     val coverUrl: String? = null,
+    /** Trakt's own stats endpoint only has real numbers for VIP members. */
+    val vip: Boolean = false,
 )
 
 /** A sign-in that was started in a Custom Tab and hasn't come back yet. */
@@ -52,6 +55,7 @@ class TraktAuthStore @Inject constructor(
                 displayName = prefs[Keys.DisplayName],
                 avatarUrl = prefs[Keys.Avatar],
                 coverUrl = prefs[Keys.Cover],
+                vip = prefs[Keys.Vip] ?: false,
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -68,6 +72,7 @@ class TraktAuthStore @Inject constructor(
             session.displayName?.let { name -> it[Keys.DisplayName] = name }
             session.avatarUrl?.let { url -> it[Keys.Avatar] = url }
             session.coverUrl?.let { url -> it[Keys.Cover] = url }
+            it[Keys.Vip] = session.vip
         }
     }
 
@@ -110,6 +115,7 @@ class TraktAuthStore @Inject constructor(
         val DisplayName = stringPreferencesKey("display_name")
         val Avatar = stringPreferencesKey("avatar_url")
         val Cover = stringPreferencesKey("cover_url")
+        val Vip = booleanPreferencesKey("vip")
         val PendingState = stringPreferencesKey("pending_state")
         val PendingVerifier = stringPreferencesKey("pending_code_verifier")
     }

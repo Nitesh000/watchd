@@ -81,6 +81,11 @@ class TitleRepository @Inject constructor(
         trakt.addToHistory(TraktSyncItems(movies = listOf(TraktSyncMovie(TraktIds(tmdb = tmdbId)))))
     }
 
+    /** Adds every aired episode of the show to Trakt history; Trakt fills in the episodes. */
+    suspend fun markShowWatched(tmdbId: Long) {
+        trakt.addToHistory(TraktSyncItems(shows = listOf(TraktSyncShow(TraktIds(tmdb = tmdbId)))))
+    }
+
     private fun syncItems(type: MediaType, tmdbId: Long) = when (type) {
         MediaType.Movie -> TraktSyncItems(movies = listOf(TraktSyncMovie(TraktIds(tmdb = tmdbId))))
         MediaType.Tv -> TraktSyncItems(shows = listOf(TraktSyncShow(TraktIds(tmdb = tmdbId))))

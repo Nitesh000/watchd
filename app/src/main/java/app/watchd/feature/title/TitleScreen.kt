@@ -71,6 +71,7 @@ fun TitleScreen(
         TitleMessage.AddedToWatchlist to stringResource(R.string.title_added_watchlist),
         TitleMessage.RemovedFromWatchlist to stringResource(R.string.title_removed_watchlist),
         TitleMessage.MarkedWatched to stringResource(R.string.title_marked_watched),
+        TitleMessage.MarkedSeriesWatched to stringResource(R.string.title_marked_series),
     )
     val errorFallback = stringResource(R.string.error_body)
     LaunchedEffect(viewModel) {
@@ -115,6 +116,11 @@ fun TitleScreen(
                                 busy = state.busy,
                                 onToggleWatchlist = viewModel::toggleWatchlist,
                                 onTick = viewModel::markWatched.takeIf { state.type == MediaType.Movie },
+                                series = if (state.type == MediaType.Tv && state.watchStateKnown) {
+                                    SeriesAction(state.watched, viewModel::markSeriesWatched)
+                                } else {
+                                    null
+                                },
                             )
                         }
                         titleSections(
