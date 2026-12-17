@@ -62,6 +62,30 @@ fun MoviesTvScreen(
     viewModel: MoviesTvViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    MoviesTvHome(
+        state = state,
+        onOpenTitle = onOpenTitle,
+        onOpenSearch = onOpenSearch,
+        onOpenShelf = onOpenShelf,
+        onOpenBrowse = onOpenBrowse,
+        onType = viewModel::setType,
+        onRetry = viewModel::refresh,
+        modifier = modifier,
+    )
+}
+
+/** The Movies & TV tab's content, without the view model (also used by screenshot tests). */
+@Composable
+internal fun MoviesTvHome(
+    state: MoviesHomeState,
+    onOpenTitle: (MediaItem) -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenShelf: (MediaType, MediaShelf) -> Unit,
+    onOpenBrowse: (MediaType, genreId: Int?, genreName: String?) -> Unit,
+    onType: (MediaType) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val type = state.type
 
     LazyColumn(
@@ -101,7 +125,7 @@ fun MoviesTvScreen(
                         stringResource(R.string.movies_type_tv),
                     ),
                     selectedIndex = MediaType.entries.indexOf(type),
-                    onSelect = { viewModel.setType(MediaType.entries[it]) },
+                    onSelect = { onType(MediaType.entries[it]) },
                 )
             }
         }
@@ -117,7 +141,7 @@ fun MoviesTvScreen(
             return@LazyColumn
         }
         if (state.allFailed) {
-            item(key = "error") { ErrorState(null, viewModel::refresh, Modifier.padding(top = 48.dp)) }
+            item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
             return@LazyColumn
         }
         heroAndTop(state, onOpenTitle, onOpenShelf)

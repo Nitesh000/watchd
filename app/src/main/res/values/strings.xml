@@ -269,6 +269,8 @@
     <string name="data_import_letterboxd_summary">diary.csv, watched.csv or ratings.csv</string>
     <string name="data_import_mal">Import from MyAnimeList or AniList</string>
     <string name="data_import_mal_summary">The XML list export</string>
+    <string name="data_import_bingers">Import from Bingers</string>
+    <string name="data_import_bingers_summary">The ZIP from Bingers → Settings → Export: watches, ratings, watchlist and favourites</string>
     <string name="data_backup">Back up settings</string>
     <string name="data_restore">Restore settings</string>
     <string name="data_working">Working on it…</string>

@@ -65,6 +65,30 @@ fun AnimeScreen(
             now = Instant.now()
         }
     }
+    AnimeHome(
+        state = state,
+        now = now,
+        onOpenAnime = onOpenAnime,
+        onOpenBrowse = onOpenBrowse,
+        onOpenSchedule = onOpenSchedule,
+        onTopWindow = viewModel::setTopWindow,
+        onRetry = viewModel::refresh,
+        modifier = modifier,
+    )
+}
+
+/** The Anime tab's content, without the view model (also used by screenshot tests). */
+@Composable
+internal fun AnimeHome(
+    state: AnimeHomeState,
+    now: Instant,
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    onOpenBrowse: (shelf: AnimeShelf?, genre: String?, search: Boolean) -> Unit,
+    onOpenSchedule: () -> Unit,
+    onTopWindow: (TrendWindow) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val open: (AnimeItem) -> Unit = { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
     val shelves = state.shelves
 
@@ -99,7 +123,7 @@ fun AnimeScreen(
             }
         }
         if (state.allFailed) {
-            item(key = "error") { ErrorState(null, viewModel::refresh, Modifier.padding(top = 48.dp)) }
+            item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
             return@LazyColumn
         }
         item(key = "hero-header") {
@@ -126,7 +150,7 @@ fun AnimeScreen(
                 PillToggle(
                     options = TrendWindow.entries.map { stringResource(it.label()) },
                     selectedIndex = state.topWindow.ordinal,
-                    onSelect = { viewModel.setTopWindow(TrendWindow.entries[it]) },
+                    onSelect = { onTopWindow(TrendWindow.entries[it]) },
                     segmentWidth = 64.dp,
                 )
             },
