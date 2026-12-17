@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
@@ -64,6 +65,7 @@ import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.model.MediaItem
+import app.watchd.feature.settings.AniListAccountViewModel
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -81,9 +83,12 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenLibrary: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
+    aniList: AniListAccountViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val aniListSession by aniList.session.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + LocalFloatingNavInset.current
 
@@ -98,6 +103,17 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             item(key = "header") { ProfileHeader(state, onOpenSettings) }
+            if (aniList.configured) {
+                item(key = "anilist") {
+                    val session = aniListSession
+                    AniListCard(
+                        name = session?.name,
+                        avatarUrl = session?.avatarUrl,
+                        signedIn = session != null,
+                        onClick = { if (session != null) onOpenLibrary() else aniList.signIn(context) },
+                    )
+                }
+            }
             when {
                 !state.configured -> item(key = "unconfigured") {
                     MessageState(
@@ -340,3 +356,52 @@ private fun formatCount(value: Int): String = NumberFormat.getIntegerInstance(cu
 private fun openCustomTab(context: Context, uri: Uri) {
     CustomTabsIntent.Builder().build().launchUrl(context, uri)
 }
+
+/** Opens the AniList lists, or starts AniList sign-in when signed out. */
+@Composable
+private fun AniListCard(name: String?, avatarUrl: String?, signedIn: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Color.Transparent,
+        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+    ) {
+        Row(
+            Modifier
+                .background(
+                    Brush.linearGradient(listOf(ANILIST_BLUE.copy(alpha = 0.55f), ANILIST_BLUE.copy(alpha = 0.12f))),
+                )
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(44.dp),
+                )
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(
+                    stringResource(if (signedIn) R.string.profile_anilist_lists else R.string.anilist_account),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    when {
+                        !signedIn -> stringResource(R.string.anilist_account_summary)
+                        name != null -> stringResource(R.string.settings_signed_in_as, name)
+                        else -> stringResource(R.string.profile_anilist_lists_summary)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+        }
+    }
+}
+
+/** AniList's brand blue, as a tint for its card. */
+private val ANILIST_BLUE = Color(0xFF02A9FF)

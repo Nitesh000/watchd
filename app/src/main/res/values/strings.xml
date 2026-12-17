@@ -567,4 +567,37 @@
         <item quantity="one">%d credit</item>
         <item quantity="other">%d credits</item>
     </plurals>
+
+    <!-- AniList account and lists -->
+    <string name="anilist_account">AniList</string>
+    <string name="anilist_account_summary">Sign in to edit your anime and manga lists</string>
+    <string name="anilist_sync_progress">Send anime progress to AniList</string>
+    <string name="anilist_sync_progress_summary">After each sync, episodes you watched on Trakt raise your AniList progress. It never lowers it, and leaves completed or dropped titles alone.</string>
+    <string name="library_title">Your lists</string>
+    <string name="library_anime">Anime</string>
+    <string name="library_manga">Manga</string>
+    <string name="library_empty_title">Nothing here yet</string>
+    <string name="library_empty_body">Add titles to your AniList lists and they show up here.</string>
+    <string name="library_plus_one">+1</string>
+    <string name="library_score">%1$d / 100</string>
+    <string name="library_progress_episodes">Ep %1$d of %2$s</string>
+    <string name="library_progress_chapters">Ch %1$d of %2$s</string>
+    <string name="list_watching">Watching</string>
+    <string name="list_reading">Reading</string>
+    <string name="list_rewatching">Rewatching</string>
+    <string name="list_rereading">Rereading</string>
+    <string name="list_planning">Planning</string>
+    <string name="list_completed">Completed</string>
+    <string name="list_paused">Paused</string>
+    <string name="list_dropped">Dropped</string>
+    <string name="list_your_entry">Your AniList</string>
+    <string name="list_add">Add to list</string>
+    <string name="list_remove">Remove</string>
+    <string name="list_progress">Progress</string>
+    <string name="list_score">Score</string>
+    <string name="list_score_none">No score</string>
+    <string name="list_decrement">One less</string>
+    <string name="list_increment">One more</string>
+    <string name="profile_anilist_lists">AniList lists</string>
+    <string name="profile_anilist_lists_summary">Your anime and manga, with +1 progress</string>
 </resources>

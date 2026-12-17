@@ -15,6 +15,8 @@ data class MalEntry(
     val watchedEpisodes: Int,
     val score: Int?,
     val status: MalStatus,
+    /** The AniList id the entry was mapped from, for pushing progress to AniList. */
+    val aniListId: Long? = null,
 )
 
 /** MyAnimeList's list export format, which MAL and AniList both import. */

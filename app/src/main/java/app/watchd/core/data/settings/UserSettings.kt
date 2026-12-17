@@ -39,6 +39,8 @@ data class UserSettings(
     val posterTitle: PosterTitle = PosterTitle.Below,
     val catalogLayout: CatalogLayout = CatalogLayout.Grid,
     val showRatings: Boolean = true,
+    /** After each Trakt sync, raise AniList progress for mapped anime (when signed in to AniList). */
+    val syncAniListProgress: Boolean = true,
     val startTab: StartTab = StartTab.Continue,
     val showMoviesTvTab: Boolean = true,
     val showAnimeTab: Boolean = true,

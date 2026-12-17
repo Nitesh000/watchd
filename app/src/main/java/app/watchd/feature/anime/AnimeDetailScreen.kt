@@ -53,8 +53,10 @@ fun AnimeDetailScreen(
     onOpenGenre: (String) -> Unit = {},
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     viewModel: AnimeDetailViewModel = hiltViewModel(),
+    listViewModel: AnimeListEntryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val listState by listViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     Scaffold(modifier = modifier, contentWindowInsets = WindowInsets(0)) { padding ->
@@ -91,6 +93,9 @@ fun AnimeDetailScreen(
                                 },
                                 onOpenUrl = { openUrl(context, it) },
                             )
+                        }
+                        if (listState.entry != null) {
+                            item(key = "list-entry") { AnimeListEntryCard(listState, listViewModel) }
                         }
                         animeSections(
                             details = details,

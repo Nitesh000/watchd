@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -50,6 +51,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.watchd.R
+import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.person.CreditTarget
 import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.StartTab
@@ -69,6 +71,7 @@ import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.episodes.EpisodeScreen
 import app.watchd.feature.episodes.SeasonScreen
+import app.watchd.feature.library.LibraryScreen
 import app.watchd.feature.movies.MediaBrowseScreen
 import app.watchd.feature.movies.MediaShelfScreen
 import app.watchd.feature.movies.MoviesTvScreen
@@ -81,6 +84,7 @@ import app.watchd.feature.share.ShareScreen
 import app.watchd.feature.share.ShareViewModel
 import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
+import app.watchd.feature.title.openUrl
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -278,6 +282,7 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenTitle = navController::openTitle,
             onOpenSettings = { navController.navigate(SettingsRoute) },
             onOpenStats = { navController.navigate(StatsRoute) },
+            onOpenLibrary = { navController.navigate(AniListLibraryRoute()) },
         )
     }
 }
@@ -353,6 +358,19 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
         )
     }
     destination<AboutRoute> { AboutScreen(onBack = navController::navigateUp) }
+    destination<AniListLibraryRoute> {
+        val context = LocalContext.current
+        LibraryScreen(
+            onBack = navController::navigateUp,
+            onOpen = { item ->
+                if (item.type == LibraryType.Anime) {
+                    navController.navigate(AnimeDetailRoute(item.mediaId, item.title, item.coverUrl))
+                } else {
+                    item.siteUrl?.let { openUrl(context, it) }
+                }
+            },
+        )
+    }
     destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
     destination<ShareRoute> { ShareScreen(onBack = navController::navigateUp) }
     destination<SearchRoute> {

@@ -71,6 +71,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     dataViewModel: DataViewModel = hiltViewModel(),
     displayViewModel: DisplaySettingsViewModel = hiltViewModel(),
+    aniListViewModel: AniListAccountViewModel = hiltViewModel(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     val dataActions = rememberDataActions(dataViewModel, snackbar)
@@ -105,8 +106,8 @@ fun SettingsScreen(
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
         ) {
+            if (viewModel.traktConfigured || aniListViewModel.configured) section(R.string.settings_account)
             if (viewModel.traktConfigured) {
-                section(R.string.settings_account)
                 item {
                     val current = session
                     ListItem(
@@ -136,6 +137,8 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            aniListAccountItems(aniListViewModel)
 
             item(key = "stats") {
                 ListItem(

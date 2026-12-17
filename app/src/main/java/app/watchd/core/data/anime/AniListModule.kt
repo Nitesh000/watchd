@@ -1,0 +1,17 @@
+package app.watchd.core.data.anime
+
+import app.watchd.core.sync.SyncHook
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class AniListModule {
+    /** Pushes anime progress from Trakt to AniList after each sync. */
+    @Binds
+    @IntoSet
+    abstract fun aniListProgressHook(library: AniListLibrary): SyncHook
+}

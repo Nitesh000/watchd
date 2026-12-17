@@ -32,6 +32,12 @@ object AppModule {
 
     @Provides
     @Singleton
+    @AniListAuthPreferences
+    fun aniListAuthDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("anilist_auth") }
+
+    @Provides
+    @Singleton
     @ApplicationScope
     fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

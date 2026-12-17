@@ -20,6 +20,7 @@ For now, releases go to GitHub Releases as a signed APK. The Play Store comes la
    | `WATCHD_KEYSTORE_PASSWORD`, `WATCHD_KEY_ALIAS`, `WATCHD_KEY_PASSWORD` | Yes | From step 1 |
    | `TMDB_READ_TOKEN` | For movies and TV | themoviedb.org → Settings → API → "API Read Access Token" |
    | `TRAKT_CLIENT_ID` | For Trakt sign-in | trakt.tv/oauth/applications, redirect URI `watchd://auth/trakt` |
+   | `ANILIST_CLIENT_ID` | For AniList sign-in and list sync | anilist.co/settings/developer → Create client, redirect URL `watchd://auth/anilist`. Only the numeric ID; no secret. |
    | `TRAKT_CLIENT_SECRET` | No | Only for Trakt apps that were issued one. Sign-in uses PKCE. |
    | `PLAY_SERVICE_ACCOUNT_JSON` | No | Turns on the Play upload (see below) |
 

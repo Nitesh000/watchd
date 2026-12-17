@@ -38,6 +38,8 @@ android {
         buildConfigField("String", "TRAKT_CLIENT_ID", secret("TRAKT_CLIENT_ID").asBuildConfigString())
         buildConfigField("String", "TRAKT_CLIENT_SECRET", secret("TRAKT_CLIENT_SECRET").asBuildConfigString())
         buildConfigField("String", "TRAKT_REDIRECT_URI", "\"watchd://auth/trakt\"")
+        // AniList sign-in (implicit grant): only the client ID; the redirect is watchd://auth/anilist.
+        buildConfigField("String", "ANILIST_CLIENT_ID", secret("ANILIST_CLIENT_ID").asBuildConfigString())
         manifestPlaceholders["traktRedirectScheme"] = "watchd"
     }
 
