@@ -125,6 +125,13 @@
     <string name="title_added_watchlist">Added to your watchlist</string>
     <string name="title_removed_watchlist">Removed from your watchlist</string>
     <string name="title_marked_watched">Marked as watched</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="title_mark_series">Mark series watched</string>
+    <string name="title_series_watched">Series watched</string>
+    <string name="title_mark_series_confirm_title">Mark the whole series watched?</string>
+    <string name="title_mark_series_confirm_body">Every aired episode of %1$s goes into your Trakt history, dated now.</string>
+    <string name="title_mark_series_confirm">Mark all watched</string>
+    <string name="title_marked_series">Whole series marked as watched</string>
     <string name="title_runtime_hm">%1$dh %2$dm</string>
     <string name="title_runtime_m">%1$dm</string>
     <string name="title_where_to_watch">Where to watch</string>

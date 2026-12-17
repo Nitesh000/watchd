@@ -28,8 +28,15 @@ class HistoryRepository @Inject constructor(
 
     val history: Flow<List<HistoryEntity>> = dao.observeAll()
 
-    /** Trakt's own totals, which count every play even when a runtime is missing locally. */
-    suspend fun traktTotals(): TraktStats = api.myStats()
+    /**
+     * Trakt's own totals, which count every play even when a runtime is missing locally. Only VIP
+     * members get real numbers: for everyone else Trakt answers with every count set to 0, so
+     * that (and an empty answer) comes back as null and callers keep the local figures.
+     */
+    suspend fun traktTotals(): TraktStats? {
+        if (auth.session.value?.vip != true) return null
+        return api.myStats().takeIf { it.movies.plays > 0 || it.episodes.plays > 0 }
+    }
 
     suspend fun sync(full: Boolean = false) = lock.withLock {
         if (auth.session.value == null) return@withLock

@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -177,6 +179,10 @@ private fun metaLine(details: TitleDetails): String {
     return parts.joinToString(" · ")
 }
 
+/** The show-level "mark series watched" action: [watched] is true once every aired episode is. */
+internal class SeriesAction(val watched: Boolean, val onMark: () -> Unit)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TitleActions(
     details: TitleDetails,
@@ -185,10 +191,12 @@ internal fun TitleActions(
     busy: Boolean,
     onToggleWatchlist: () -> Unit,
     onTick: (() -> Unit)?,
+    series: SeriesAction? = null,
 ) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (signedIn) {
             FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onToggleWatchlist, enabled = !busy) {
@@ -205,6 +213,9 @@ internal fun TitleActions(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.title_watched))
                 }
+            }
+            if (series != null) {
+                SeriesWatchedButton(series.watched, busy, details.title, series.onMark)
             }
         }
     }

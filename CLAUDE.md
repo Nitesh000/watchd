@@ -19,6 +19,9 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Application ID `in.thecodingant.watchd`. The Kotlin package and namespace is `app.watchd`, because `in` is a Kotlin keyword.
 - Every user-facing string goes in `strings.xml`. Use plurals for counts.
 - Use skeletons (`SkeletonBox`, `PosterSkeleton`), never spinners.
+- Icons come from `Symbols` and `TagSymbols` (generated Material Symbols Rounded vectors), not material-icons-extended, and never emojis.
+- Buttons pass `shapes = ButtonDefaults.shapes()` (or `IconButtonDefaults.shapes()`) so they morph when pressed. Segmented choices use `PillToggle`.
+- Snackbars use `WatchdSnackbarHost` and `SnackbarHostState.show(message, tone, action)`.
 - Charts use `BarChart` (one hue, tap a bar for its value, all values in the semantics description).
 - Composables read the locale with `currentLocale()`, never `Locale.getDefault()` (Compose lint).
 - Full-bleed screens use `contentWindowInsets = WindowInsets(0)` and still apply the Scaffold padding.

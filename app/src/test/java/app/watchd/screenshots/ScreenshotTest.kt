@@ -13,11 +13,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.common.AnimeSeason
@@ -74,6 +80,7 @@ import app.watchd.feature.share.ShareImages
 import app.watchd.feature.share.ShareLabels
 import app.watchd.feature.share.ShareTemplate
 import app.watchd.feature.share.ShareText
+import app.watchd.feature.title.SeriesWatchedButton
 import app.watchd.navigation.PersonRoute
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -223,6 +230,25 @@ class ScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(1_200)
         capture("snackbar")
+    }
+
+    @Test
+    fun seriesWatched() {
+        compose.setContent {
+            var watched by remember { mutableStateOf(false) }
+            AppFrame {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    SeriesWatchedButton(watched, busy = false, title = "Severance", onMark = { watched = true })
+                }
+            }
+        }
+        compose.onNodeWithText("Mark series watched").performClick()
+        compose.onNodeWithText("Mark all watched").performClick()
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(220)
+        compose.onRoot().captureRoboImage("screenshots/series_burst.png")
+        compose.mainClock.advanceTimeBy(1_500)
+        capture("series_done")
     }
 
     @Test

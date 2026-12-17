@@ -4,6 +4,31 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.0] - versionCode 5
+
+Material 3 Expressive, a better Profile and fixed stats.
+
+### Added
+
+- Mark a whole series watched from its page, with a confirm and a little burst when it lands.
+- Profile: choose whether the header shows your Trakt or AniList picture, name and banner (tap the pencil, or Settings → Accounts). The other account is a small chip, and AniList banners and Trakt VIP covers now show.
+- See all on the Profile Shows, Movies and Watchlist rows.
+- Imports and exports show a progress card with each step and batch counts, and keep going if you leave the page.
+
+### Changed
+
+- Material 3 Expressive throughout: Material Symbols Rounded icons, buttons that morph when pressed, connected toggle groups, a nav bar whose pill grows to show its label, and shaped icon tiles in Settings.
+- The back gesture follows your finger and the page flies off when you let go, with no fade or jump.
+- Title pages: description, seasons, trailers, where to watch, ratings, cast, more like this, then comments.
+- Genre pills and anime tags use icons that match their theme instead of emojis, and every tag has one.
+- Snackbars such as "Marked as watched" are rounded cards with an icon, a morphing Undo button and a countdown.
+- Share images draw star ratings with icons.
+
+### Fixed
+
+- Stats showing 0 after loading. Trakt only gives its own totals to VIP members (everyone else gets zeros), so Watchd now keeps the numbers worked out from your history.
+- Profile stat tiles no longer cut off long watch times.
+
 ## [0.4.0] - versionCode 4
 
 Trakt sign-in, smoother navigation and a tidier Settings.

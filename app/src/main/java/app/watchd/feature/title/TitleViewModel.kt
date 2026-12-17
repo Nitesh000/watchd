@@ -13,6 +13,7 @@ import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.RatingDistribution
 import app.watchd.core.model.TitleDetails
+import app.watchd.core.sync.SyncScheduler
 import app.watchd.navigation.TitleRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -54,7 +55,7 @@ sealed interface TitleEvent {
     data class Error(val message: String?) : TitleEvent
 }
 
-enum class TitleMessage { AddedToWatchlist, RemovedFromWatchlist, MarkedWatched }
+enum class TitleMessage { AddedToWatchlist, RemovedFromWatchlist, MarkedWatched, MarkedSeriesWatched }
 
 @HiltViewModel
 class TitleViewModel @Inject constructor(
@@ -63,6 +64,7 @@ class TitleViewModel @Inject constructor(
     private val auth: TraktAuthRepository,
     private val dao: ProgressDao,
     private val clock: Clock,
+    private val sync: SyncScheduler,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<TitleRoute>()
     private val type = MediaType.valueOf(route.type)
@@ -142,6 +144,14 @@ class TitleViewModel @Inject constructor(
         repository.markMovieWatched(route.tmdbId)
         local.update { it.copy(watched = true) }
         TitleMessage.MarkedWatched
+    }
+
+    fun markSeriesWatched() = action {
+        repository.markShowWatched(route.tmdbId)
+        local.update { it.copy(watched = true) }
+        // Continue watching and history catch up in the background.
+        sync.syncNow()
+        TitleMessage.MarkedSeriesWatched
     }
 
     private fun action(block: suspend () -> TitleMessage) {
