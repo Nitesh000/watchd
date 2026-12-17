@@ -1,14 +1,21 @@
 package app.watchd.core.designsystem.component
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ripple
@@ -37,14 +45,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -134,46 +144,78 @@ fun FloatingNavBar(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                val container by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
-                    label = "navContainer",
-                )
-                val tint by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "navTint",
-                )
-                val scale by animateFloatAsState(
-                    if (selected) SELECTED_SCALE else 1f,
-                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-                    label = "navScale",
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .drawBehind { drawRect(container) }
-                        .selectable(
-                            selected = selected,
-                            onClick = {
-                                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                onSelect(index)
-                            },
-                            role = Role.Tab,
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(),
-                        ),
-                ) {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
-                        tint = tint,
-                        modifier = Modifier.size(26.dp).scale(scale),
-                    )
+                NavPill(item, selected = index == selectedIndex) {
+                    if (index != selectedIndex) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onSelect(index)
                 }
             }
         }
     }
 }
+
+/**
+ * One tab of the floating nav, Material 3 Expressive style: the selected tab grows into a filled
+ * pill with its label, on a bouncy spatial spring, and every tab squishes a little when pressed.
+ */
+@Composable
+private fun RowScope.NavPill(item: FloatingNavItem, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bouncy = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
+    val weight by animateFloatAsState(if (selected) SELECTED_WEIGHT else 1f, bouncy, label = "navWeight")
+    val squish by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, bouncy, label = "navSquish")
+    val container by animateColorAsState(
+        if (selected) colors.primaryContainer else Color.Transparent,
+        label = "navContainer",
+    )
+    val tint by animateColorAsState(
+        if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        label = "navTint",
+    )
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .weight(weight)
+            .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = squish
+                scaleY = squish
+            }
+            .clip(CircleShape)
+            .drawBehind { drawRect(container) }
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.Tab,
+                interactionSource = interaction,
+                indication = ripple(),
+            ),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = if (selected) item.selectedIcon else item.icon,
+                contentDescription = item.label,
+                tint = tint,
+                modifier = Modifier.size(24.dp),
+            )
+            AnimatedVisibility(
+                visible = selected,
+                enter = expandHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+                exit = shrinkHorizontally(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
+            ) {
+                Text(
+                    item.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tint,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics { },
+                )
+            }
+        }
+    }
+}
+
+private const val SELECTED_WEIGHT = 1.9f
+private const val PRESSED_SCALE = 0.92f

@@ -20,15 +20,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -181,7 +184,7 @@ private fun CategoryCard(row: SettingsRowModel, shape: RoundedCornerShape, tint:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(IconTile).background(tint.first, RoundedCornerShape(14.dp)),
+                Modifier.size(IconTile).background(tint.first, tileShape(row.tintIndex)),
                 contentAlignment = Alignment.Center,
             ) { Icon(row.icon, contentDescription = null, tint = tint.second) }
             Spacer(Modifier.width(16.dp))
@@ -205,3 +208,18 @@ private fun CategoryCard(row: SettingsRowModel, shape: RoundedCornerShape, tint:
         }
     }
 }
+
+/** Material 3 Expressive shapes for the icon tiles, a different one per row. */
+private val TILE_SHAPES = listOf(
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Clover4Leaf,
+    MaterialShapes.Sunny,
+    MaterialShapes.Cookie6Sided,
+    MaterialShapes.SoftBurst,
+    MaterialShapes.Pentagon,
+    MaterialShapes.Flower,
+    MaterialShapes.Gem,
+)
+
+@Composable
+private fun tileShape(index: Int): Shape = TILE_SHAPES[index % TILE_SHAPES.size].toShape()
