@@ -1,7 +1,6 @@
 package app.watchd.feature.comments
 
 import android.content.Intent
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -15,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import app.watchd.R
 import app.watchd.core.data.comments.Comment
+import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.show
 
 /**
  * Wires a [CommentsViewModel] to a screen: builds the [CommentActions], shows the composer sheet
@@ -39,17 +40,13 @@ fun rememberCommentActions(
             when (event) {
                 CommentsEvent.Posted -> {
                     composing = false
-                    snackbar.showSnackbar(postedText)
+                    snackbar.show(postedText, SnackbarTone.Success)
                 }
                 is CommentsEvent.Blocked -> {
-                    val result = snackbar.showSnackbar(
-                        blockedFormat.format(event.username),
-                        undo,
-                        duration = SnackbarDuration.Short,
-                    )
+                    val result = snackbar.show(blockedFormat.format(event.username), SnackbarTone.Info, undo)
                     if (result == SnackbarResult.ActionPerformed) viewModel.unblock(event.username)
                 }
-                is CommentsEvent.Error -> snackbar.showSnackbar(event.message ?: errorFallback)
+                is CommentsEvent.Error -> snackbar.show(event.message ?: errorFallback, SnackbarTone.Error)
             }
         }
     }

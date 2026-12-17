@@ -167,10 +167,17 @@ fun GenrePills(genres: List<String>, modifier: Modifier = Modifier, onClick: ((S
 
 /**
  * A tag as a little meter: the pill fills up to [rank] percent in the tag's colours, so the
- * most relevant tags read at a glance. Each tag gets a themed icon; spoiler tags get a red outline and an eye-off icon instead.
+ * most relevant tags read at a glance. Each tag gets a themed icon; spoiler tags get a red
+ * outline and an eye-off icon instead.
  */
 @Composable
-fun TagMeter(name: String, rank: Int, spoiler: Boolean, modifier: Modifier = Modifier, category: String? = null) {
+fun TagMeter(
+    name: String,
+    rank: Int,
+    spoiler: Boolean,
+    modifier: Modifier = Modifier,
+    category: String? = null,
+) {
     val (start, end) = tileColors(name)
     val border = if (spoiler) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant
     Surface(

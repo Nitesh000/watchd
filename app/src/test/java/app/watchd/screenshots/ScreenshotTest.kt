@@ -1,6 +1,7 @@
 package app.watchd.screenshots
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -37,7 +41,10 @@ import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.PosterTitle
+import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.TagMeter
+import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.show
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
@@ -202,6 +209,20 @@ class ScreenshotTest {
             }
         }
         capture("share_hero")
+    }
+
+    @Test
+    fun snackbar() {
+        val host = SnackbarHostState()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AppFrame {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { WatchdSnackbarHost(host) }
+            }
+            LaunchedEffect(Unit) { host.show("Severance S02E03 marked as watched", SnackbarTone.Success, "Undo") }
+        }
+        compose.mainClock.advanceTimeBy(1_200)
+        capture("snackbar")
     }
 
     @Test
