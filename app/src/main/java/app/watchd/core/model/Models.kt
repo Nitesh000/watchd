@@ -103,7 +103,8 @@ data class AnimeCharacter(
 
 data class AnimeRef(val id: Long, val title: String, val coverUrl: String?, val format: String?, val relation: String?)
 
-data class AnimeTag(val name: String, val rank: Int, val spoiler: Boolean)
+/** [category] is AniList's tag category, such as "Theme-Sci-Fi-Mecha" or "Setting-Scene". */
+data class AnimeTag(val name: String, val rank: Int, val spoiler: Boolean, val category: String? = null)
 
 data class AnimeLink(val site: String, val url: String, val color: String?, val iconUrl: String?)
 

@@ -220,18 +220,16 @@ internal fun LazyListScope.titleSections(
 ) {
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
-    // Trailers and teasers right after the overview: the first thing people look for.
+    // Order: description, seasons, (trailers, where to watch), ratings, cast, more like this; comments follow.
+    if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) {
+        item(key = "seasons") { Seasons(details, onOpenSeason) }
+    }
     if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
     details.providers?.takeUnless { it.isEmpty }?.let { providers ->
         item(key = "providers") { WhereToWatch(providers, onOpenUrl) }
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
     if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
-    if (details.type == MediaType.Tv &&
-        details.seasons.isNotEmpty()
-    ) {
-        item(key = "seasons") { Seasons(details, onOpenSeason) }
-    }
     if (details.similar.isNotEmpty()) item(key = "similar") { Similar(details.similar, onOpenTitle) }
 }
 

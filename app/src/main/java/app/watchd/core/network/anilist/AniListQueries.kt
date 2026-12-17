@@ -33,7 +33,7 @@ object AniListQueries {
             coverImage { extraLarge large color }
             bannerImage description(asHtml: false) format status episodes duration season seasonYear
             averageScore popularity genres
-            tags { name rank isMediaSpoiler isGeneralSpoiler }
+            tags { name rank isMediaSpoiler isGeneralSpoiler category }
             studios(isMain: true) { nodes { name } }
             nextAiringEpisode { episode airingAt timeUntilAiring }
             stats { scoreDistribution { score amount } statusDistribution { status amount } }
