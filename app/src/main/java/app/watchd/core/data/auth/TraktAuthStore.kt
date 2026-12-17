@@ -25,6 +25,8 @@ data class TraktSession(
     val username: String?,
     val displayName: String? = null,
     val avatarUrl: String? = null,
+    /** The profile cover, set by Trakt VIP members. */
+    val coverUrl: String? = null,
 )
 
 /** A sign-in that was started in a Custom Tab and hasn't come back yet. */
@@ -49,6 +51,7 @@ class TraktAuthStore @Inject constructor(
                 username = prefs[Keys.Username],
                 displayName = prefs[Keys.DisplayName],
                 avatarUrl = prefs[Keys.Avatar],
+                coverUrl = prefs[Keys.Cover],
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -64,6 +67,7 @@ class TraktAuthStore @Inject constructor(
             session.username?.let { name -> it[Keys.Username] = name }
             session.displayName?.let { name -> it[Keys.DisplayName] = name }
             session.avatarUrl?.let { url -> it[Keys.Avatar] = url }
+            session.coverUrl?.let { url -> it[Keys.Cover] = url }
         }
     }
 
@@ -105,6 +109,7 @@ class TraktAuthStore @Inject constructor(
         val Username = stringPreferencesKey("username")
         val DisplayName = stringPreferencesKey("display_name")
         val Avatar = stringPreferencesKey("avatar_url")
+        val Cover = stringPreferencesKey("cover_url")
         val PendingState = stringPreferencesKey("pending_state")
         val PendingVerifier = stringPreferencesKey("pending_code_verifier")
     }

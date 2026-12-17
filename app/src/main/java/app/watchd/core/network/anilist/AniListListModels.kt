@@ -6,7 +6,12 @@ import kotlinx.serialization.Serializable
 data class ViewerData(val viewer: AniViewer? = null)
 
 @Serializable
-data class AniViewer(val id: Long, val name: String, val avatar: AniImage? = null)
+data class AniViewer(
+    val id: Long,
+    val name: String,
+    val avatar: AniImage? = null,
+    val bannerImage: String? = null,
+)
 
 @Serializable
 data class ListEntryData(val media: AniListEntryMedia? = null)

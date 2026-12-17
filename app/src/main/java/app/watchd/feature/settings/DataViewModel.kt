@@ -1,8 +1,10 @@
 package app.watchd.feature.settings
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.watchd.R
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.data.comments.BlockedUsersStore
 import app.watchd.core.data.settings.SettingsBackup
@@ -11,34 +13,38 @@ import app.watchd.core.data.transfer.DocumentIo
 import app.watchd.core.data.transfer.ImportResult
 import app.watchd.core.data.transfer.Letterboxd
 import app.watchd.core.data.transfer.MalXml
+import app.watchd.core.data.transfer.OnTransferProgress
+import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferRepository
+import app.watchd.core.data.transfer.TransferStage
 import app.watchd.core.sync.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class ExportKind(val mime: String, val fileName: String) {
-    Letterboxd("text/csv", "watchd-letterboxd.csv"),
-    Mal("text/xml", "watchd-anime-mal.xml"),
-    Trakt("application/json", "watchd-trakt.json"),
-    Settings("application/json", "watchd-settings.json"),
+enum class ExportKind(val mime: String, val fileName: String, @StringRes val title: Int) {
+    Letterboxd("text/csv", "watchd-letterboxd.csv", R.string.data_export_letterboxd),
+    Mal("text/xml", "watchd-anime-mal.xml", R.string.data_export_mal),
+    Trakt("application/json", "watchd-trakt.json", R.string.data_export_trakt),
+    Settings("application/json", "watchd-settings.json", R.string.data_backup),
 }
 
-enum class ImportKind(val mimes: Array<String>) {
-    Letterboxd(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")),
-    Mal(arrayOf("text/xml", "application/xml", "application/octet-stream")),
-    Bingers(arrayOf("application/zip", "application/x-zip-compressed", "text/csv", "application/octet-stream")),
-    Settings(arrayOf("application/json", "application/octet-stream")),
+enum class ImportKind(val mimes: Array<String>, @StringRes val title: Int) {
+    Letterboxd(
+        arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream"),
+        R.string.data_import_letterboxd,
+    ),
+    Mal(arrayOf("text/xml", "application/xml", "application/octet-stream"), R.string.data_import_mal),
+    Bingers(
+        arrayOf("application/zip", "application/x-zip-compressed", "text/csv", "application/octet-stream"),
+        R.string.data_import_bingers,
+    ),
+    Settings(arrayOf("application/json", "application/octet-stream"), R.string.data_restore),
 }
 
 sealed interface DataEvent {
@@ -59,37 +65,38 @@ class DataViewModel @Inject constructor(
     private val blockedUsers: BlockedUsersStore,
     private val auth: TraktAuthStore,
     private val sync: SyncScheduler,
+    private val jobs: DataJobs,
 ) : ViewModel() {
-    private val _busy = MutableStateFlow(false)
-    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    val job: StateFlow<DataJob?> = jobs.job
 
-    private val events = Channel<DataEvent>(Channel.BUFFERED)
-    val eventFlow: Flow<DataEvent> = events.receiveAsFlow()
+    val eventFlow: Flow<DataEvent> = jobs.events
 
     val blocked: StateFlow<List<String>> = blockedUsers.blocked.map { it.sorted() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
-    fun export(kind: ExportKind, uri: Uri) = run(needsTrakt = kind != ExportKind.Settings) {
+    fun export(kind: ExportKind, uri: Uri) = run(kind.title, needsTrakt = kind != ExportKind.Settings) { progress ->
         val text = when (kind) {
-            ExportKind.Letterboxd -> transfer.letterboxdCsv()
-            ExportKind.Mal -> transfer.malXml()
-            ExportKind.Trakt -> transfer.traktJson()
+            ExportKind.Letterboxd -> transfer.letterboxdCsv(onProgress = progress)
+            ExportKind.Mal -> transfer.malXml(progress)
+            ExportKind.Trakt -> transfer.traktJson(progress)
             ExportKind.Settings -> backup.export()
         }
+        progress(TransferProgress(TransferStage.Writing))
         documents.write(uri, text)
         DataEvent.Exported
     }
 
-    fun import(kind: ImportKind, uri: Uri) = run(needsTrakt = kind != ImportKind.Settings) {
+    fun import(kind: ImportKind, uri: Uri) = run(kind.title, needsTrakt = kind != ImportKind.Settings) { progress ->
+        progress(TransferProgress(TransferStage.Reading))
         if (kind == ImportKind.Bingers) {
             val export = Bingers.read(documents.readBytes(uri))
             require(!export.isEmpty) { "Not a Bingers export" }
-            return@run DataEvent.Imported(transfer.importBingers(export))
+            return@run DataEvent.Imported(transfer.importBingers(export, progress))
         }
         val text = documents.read(uri)
         when (kind) {
-            ImportKind.Letterboxd -> DataEvent.Imported(transfer.importLetterboxd(Letterboxd.read(text)))
-            ImportKind.Mal -> DataEvent.Imported(transfer.importMal(MalXml.read(text)))
+            ImportKind.Letterboxd -> DataEvent.Imported(transfer.importLetterboxd(Letterboxd.read(text), progress))
+            ImportKind.Mal -> DataEvent.Imported(transfer.importMal(MalXml.read(text), progress))
             ImportKind.Bingers -> error("handled above")
             ImportKind.Settings -> {
                 backup.restore(text)
@@ -104,22 +111,11 @@ class DataViewModel @Inject constructor(
 
     fun syncNow() = sync.syncNow()
 
-    private fun run(needsTrakt: Boolean, block: suspend () -> DataEvent) {
+    private fun run(@StringRes title: Int, needsTrakt: Boolean, block: suspend (OnTransferProgress) -> DataEvent) {
         if (needsTrakt && auth.session.value == null) {
-            events.trySend(DataEvent.NeedsSignIn)
+            jobs.send(DataEvent.NeedsSignIn)
             return
         }
-        _busy.value = true
-        viewModelScope.launch {
-            val event = try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                DataEvent.Failed(e.message)
-            }
-            _busy.value = false
-            events.send(event)
-        }
+        jobs.start(title, block)
     }
 }

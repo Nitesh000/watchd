@@ -78,6 +78,7 @@ import app.watchd.feature.movies.MediaBrowseScreen
 import app.watchd.feature.movies.MediaShelfScreen
 import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.person.PersonScreen
+import app.watchd.feature.profile.ProfileListScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.AboutScreen
@@ -351,6 +352,7 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenSettings = { navController.navigate(SettingsRoute) },
             onOpenStats = { navController.navigate(StatsRoute) },
             onOpenLibrary = { navController.navigate(AniListLibraryRoute()) },
+            onOpenList = { navController.navigate(ProfileListRoute(it.name)) },
         )
     }
 }
@@ -449,6 +451,9 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
         )
     }
     destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
+    destination<ProfileListRoute> {
+        ProfileListScreen(onBack = navController::navigateUp, onOpenTitle = navController::openTitle)
+    }
     destination<ShareRoute> { ShareScreen(onBack = navController::navigateUp) }
     destination<SearchRoute> {
         SearchScreen(

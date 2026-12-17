@@ -162,7 +162,7 @@ object AniListQueries {
     """.trimIndent()
 
     val VIEWER = """
-        query { viewer: Viewer { id name avatar { large } } }
+        query { viewer: Viewer { id name avatar { large } bannerImage } }
     """.trimIndent()
 
     /** The signed-in user's list entry for one title (anime or manga). */

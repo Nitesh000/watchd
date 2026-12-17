@@ -3,35 +3,23 @@ package app.watchd.feature.profile
 import android.content.Context
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -39,18 +27,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,16 +45,14 @@ import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.feature.settings.AniListAccountViewModel
-import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-private val BANNER_HEIGHT = 196.dp
-private val AVATAR_SIZE = 104.dp
 private val POSTER_WIDTH = 116.dp
 private const val MINUTES_PER_HOUR = 60
 private const val HOURS_PER_DAY = 24
@@ -81,6 +65,7 @@ fun ProfileScreen(
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLibrary: () -> Unit = {},
+    onOpenList: (ProfileList) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
     aniList: AniListAccountViewModel = hiltViewModel(),
 ) {
@@ -88,6 +73,17 @@ fun ProfileScreen(
     val aniListSession by aniList.session.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + LocalFloatingNavInset.current
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing && state.accounts.canChoose) {
+        ChooseProfileSheet(
+            accounts = state.accounts,
+            onChoose = { identity ->
+                viewModel.showOnProfile(identity)
+                choosing = false
+            },
+            onDismiss = { choosing = false },
+        )
+    }
 
     Scaffold(
         modifier = modifier,
@@ -99,17 +95,18 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-            item(key = "header") { ProfileHeader(state, onOpenSettings) }
-            if (aniList.configured) {
-                item(key = "anilist") {
-                    val session = aniListSession
-                    AniListCard(
-                        name = session?.name,
-                        avatarUrl = session?.avatarUrl,
-                        signedIn = session != null,
-                        onClick = { if (session != null) onOpenLibrary() else aniList.signIn(context) },
-                    )
-                }
+            item(key = "header") {
+                ProfileHeader(state.accounts, onOpenSettings = onOpenSettings, onChoose = { choosing = true })
+            }
+            item(key = "actions") {
+                ProfileActions(
+                    showStats = state.signedIn,
+                    aniListConfigured = aniList.configured,
+                    aniListSignedIn = aniListSession != null,
+                    onOpenStats = onOpenStats,
+                    onOpenLibrary = onOpenLibrary,
+                    onConnectAniList = { aniList.signIn(context) },
+                )
             }
             when {
                 !state.configured -> item(key = "unconfigured") {
@@ -130,34 +127,10 @@ fun ProfileScreen(
                 }
                 else -> {
                     state.summary?.let { summary -> item(key = "stats") { StatTiles(summary) } }
-                    item(key = "statsAction") {
-                        FilledTonalButton(
-                            shapes = ButtonDefaults.shapes(),
-                            onClick = onOpenStats,
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                        ) {
-                            Icon(Symbols.BarChart, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.profile_stats_action))
-                        }
-                    }
-                    posterRow("shows", R.string.profile_shows_row, state.showCount, state.shows, viewModel, onOpenTitle)
-                    posterRow(
-                        "movies",
-                        R.string.profile_movies_row,
-                        state.movieCount,
-                        state.movies,
-                        viewModel,
-                        onOpenTitle,
-                    )
-                    posterRow(
-                        "watchlist",
-                        R.string.profile_watchlist_row,
-                        state.watchlist.size,
-                        state.watchlist,
-                        viewModel,
-                        onOpenTitle,
-                    )
+                    val rows = ProfileRows(viewModel, onOpenTitle, onOpenList)
+                    posterRow(ProfileList.Shows, state.showCount, state.shows, rows)
+                    posterRow(ProfileList.Movies, state.movieCount, state.movies, rows)
+                    posterRow(ProfileList.Watchlist, state.watchlistCount, state.watchlist, rows)
                     if (state.shows.isEmpty() && state.movies.isEmpty() && state.watchlist.isEmpty()) {
                         item(key = "empty") {
                             Text(
@@ -175,76 +148,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileHeader(state: ProfileUiState, onOpenSettings: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth()) {
-        // Gradient banner: ember into plum, fading into the background.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(BANNER_HEIGHT)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            colors.primary.copy(alpha = 0.85f),
-                            colors.tertiary.copy(alpha = 0.55f),
-                            colors.secondary.copy(alpha = 0.45f),
-                        ),
-                    ),
-                )
-                .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to colors.background)),
-        )
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = onOpenSettings,
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Black.copy(alpha = 0.35f),
-                contentColor = Color.White,
-            ),
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
-        ) {
-            Icon(Symbols.Settings, contentDescription = stringResource(R.string.tab_settings))
-        }
-        Column(Modifier.padding(top = BANNER_HEIGHT - AVATAR_SIZE / 2).padding(horizontal = 20.dp)) {
-            Surface(
-                shape = CircleShape,
-                color = colors.surfaceContainerHigh,
-                border = BorderStroke(4.dp, colors.background),
-                modifier = Modifier.size(AVATAR_SIZE),
-            ) {
-                if (state.avatarUrl != null) {
-                    AsyncImage(
-                        model = state.avatarUrl,
-                        contentDescription = stringResource(R.string.profile_avatar),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                    )
-                } else {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Symbols.Person, contentDescription = null, modifier = Modifier.size(48.dp))
-                    }
-                }
-            }
-            val name = state.displayName ?: state.username
-            if (name != null) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            state.username?.let {
-                Text("@$it", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatTiles(summary: StatsSummary) {
+internal fun StatTiles(summary: StatsSummary) {
     val tiles = listOf(
         stringResource(R.string.profile_watch_time) to formatWatchTime(summary.totalMinutes),
         stringResource(R.string.profile_episodes) to formatCount(summary.episodes),
@@ -253,32 +157,46 @@ private fun StatTiles(summary: StatsSummary) {
             pluralStringResource(R.plurals.profile_streak_days, summary.currentStreakDays, summary.currentStreakDays),
         stringResource(R.string.profile_this_month) to formatWatchTime(summary.thisMonthMinutes),
     )
+    val colors = MaterialTheme.colorScheme
+    val tints = listOf(
+        colors.primaryContainer to colors.onPrimaryContainer,
+        colors.secondaryContainer to colors.onSecondaryContainer,
+        colors.tertiaryContainer to colors.onTertiaryContainer,
+    )
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(tiles, key = { it.first }) { (label, value) ->
+        itemsIndexed(tiles, key = { _, tile -> tile.first }) { index, (label, value) ->
+            val (container, content) = tints[index % tints.size]
+            // Tiles size to their value so long watch times never get cut off.
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.width(168.dp),
+                color = container,
+                contentColor = content,
+                modifier = Modifier.widthIn(min = STAT_TILE_MIN_WIDTH),
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
-                        label.uppercase(),
+                        label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        color = content.copy(alpha = LABEL_ALPHA),
+                        softWrap = false,
                     )
                     Text(
                         value,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
         }
     }
 }
+
+private val STAT_TILE_MIN_WIDTH = 132.dp
+private const val LABEL_ALPHA = 0.8f
 
 @Composable
 private fun formatWatchTime(minutes: Long): String {
@@ -296,36 +214,27 @@ private fun formatWatchTime(minutes: Long): String {
     }
 }
 
-private fun LazyListScope.posterRow(
-    key: String,
-    title: Int,
-    count: Int,
-    titles: List<ProfileTitle>,
-    viewModel: ProfileViewModel,
-    onOpenTitle: (MediaItem) -> Unit,
-) {
+private class ProfileRows(
+    val viewModel: ProfileViewModel,
+    val onOpenTitle: (MediaItem) -> Unit,
+    val onOpenList: (ProfileList) -> Unit,
+)
+
+private fun LazyListScope.posterRow(list: ProfileList, count: Int, titles: List<ProfileTitle>, rows: ProfileRows) {
     if (titles.isEmpty()) return
-    item(key = key) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    formatCount(count),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    item(key = list.name) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ShelfHeader(
+                title = stringResource(list.title),
+                subtitle = pluralStringResource(R.plurals.profile_row_count, count, formatCount(count)),
+                onSeeAll = { rows.onOpenList(list) },
+            )
             val listState = rememberLazyListState()
             // Look up posters for what's on screen, plus a few ahead.
             LaunchedEffect(listState, titles) {
                 snapshotFlow { listState.firstVisibleItemIndex }
                     .distinctUntilChanged()
-                    .collect { first -> viewModel.loadPosters(titles.drop(first).take(PREFETCH)) }
+                    .collect { first -> rows.viewModel.loadPosters(titles.drop(first).take(PREFETCH)) }
             }
             LazyRow(
                 state = listState,
@@ -336,7 +245,7 @@ private fun LazyListScope.posterRow(
                     PosterCard(
                         title = entry.item.title,
                         posterUrl = entry.item.posterUrl,
-                        onClick = { onOpenTitle(entry.item) },
+                        onClick = { rows.onOpenTitle(entry.item) },
                         subtitle = if (entry.count > 0) {
                             pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)
                         } else {
@@ -358,52 +267,3 @@ private fun formatCount(value: Int): String = NumberFormat.getIntegerInstance(cu
 private fun openCustomTab(context: Context, uri: Uri) {
     CustomTabsIntent.Builder().build().launchUrl(context, uri)
 }
-
-/** Opens the AniList lists, or starts AniList sign-in when signed out. */
-@Composable
-private fun AniListCard(name: String?, avatarUrl: String?, signedIn: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Transparent,
-        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-    ) {
-        Row(
-            Modifier
-                .background(
-                    Brush.linearGradient(listOf(ANILIST_BLUE.copy(alpha = 0.55f), ANILIST_BLUE.copy(alpha = 0.12f))),
-                )
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                AsyncImage(
-                    model = avatarUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(44.dp),
-                )
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text(
-                    stringResource(if (signedIn) R.string.profile_anilist_lists else R.string.anilist_account),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    when {
-                        !signedIn -> stringResource(R.string.anilist_account_summary)
-                        name != null -> stringResource(R.string.settings_signed_in_as, name)
-                        else -> stringResource(R.string.profile_anilist_lists_summary)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Symbols.ArrowForward, contentDescription = null)
-        }
-    }
-}
-
-/** AniList's brand blue, as a tint for its card. */
-private val ANILIST_BLUE = Color(0xFF02A9FF)

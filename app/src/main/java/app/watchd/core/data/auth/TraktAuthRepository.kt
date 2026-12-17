@@ -195,12 +195,14 @@ class TraktAuthRepository @Inject constructor(
     /** Refreshes the stored name and avatar from Trakt; failures keep what's stored. */
     suspend fun refreshProfile() {
         val current = store.session.value ?: return
-        val user = runCatching { api.userSettings().user }.getOrNull() ?: return
+        val settings = runCatching { api.userSettings() }.getOrNull() ?: return
+        val user = settings.user
         store.save(
             current.copy(
                 username = user.username,
                 displayName = user.name?.takeIf { it.isNotBlank() },
                 avatarUrl = user.images?.avatar?.full,
+                coverUrl = (settings.account?.coverImage ?: user.vipCoverImage)?.takeIf { it.isNotBlank() },
             ),
         )
     }
