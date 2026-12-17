@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.thecodingant.watchd",
+      "sha256_cert_fingerprints": [
+        "37:36:42:48:E7:37:26:BC:B3:6A:61:C9:CA:28:64:1B:6E:3A:0F:AA:71:7C:E7:81:78:36:B1:70:A0:1B:4B:B6"
+      ]
+    }
+  }
+]

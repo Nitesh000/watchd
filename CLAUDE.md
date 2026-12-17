@@ -22,7 +22,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Charts use `BarChart` (one hue, tap a bar for its value, all values in the semantics description).
 - Composables read the locale with `currentLocale()`, never `Locale.getDefault()` (Compose lint).
 - Full-bleed screens use `contentWindowInsets = WindowInsets(0)` and still apply the Scaffold padding.
-- Trakt sign-in uses PKCE: only `TRAKT_CLIENT_ID` is required; a client secret is optional.
+- Trakt sign-in uses PKCE: only `TRAKT_CLIENT_ID` is required; a client secret is optional. All OAuth calls go to `auth.trakt.tv`, never the API host. The redirect is the verified App Link `https://watchd.thecodingant.in/auth/trakt` (`website/.well-known/assetlinks.json` holds the release cert); `website/auth/trakt.html` forwards to `watchd://auth/trakt` for builds that link doesn't verify for. Keep `actions/upload-pages-artifact` on v3: v4 drops dotfiles such as `.well-known`.
 - AniList sign-in uses the implicit grant: only `ANILIST_CLIENT_ID`. The token lives in its own `anilist_auth` DataStore (excluded from backups) and is sent on every AniList request when present; a 401 retries signed out.
 - Background work goes through `SyncWorker`. Add post-sync work as a `SyncHook` multibinding.
 

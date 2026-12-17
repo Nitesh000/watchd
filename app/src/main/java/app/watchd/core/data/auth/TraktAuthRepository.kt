@@ -65,12 +65,18 @@ class TraktAuthRepository @Inject constructor(
             .build()
     }
 
-    fun isAuthRedirect(uri: Uri?): Boolean =
-        uri != null && uri.toString().startsWith(BuildConfig.TRAKT_REDIRECT_URI)
+    /**
+     * True for the https App Link and for the watchd:// link the website's fallback page forwards to.
+     * Either way the token exchange sends [BuildConfig.TRAKT_REDIRECT_URI], the URI Trakt redirected to.
+     */
+    fun isAuthRedirect(uri: Uri?): Boolean {
+        val link = uri?.toString() ?: return false
+        return link.startsWith(BuildConfig.TRAKT_REDIRECT_URI) || link.startsWith(FALLBACK_REDIRECT_URI)
+    }
 
     @Suppress("TooGenericExceptionCaught")
     suspend fun completeSignIn(uri: Uri): SignInResult {
-        val code = uri.getQueryParameter("code") ?: return SignInResult.Cancelled
+        val code = uri.getQueryParameter("code") ?: return redirectError(uri) ?: SignInResult.Cancelled
         // From memory, or from the store if the process was killed while the Custom Tab was open.
         val expected = pending ?: store.pending()
             ?: return SignInResult.Expired
@@ -93,6 +99,21 @@ class TraktAuthRepository @Inject constructor(
             SignInResult.Failed(oauthError(e))
         } catch (e: Exception) {
             SignInResult.Failed(e.message)
+        }
+    }
+
+    /**
+     * The result for a redirect that carries an OAuth error, or null when it doesn't. access_denied is
+     * the user pressing "No"; anything else (such as an app nobody may sign in to) is worth showing.
+     */
+    private suspend fun redirectError(uri: Uri): SignInResult? {
+        val error = uri.getQueryParameter("error") ?: return null
+        pending = null
+        store.clearPending()
+        return if (error == "access_denied") {
+            SignInResult.Cancelled
+        } else {
+            SignInResult.Failed(uri.getQueryParameter("error_description") ?: error)
         }
     }
 
@@ -195,6 +216,7 @@ class TraktAuthRepository @Inject constructor(
 
     private companion object {
         const val STATE_BYTES = 24
+        const val FALLBACK_REDIRECT_URI = "watchd://auth/trakt"
         const val ONE_DAY_SECONDS = 86_400L
         val OAUTH_FIELD = Regex(""""(error|error_description)"\s*:\s*"([^"]*)"""")
     }

@@ -39,7 +39,7 @@ Requirements: JDK 21 and the Android SDK (compile SDK 37.2).
    # https://www.themoviedb.org/settings/api  ("API Read Access Token")
    TMDB_READ_TOKEN=...
 
-   # https://trakt.tv/oauth/applications  (redirect URI: watchd://auth/trakt)
+   # https://app.trakt.tv/apps  (redirect URIs: https://watchd.thecodingant.in/auth/trakt and watchd://auth/trakt)
    # Sign-in uses PKCE, so only the client ID is needed.
    TRAKT_CLIENT_ID=...
    # TRAKT_CLIENT_SECRET=...   (optional: only for Trakt apps that were issued a secret)
@@ -105,7 +105,7 @@ The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 ## Credits
 
 - Movie and TV metadata and images come from [TMDB](https://www.themoviedb.org). *This product uses the TMDB API but is not endorsed or certified by TMDB.*
-- Tracking, comments, ratings and stats come from [Trakt](https://trakt.tv).
+- Tracking, comments, ratings and stats come from [Trakt](https://trakt.tv). *Watchd uses Trakt but is not endorsed or certified by Trakt.*
 - Anime data comes from [AniList](https://anilist.co).
 - Anime-to-TMDB episode mapping comes from [Fribb/anime-lists](https://github.com/Fribb/anime-lists). The app downloads it at runtime and doesn't bundle it.
 - Streaming availability comes from [JustWatch](https://www.justwatch.com), via TMDB.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Signing in · Watchd</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="wrap doc">
+<h1>Back to Watchd</h1>
+<p id="status">Trakt sent you here to finish signing in. If Watchd didn't open by itself, tap the button.</p>
+<p><a id="open" class="button" href="watchd://auth/trakt">Open Watchd</a></p>
+<p><small>Watchd opens this address itself on phones where it's installed from the official release. This page is the fallback for other builds.</small></p>
+</div>
+<script>
+  // Keep only the OAuth parameters and hand them to the app's own link.
+  var src = new URLSearchParams(location.search), out = new URLSearchParams();
+  ["code", "state", "error", "error_description"].forEach(function (k) {
+    if (src.has(k)) out.set(k, src.get(k));
+  });
+  var link = "watchd://auth/trakt" + (out.toString() ? "?" + out.toString() : "");
+  document.getElementById("open").href = link;
+  if (src.has("error_description")) {
+    document.getElementById("status").textContent = "Trakt said: " + src.get("error_description");
+  }
+  if (out.has("code") || out.has("error")) location.replace(link);
+</script>
+</body>
+</html>

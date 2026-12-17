@@ -48,7 +48,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Trakt OAuth redirect: watchd://auth/trakt?code=... -->
+            <!-- Trakt OAuth redirect, a verified App Link: https://watchd.thecodingant.in/auth/trakt?code=... -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="watchd.thecodingant.in"
+                    android:path="/auth/trakt"
+                    android:scheme="https" />
+            </intent-filter>
+            <!-- The website's fallback for unverified builds forwards to watchd://auth/trakt?code=... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

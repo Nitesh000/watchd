@@ -10,11 +10,11 @@ import retrofit2.http.Query
 
 /** Trakt API v2. Headers and bearer token are added by [TraktHeadersInterceptor]. */
 interface TraktApi {
-    // --- OAuth ---
-    @POST("oauth/token")
+    // --- OAuth (always on auth.trakt.tv, never the API host) ---
+    @POST("$AUTH_URL/oauth/token")
     suspend fun exchangeCode(@Body body: TraktTokenRequest): TraktToken
 
-    @POST("oauth/revoke")
+    @POST("$AUTH_URL/oauth/revoke")
     suspend fun revoke(@Body body: TraktRevokeRequest)
 
     @GET("users/settings")
@@ -157,7 +157,8 @@ interface TraktApi {
 
     companion object {
         const val BASE_URL = "https://api.trakt.tv/"
-        const val AUTHORIZE_URL = "https://trakt.tv/oauth/authorize"
+        const val AUTH_URL = "https://auth.trakt.tv"
+        const val AUTHORIZE_URL = "$AUTH_URL/oauth/authorize"
         const val API_VERSION = "2"
         const val HISTORY_PAGE_SIZE = 250
     }
