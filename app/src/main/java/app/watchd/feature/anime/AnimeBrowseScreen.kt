@@ -1,0 +1,289 @@
+package app.watchd.feature.anime
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import app.watchd.R
+import app.watchd.core.common.Countdown
+import app.watchd.core.common.Season
+import app.watchd.core.data.anime.ANIME_GENRES
+import app.watchd.core.data.anime.AnimeCountry
+import app.watchd.core.data.anime.AnimeFormat
+import app.watchd.core.data.anime.AnimeQuery
+import app.watchd.core.data.anime.AnimeSort
+import app.watchd.core.data.anime.AnimeStatus
+import app.watchd.core.designsystem.component.ActiveFilter
+import app.watchd.core.designsystem.component.ActiveFilters
+import app.watchd.core.designsystem.component.BrowseTopBar
+import app.watchd.core.designsystem.component.CatalogItem
+import app.watchd.core.designsystem.component.ChoiceChip
+import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.FilterSection
+import app.watchd.core.designsystem.component.FilterSheet
+import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.ScreenGutter
+import app.watchd.core.designsystem.component.animeCoverKey
+import app.watchd.core.designsystem.component.catalogCells
+import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.model.AnimeItem
+import java.time.Instant
+
+private const val SKELETONS = 12
+private const val APPEND_SKELETONS = 3
+private const val YEARS_SHOWN = 12
+private val MIN_SCORES = listOf(60, 70, 80, 90)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AnimeBrowseScreen(
+    onBack: () -> Unit,
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AnimeBrowseViewModel = hiltViewModel(),
+) {
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val hideAdult by viewModel.hideAdult.collectAsStateWithLifecycle(initialValue = true)
+    val results = viewModel.results.collectAsLazyPagingItems()
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val now = Instant.now()
+
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
+        topBar = {
+            BrowseTopBar(
+                title = stringResource(viewModel.shelf?.title() ?: R.string.anime_browse_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
+                filterCount = query.activeCount,
+                onOpenFilters = { sheetOpen = true },
+                search = query.search,
+                onSearchChange = viewModel::setSearch,
+                searchHint = stringResource(R.string.anime_search_hint),
+                focusSearch = viewModel.focusSearch,
+            )
+        },
+    ) { padding ->
+        LazyVerticalGrid(
+            columns = catalogCells(),
+            contentPadding = PaddingValues(
+                start = ScreenGutter - 4.dp,
+                end = ScreenGutter - 4.dp,
+                top = padding.calculateTopPadding() + 4.dp,
+                bottom = padding.calculateBottomPadding() + 24.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "active", span = { GridItemSpan(maxLineSpan) }) {
+                ActiveFilters(
+                    sortLabel = stringResource(query.sort.label()),
+                    filters = activeFilters(query, viewModel),
+                    onOpenSheet = { sheetOpen = true },
+                    onClearAll = viewModel::clearFilters,
+                )
+            }
+            animeResults(results, now) { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
+        }
+    }
+
+    if (sheetOpen) {
+        FilterSheet(
+            title = stringResource(R.string.browse_filters),
+            onDismiss = { sheetOpen = false },
+            onReset = viewModel::clearFilters,
+            resultsLabel = stringResource(R.string.browse_show_results),
+        ) {
+            AnimeFilterSections(query, viewModel, hideAdult)
+        }
+    }
+}
+
+private fun LazyGridScope.animeResults(results: LazyPagingItems<AnimeItem>, now: Instant, onOpen: (AnimeItem) -> Unit) {
+    when (val refresh = results.loadState.refresh) {
+        is LoadState.Loading -> if (results.itemCount == 0) items(SKELETONS) { PosterSkeleton() }
+        is LoadState.Error -> if (results.itemCount == 0) {
+            item(key = "error", span = {
+                GridItemSpan(maxLineSpan)
+            }) { ErrorState(refresh.error.message, results::retry) }
+        }
+        is LoadState.NotLoading -> if (results.itemCount == 0) {
+            item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                MessageState(
+                    title = stringResource(R.string.browse_empty_title),
+                    body = stringResource(R.string.browse_empty_body),
+                )
+            }
+        }
+    }
+    items(results.itemCount, key = results.itemKey { it.aniListId }) { index ->
+        results[index]?.let { AnimeCatalogItem(it, now, onOpen) }
+    }
+    if (results.loadState.append is LoadState.Loading) items(APPEND_SKELETONS) { PosterSkeleton() }
+}
+
+@Composable
+private fun AnimeCatalogItem(item: AnimeItem, now: Instant, onOpen: (AnimeItem) -> Unit) {
+    val airing = item.nextAiringAt
+    val episode = item.nextEpisode
+    CatalogItem(
+        title = item.title,
+        posterUrl = item.coverUrl,
+        subtitle = item.studio ?: item.genres.firstOrNull(),
+        detail = listOfNotNull(
+            item.format?.let {
+                formatLabel(it)
+            },
+            item.genres.take(3).joinToString(" · "),
+        ).joinToString(" · "),
+        rating = item.score?.let { "$it%" },
+        onClick = { onOpen(item) },
+        imageModifier = sharedElementModifier(animeCoverKey(item.aniListId)),
+        badge = if (airing != null && episode != null) {
+            {
+                CountdownBadge(
+                    stringResource(
+                        R.string.anime_next_episode,
+                        episode,
+                        countdownLabel(Countdown.between(now, airing)),
+                    ),
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun activeFilters(query: AnimeQuery, vm: AnimeBrowseViewModel): List<ActiveFilter> = buildList {
+    query.formats.forEach { add(ActiveFilter(stringResource(it.label())) { vm.toggleFormat(it) }) }
+    query.status?.let { add(ActiveFilter(stringResource(it.label())) { vm.setStatus(null) }) }
+    query.season?.let { add(ActiveFilter(seasonName(it)) { vm.setSeason(null) }) }
+    query.year?.let { add(ActiveFilter(it.toString()) { vm.setYear(null) }) }
+    query.genres.forEach { add(ActiveFilter(it) { vm.toggleGenre(it) }) }
+    query.minScore?.let {
+        add(ActiveFilter(stringResource(R.string.filter_score_at_least, it)) { vm.setMinScore(null) })
+    }
+    query.country?.let { add(ActiveFilter(stringResource(it.label())) { vm.setCountry(null) }) }
+}
+
+@Composable
+private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeBrowseViewModel, hideAdult: Boolean) {
+    FilterSection(stringResource(R.string.filter_sort)) {
+        AnimeSort.entries.forEach { sort ->
+            ChoiceChip(stringResource(sort.label()), query.sort == sort, { vm.setSort(sort) })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_format)) {
+        AnimeFormat.entries.forEach { format ->
+            ChoiceChip(stringResource(format.label()), format in query.formats, { vm.toggleFormat(format) })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_status)) {
+        ChoiceChip(stringResource(R.string.filter_any), query.status == null, { vm.setStatus(null) })
+        AnimeStatus.entries.forEach { status ->
+            ChoiceChip(stringResource(status.label()), query.status == status, { vm.setStatus(status) })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_season)) {
+        ChoiceChip(stringResource(R.string.filter_any), query.season == null, { vm.setSeason(null) })
+        Season.entries.forEach { season ->
+            ChoiceChip(seasonName(season), query.season == season, { vm.setSeason(season) })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_year)) {
+        ChoiceChip(stringResource(R.string.filter_any), query.year == null, { vm.setYear(null) })
+        for (year in vm.currentYear + 1 downTo vm.currentYear + 2 - YEARS_SHOWN) {
+            ChoiceChip(year.toString(), query.year == year, { vm.setYear(year) })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_genres)) {
+        ANIME_GENRES.filter { !hideAdult || it != "Ecchi" }.forEach { genre ->
+            ChoiceChip(genre, genre in query.genres, { vm.toggleGenre(genre) })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_min_score)) {
+        ChoiceChip(stringResource(R.string.filter_any), query.minScore == null, { vm.setMinScore(null) })
+        MIN_SCORES.forEach { score ->
+            ChoiceChip(stringResource(R.string.filter_score_at_least, score), query.minScore == score, {
+                vm.setMinScore(score)
+            })
+        }
+    }
+    FilterSection(stringResource(R.string.filter_origin)) {
+        ChoiceChip(stringResource(R.string.filter_any), query.country == null, { vm.setCountry(null) })
+        AnimeCountry.entries.forEach { country ->
+            ChoiceChip(stringResource(country.label()), query.country == country, { vm.setCountry(country) })
+        }
+    }
+}
+
+@StringRes
+internal fun AnimeSort.label(): Int = when (this) {
+    AnimeSort.Trending -> R.string.sort_trending
+    AnimeSort.Popularity -> R.string.sort_popular
+    AnimeSort.Score -> R.string.sort_top_rated
+    AnimeSort.Favourites -> R.string.sort_favourites
+    AnimeSort.Newest -> R.string.sort_newest
+    AnimeSort.Title -> R.string.sort_title
+}
+
+@StringRes
+private fun AnimeFormat.label(): Int = when (this) {
+    AnimeFormat.Tv -> R.string.format_tv
+    AnimeFormat.TvShort -> R.string.format_tv_short
+    AnimeFormat.Movie -> R.string.format_movie
+    AnimeFormat.Ova -> R.string.format_ova
+    AnimeFormat.Ona -> R.string.format_ona
+    AnimeFormat.Special -> R.string.format_special
+    AnimeFormat.Music -> R.string.format_music
+}
+
+@Composable
+private fun formatLabel(aniList: String): String =
+    AnimeFormat.entries.firstOrNull { it.aniList == aniList }?.let { stringResource(it.label()) } ?: aniList
+
+@StringRes
+private fun AnimeStatus.label(): Int = when (this) {
+    AnimeStatus.Airing -> R.string.status_airing
+    AnimeStatus.Finished -> R.string.status_finished
+    AnimeStatus.Upcoming -> R.string.status_upcoming
+    AnimeStatus.Hiatus -> R.string.status_hiatus
+    AnimeStatus.Cancelled -> R.string.status_cancelled
+}
+
+@StringRes
+private fun AnimeCountry.label(): Int = when (this) {
+    AnimeCountry.Japan -> R.string.origin_japan
+    AnimeCountry.China -> R.string.origin_china
+    AnimeCountry.Korea -> R.string.origin_korea
+    AnimeCountry.Taiwan -> R.string.origin_taiwan
+}

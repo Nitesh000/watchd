@@ -24,6 +24,8 @@ data class MediaData(val media: AniMediaDto? = null)
 @Serializable
 data class AniMediaDto(
     val id: Long,
+    val type: String? = null,
+    val isAdult: Boolean = false,
     val idMal: Long? = null,
     val title: AniTitle = AniTitle(),
     val coverImage: AniCoverImage? = null,
@@ -56,3 +58,24 @@ data class AniStudios(val nodes: List<AniStudio> = emptyList())
 
 @Serializable
 data class AniStudio(val name: String)
+
+@Serializable
+data class TrendPageData(val page: TrendPage)
+
+@Serializable
+data class TrendPage(val pageInfo: AniPageInfo = AniPageInfo(), val mediaTrends: List<AniTrend> = emptyList())
+
+@Serializable
+data class AniTrend(val mediaId: Long, val trending: Int = 0, val media: AniMediaDto? = null)
+
+@Serializable
+data class RecommendationPageData(val page: AniPage<AniRecommendationSeed>)
+
+@Serializable
+data class AniRecommendationSeed(val id: Long, val recommendations: AniRecommendationNodes = AniRecommendationNodes())
+
+@Serializable
+data class AniRecommendationNodes(val nodes: List<AniRecommendationNode> = emptyList())
+
+@Serializable
+data class AniRecommendationNode(val rating: Int = 0, val mediaRecommendation: AniMediaDto? = null)

@@ -29,6 +29,11 @@ import kotlinx.serialization.json.put
 class AnimeRepository @Inject constructor(private val api: AniListApi) {
     private companion object {
         const val BATCH = 50
+        const val BROWSE_PAGE = 30
+        const val TOP_COUNT = 20
+        const val MAX_SEEDS = 8
+        const val SEED_WEIGHT = 1000
+        const val SECONDS_PER_DAY = 86_400L
     }
 
     suspend fun seasonal(season: AnimeSeason, page: Int = 1, includeAdult: Boolean = false): List<AnimeItem> {
@@ -45,6 +50,94 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         )
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
         return response.data?.page?.media.orEmpty().map { it.toAnimeItem() }
+    }
+
+    /** One page of the browse screen. Only the filters that are set go into the request. */
+    suspend fun browse(query: AnimeQuery, page: Int, perPage: Int = BROWSE_PAGE): AnimePage {
+        val response = api.seasonal(
+            GraphQlRequest(
+                query = AniListQueries.BROWSE,
+                variables = buildJsonObject {
+                    put("page", page)
+                    put("perPage", perPage)
+                    query.search.trim().takeIf { it.isNotEmpty() }?.let { put("search", it) }
+                    // AniList ranks by relevance when searching unless a sort says otherwise.
+                    put("sort", JsonArray(listOf(JsonPrimitive(query.sort.aniList), JsonPrimitive("ID_DESC"))))
+                    if (query.formats.isNotEmpty()) {
+                        put("format", JsonArray(query.formats.map { JsonPrimitive(it.aniList) }))
+                    }
+                    query.status?.let { put("status", it.aniList) }
+                    query.season?.let { put("season", it.name) }
+                    query.year?.let { put("year", it) }
+                    if (query.genres.isNotEmpty()) put("genres", JsonArray(query.genres.map { JsonPrimitive(it) }))
+                    query.minScore?.let { put("minScore", it) }
+                    query.country?.let { put("country", it.code) }
+                    if (!query.includeAdult) put("isAdult", false)
+                },
+            ),
+        )
+        response.errors.firstOrNull()?.let { throw IOException(it.message) }
+        val data = response.data?.page
+        return AnimePage(data?.media.orEmpty().map { it.toAnimeItem() }, data?.pageInfo?.hasNextPage == true)
+    }
+
+    /**
+     * The most-trending anime over [window], from AniList's daily trend points summed per show
+     * (a show that trended all week beats a one-day spike).
+     */
+    suspend fun topTrending(window: TrendWindow, now: Instant, includeAdult: Boolean): List<AnimeItem> {
+        val since = now.minusSeconds(window.days * SECONDS_PER_DAY).epochSecond
+        val totals = LinkedHashMap<Long, Pair<AniMediaDto, Long>>()
+        var page = 1
+        var hasNext = true
+        while (hasNext && page <= window.pages) {
+            val response = api.trends(
+                GraphQlRequest(
+                    AniListQueries.TRENDS,
+                    buildJsonObject {
+                        put("since", since)
+                        put("page", page)
+                    },
+                ),
+            )
+            response.errors.firstOrNull()?.let { throw IOException(it.message) }
+            val data = response.data?.page
+            data?.mediaTrends.orEmpty().forEach { trend ->
+                val media = trend.media ?: return@forEach
+                if (media.type != "ANIME" || (media.isAdult && !includeAdult)) return@forEach
+                val previous = totals[trend.mediaId]?.second ?: 0L
+                totals[trend.mediaId] = media to previous + trend.trending
+            }
+            hasNext = data?.pageInfo?.hasNextPage == true
+            page++
+        }
+        return totals.values.sortedByDescending { it.second }.take(TOP_COUNT).map { it.first.toAnimeItem() }
+    }
+
+    /**
+     * Shows recommended across [seedIds], ranked by how many seeds recommend them and by the
+     * community rating of each recommendation. Seeds and [exclude] are left out.
+     */
+    suspend fun recommendedFor(seedIds: List<Long>, exclude: Set<Long>, includeAdult: Boolean): List<AnimeItem> {
+        if (seedIds.isEmpty()) return emptyList()
+        val response = api.recommendations(
+            GraphQlRequest(
+                AniListQueries.RECOMMENDATIONS,
+                buildJsonObject { put("ids", JsonArray(seedIds.take(MAX_SEEDS).map { JsonPrimitive(it) })) },
+            ),
+        )
+        response.errors.firstOrNull()?.let { throw IOException(it.message) }
+        val scores = LinkedHashMap<Long, Pair<AniMediaDto, Int>>()
+        response.data?.page?.media.orEmpty().forEach { seed ->
+            seed.recommendations.nodes.forEach { node ->
+                val media = node.mediaRecommendation ?: return@forEach
+                if (media.type != "ANIME" || media.id in exclude || media.id in seedIds) return@forEach
+                if (media.isAdult && !includeAdult) return@forEach
+                val previous = scores[media.id]?.second ?: 0
+                scores[media.id] = media to previous + SEED_WEIGHT + node.rating.coerceAtLeast(0)
+            }
+        }
+        return scores.values.sortedByDescending { it.second }.take(TOP_COUNT).map { it.first.toAnimeItem() }
     }
 
     /** Card data for many AniList ids, 50 per request. */
@@ -93,6 +186,8 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         return all
     }
 }
+
+data class AnimePage(val items: List<AnimeItem>, val hasNext: Boolean)
 
 internal fun AniMediaDto.toAnimeItem() = AnimeItem(
     aniListId = id,

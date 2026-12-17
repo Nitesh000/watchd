@@ -1,76 +1,63 @@
 package app.watchd.feature.anime
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
-import app.watchd.core.common.AnimeSeason
 import app.watchd.core.common.Countdown
 import app.watchd.core.common.Season
+import app.watchd.core.data.anime.ANIME_GENRES
+import app.watchd.core.data.anime.AnimeShelf
+import app.watchd.core.data.anime.TrendWindow
+import app.watchd.core.designsystem.component.EditorialHeader
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.GenreTiles
+import app.watchd.core.designsystem.component.GlassIconButton
+import app.watchd.core.designsystem.component.HeroCarousel
+import app.watchd.core.designsystem.component.HeroItem
+import app.watchd.core.designsystem.component.LocalFloatingNavInset
+import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
-import app.watchd.core.designsystem.component.PosterSkeleton
-import app.watchd.core.designsystem.component.animeCoverKey
+import app.watchd.core.designsystem.component.RankedItem
+import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.countdownLabel
-import app.watchd.core.designsystem.component.sharedElementModifier
-import app.watchd.core.designsystem.component.topLevelWindowInsets
-import app.watchd.core.designsystem.component.transparentTopBarColors
+import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.model.AnimeItem
 import java.time.Instant
 import kotlinx.coroutines.delay
 
-private const val SKELETON_COUNT = 12
+private const val HERO_COUNT = 8
 private const val TICK_MS = 60_000L
 
 @Composable
 fun AnimeScreen(
     onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    onOpenBrowse: (shelf: AnimeShelf?, genre: String?, search: Boolean) -> Unit,
+    onOpenSchedule: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AnimeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -78,132 +65,192 @@ fun AnimeScreen(
             now = Instant.now()
         }
     }
+    val open: (AnimeItem) -> Unit = { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
+    val shelves = state.shelves
 
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        contentWindowInsets = topLevelWindowInsets(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tab_anime)) },
-                colors = transparentTopBarColors(),
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        val contentPadding = PaddingValues(
-            top = padding.calculateTopPadding() + 8.dp,
-            bottom = padding.calculateBottomPadding() + 16.dp,
-        )
-        when (state.view) {
-            AnimeView.Seasonal -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 112.dp),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = contentPadding.calculateTopPadding(),
-                    bottom = contentPadding.calculateBottomPadding(),
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        item(key = "header") {
+            EditorialHeader(
+                eyebrow = stringResource(
+                    R.string.anime_season_format,
+                    seasonName(state.season.season),
+                    state.season.year,
                 ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize(),
+                title = stringResource(R.string.tab_anime),
             ) {
-                item(span = {
-                    GridItemSpan(maxLineSpan)
-                }, key = "view-toggle") { ViewToggle(state.view, viewModel::setView) }
-                item(span = { GridItemSpan(maxLineSpan) }, key = "season-header") {
-                    SeasonHeader(state.season, state.isCurrentSeason, viewModel::previousSeason, viewModel::nextSeason)
-                }
-                when {
-                    state.loading -> items(SKELETON_COUNT) { PosterSkeleton() }
-                    state.error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
-                        ErrorState(state.error, viewModel::retry)
-                    }
-                    else -> items(state.items, key = { it.aniListId }) { item ->
-                        AnimePoster(item, now) { onOpenAnime(item.aniListId, item.title, item.coverUrl) }
-                    }
-                }
-            }
-            AnimeView.Airing -> LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-                item(key = "view-toggle") {
-                    Box(Modifier.padding(horizontal = 16.dp)) { ViewToggle(state.view, viewModel::setView) }
-                }
-                val error = state.airingError
-                if (error != null && state.airing.isEmpty()) {
-                    item(key = "airing-error") { ErrorState(error, viewModel::loadAiring) }
-                } else {
-                    airingList(state.airing, state.airingLoading, now) { entry ->
-                        onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ViewToggle(selected: AnimeView, onSelect: (AnimeView) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        AnimeView.entries.forEachIndexed { index, view ->
-            SegmentedButton(
-                selected = view == selected,
-                onClick = { onSelect(view) },
-                shape = SegmentedButtonDefaults.itemShape(index, AnimeView.entries.size),
-            ) {
-                Text(
-                    stringResource(
-                        if (view ==
-                            AnimeView.Seasonal
-                        ) {
-                            R.string.anime_view_seasonal
-                        } else {
-                            R.string.anime_view_airing
-                        },
-                    ),
+                GlassIconButton(
+                    Icons.Rounded.CalendarMonth,
+                    stringResource(R.string.anime_schedule),
+                    onClick = onOpenSchedule,
+                )
+                GlassIconButton(
+                    Icons.Rounded.Tune,
+                    stringResource(R.string.browse_filters),
+                    onClick = { onOpenBrowse(null, null, false) },
+                )
+                GlassIconButton(
+                    Icons.Rounded.Search,
+                    stringResource(R.string.anime_search_hint),
+                    onClick = { onOpenBrowse(null, null, true) },
                 )
             }
         }
+        if (state.allFailed) {
+            item(key = "error") { ErrorState(null, viewModel::refresh, Modifier.padding(top = 48.dp)) }
+            return@LazyColumn
+        }
+        item(key = "hero-header") {
+            ShelfHeader(
+                title = stringResource(R.string.anime_shelf_trending),
+                onSeeAll = { onOpenBrowse(AnimeShelf.TrendingNow, null, false) },
+                modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+            )
+        }
+        item(key = "hero") {
+            val trending = shelves.getValue(AnimeShelf.TrendingNow)
+            HeroCarousel(
+                items = trending.items.take(HERO_COUNT).map { it.toHero(open) },
+                loading = trending.loading,
+            )
+        }
+        shelf(
+            key = "top",
+            title = { stringResource(R.string.anime_top_10) },
+            items = state.top.items,
+            loading = state.top.loading,
+            itemKey = { "top-${it.aniListId}" },
+            trailing = {
+                PillToggle(
+                    options = TrendWindow.entries.map { stringResource(it.label()) },
+                    selectedIndex = state.topWindow.ordinal,
+                    onSelect = { viewModel.setTopWindow(TrendWindow.entries[it]) },
+                    segmentWidth = 64.dp,
+                )
+            },
+        ) { index, item, _ ->
+            RankedItem(rank = index + 1) { AnimeCard(item, now, open, it) }
+        }
+        shelf(
+            key = "airing",
+            title = { stringResource(R.string.anime_airing_next) },
+            subtitle = { stringResource(R.string.anime_airing_next_body) },
+            items = state.airingNext.items,
+            loading = state.airingNext.loading,
+            itemKey = { "airing-${it.scheduleId}" },
+            onSeeAll = onOpenSchedule,
+        ) { _, entry, itemModifier ->
+            PosterCard(
+                title = entry.anime.title,
+                posterUrl = entry.anime.coverUrl,
+                subtitle = stringResource(R.string.anime_episode_short, entry.episode),
+                onClick = { onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl) },
+                badge = { CountdownBadge(countdownLabel(Countdown.between(now, entry.airingAt))) },
+                modifier = itemModifier,
+            )
+        }
+        shelf(
+            key = "for-you",
+            title = { stringResource(R.string.discover_for_you) },
+            subtitle = { stringResource(R.string.discover_for_you_body) },
+            items = state.recommended.items,
+            loading = state.recommended.loading,
+            itemKey = { "for-you-${it.aniListId}" },
+        ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier) }
+        AnimeShelf.entries.filter { it != AnimeShelf.TrendingNow }.forEach { shelf ->
+            val rail = shelves.getValue(shelf)
+            shelf(
+                key = shelf.name,
+                title = { stringResource(shelf.title()) },
+                items = rail.items,
+                loading = rail.loading,
+                itemKey = { "${shelf.name}-${it.aniListId}" },
+                onSeeAll = { onOpenBrowse(shelf, null, false) },
+            ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier) }
+        }
+        item(key = "genres-header") {
+            ShelfHeader(stringResource(R.string.discover_genres), Modifier.padding(top = 24.dp, bottom = 10.dp))
+        }
+        item(key = "genres") {
+            GenreTiles(ANIME_GENRES.map { genre -> genre to { onOpenBrowse(null, genre, false) } })
+        }
     }
 }
 
+private fun AnimeItem.toHero(open: (AnimeItem) -> Unit) = HeroItem(
+    key = aniListId,
+    title = title,
+    imageUrl = bannerUrl ?: coverUrl,
+    caption = listOfNotNull(studio, genres.take(2).joinToString(" · ").ifEmpty { null }).joinToString(" · "),
+    rating = score?.let { "$it%" },
+    onClick = { open(this) },
+)
+
+/** An anime poster: studio underneath, AniList score, and a countdown when an episode is coming. */
 @Composable
-private fun SeasonHeader(season: AnimeSeason, isCurrent: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+internal fun AnimeCard(item: AnimeItem, now: Instant, onOpen: (AnimeItem) -> Unit, modifier: Modifier = Modifier) {
+    val airing = item.nextAiringAt
+    val episode = item.nextEpisode
+    PosterCard(
+        title = item.title,
+        posterUrl = item.coverUrl,
+        subtitle = item.studio ?: item.genres.firstOrNull(),
+        rating = item.score?.let { "$it%" },
+        onClick = { onOpen(item) },
+        badge = if (airing != null && episode != null) {
+            {
+                CountdownBadge(
+                    stringResource(
+                        R.string.anime_next_episode,
+                        episode,
+                        countdownLabel(Countdown.between(now, airing)),
+                    ),
+                )
+            }
+        } else {
+            null
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun CountdownBadge(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier,
     ) {
-        FilledTonalIconButton(onClick = onPrevious) {
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.anime_previous_season),
-            )
-        }
-        AnimatedContent(
-            targetState = season,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "season",
-        ) { s ->
-            Text(
-                text = if (isCurrent) {
-                    stringResource(R.string.anime_this_season)
-                } else {
-                    stringResource(R.string.anime_season_format, seasonName(s.season), s.year)
-                },
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
-        FilledTonalIconButton(onClick = onNext) {
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.anime_next_season),
-            )
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+        )
     }
 }
 
+@StringRes
+internal fun AnimeShelf.title(): Int = when (this) {
+    AnimeShelf.TrendingNow -> R.string.anime_shelf_trending
+    AnimeShelf.ThisSeason -> R.string.anime_this_season
+    AnimeShelf.NextSeason -> R.string.anime_shelf_next_season
+    AnimeShelf.Upcoming -> R.string.anime_shelf_upcoming
+    AnimeShelf.AllTimePopular -> R.string.anime_shelf_all_time
+    AnimeShelf.TopRated -> R.string.anime_shelf_top_rated
+    AnimeShelf.TopMovies -> R.string.anime_shelf_top_movies
+}
+
+@StringRes
+private fun TrendWindow.label(): Int = when (this) {
+    TrendWindow.Today -> R.string.window_today
+    TrendWindow.Week -> R.string.window_week
+    TrendWindow.Month -> R.string.window_month
+}
+
 @Composable
-private fun seasonName(season: Season): String = stringResource(
+internal fun seasonName(season: Season): String = stringResource(
     when (season) {
         Season.WINTER -> R.string.season_winter
         Season.SPRING -> R.string.season_spring
@@ -211,36 +258,3 @@ private fun seasonName(season: Season): String = stringResource(
         Season.FALL -> R.string.season_fall
     },
 )
-
-@Composable
-private fun AnimePoster(item: AnimeItem, now: Instant, onClick: () -> Unit) {
-    val airing = item.nextAiringAt
-    val episode = item.nextEpisode
-    PosterCard(
-        title = item.title,
-        posterUrl = item.coverUrl,
-        subtitle = item.studio,
-        onClick = onClick,
-        imageModifier = sharedElementModifier(animeCoverKey(item.aniListId)),
-        badge = if (airing != null && episode != null) {
-            {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.anime_next_episode,
-                            episode,
-                            countdownLabel(Countdown.between(now, airing)),
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                    )
-                }
-            }
-        } else {
-            null
-        },
-    )
-}

@@ -2,87 +2,111 @@ package app.watchd.feature.movies
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.PagingData
-import androidx.paging.cachedIn
-import app.watchd.core.data.media.DiscoverFilters
-import app.watchd.core.data.media.DiscoverSort
+import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.media.MediaRepository
-import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.data.media.MediaShelf
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
+import app.watchd.feature.anime.Rail
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.Flow
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class BrowseUiState(
+data class MoviesHomeState(
     val configured: Boolean = true,
-    val filters: DiscoverFilters = DiscoverFilters(),
+    val type: MediaType = MediaType.Movie,
+    val shelves: Map<MediaShelf, Rail<MediaItem>> = emptyMap(),
+    val recommended: Rail<MediaItem> = Rail(loading = false),
     val genres: List<TmdbGenre> = emptyList(),
-    val trending: List<MediaItem> = emptyList(),
-    val trendingLoading: Boolean = true,
-)
+) {
+    fun rail(shelf: MediaShelf): Rail<MediaItem> = shelves[shelf] ?: Rail()
+    val allFailed: Boolean get() = shelves.isNotEmpty() && shelves.values.all { it.failed }
+}
 
+/**
+ * The Movies & TV tab: a hero of this week's trending titles, a Top 10 for today, picks based on
+ * the user's history and TMDB's lists (now playing, upcoming, airing today, popular, top rated).
+ */
 @HiltViewModel
 class MoviesTvViewModel @Inject constructor(
     private val repository: MediaRepository,
-    settings: SettingsRepository,
+    private val history: HistoryRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(BrowseUiState(configured = repository.isConfigured))
-    val state: StateFlow<BrowseUiState> = _state.asStateFlow()
-
-    private val hideAdult = settings.settings.map { it.hideAdult }.distinctUntilChanged()
-
-    val results: Flow<PagingData<MediaItem>> = combine(
-        _state.map { it.filters }.distinctUntilChanged(),
-        hideAdult,
-    ) { filters, hide -> filters.copy(includeAdult = !hide) }
-        .distinctUntilChanged()
-        .flatMapLatest { repository.discover(it) }
-        .cachedIn(viewModelScope)
+    private val _state = MutableStateFlow(MoviesHomeState(configured = repository.isConfigured))
+    val state: StateFlow<MoviesHomeState> = _state.asStateFlow()
+    private val jobs = mutableListOf<Job>()
 
     init {
-        if (repository.isConfigured) loadTypeData(MediaType.Movie)
+        if (repository.isConfigured) load(MediaType.Movie)
     }
 
     fun setType(type: MediaType) {
-        if (type == _state.value.filters.type) return
-        // Genre ids differ between movies and TV, so genre filters reset with the type.
-        _state.update { it.copy(filters = it.filters.copy(type = type, genreIds = emptySet())) }
-        loadTypeData(type)
+        if (type == _state.value.type) return
+        load(type)
     }
 
-    fun setSort(sort: DiscoverSort) = updateFilters { it.copy(sort = sort) }
-    fun toggleGenre(id: Int) = updateFilters {
-        it.copy(genreIds = if (id in it.genreIds) it.genreIds - id else it.genreIds + id)
-    }
-    fun setLanguage(code: String?) = updateFilters { it.copy(language = code) }
-    fun setCountry(code: String?) = updateFilters { it.copy(country = code) }
-    fun clearFilters() = updateFilters { DiscoverFilters(type = it.type) }
+    fun refresh() = load(_state.value.type)
 
-    fun retryTrending() = loadTypeData(_state.value.filters.type)
-
-    private fun updateFilters(block: (DiscoverFilters) -> DiscoverFilters) {
-        _state.update { it.copy(filters = block(it.filters)) }
-    }
-
-    private fun loadTypeData(type: MediaType) {
-        _state.update { it.copy(trendingLoading = true) }
-        viewModelScope.launch {
-            val genres = runCatching { repository.genres(type) }.getOrDefault(emptyList())
-            val trending = runCatching { repository.trending(type) }.getOrDefault(emptyList())
-            _state.update { s ->
-                if (s.filters.type != type) s else s.copy(genres = genres, trending = trending, trendingLoading = false)
+    private fun load(type: MediaType) {
+        jobs.forEach { it.cancel() }
+        jobs.clear()
+        _state.update { MoviesHomeState(configured = it.configured, type = type) }
+        MediaShelf.forType(type).forEach { shelf ->
+            jobs += viewModelScope.launch {
+                val result = attempt { repository.shelf(type, shelf).items.take(RAIL_SIZE) }
+                _state.update { s ->
+                    if (s.type != type) {
+                        s
+                    } else {
+                        s.copy(shelves = s.shelves + (shelf to Rail(result.orEmpty(), false, result == null)))
+                    }
+                }
             }
         }
+        jobs += viewModelScope.launch {
+            val genres = attempt { repository.genres(type) }.orEmpty()
+            _state.update { if (it.type == type) it.copy(genres = genres) else it }
+        }
+        jobs += viewModelScope.launch { loadRecommended(type) }
+    }
+
+    /** Seeds are the titles of this type the user watched most recently on Trakt. */
+    private suspend fun loadRecommended(type: MediaType) {
+        val historyType = if (type == MediaType.Movie) "movie" else "episode"
+        val watched = history.history.first().filter { it.type == historyType }.mapNotNull { it.tmdbId }.distinct()
+        if (watched.isEmpty()) return
+        _state.update { if (it.type == type) it.copy(recommended = Rail(loading = true)) else it }
+        val result = attempt {
+            repository.recommendedFor(
+                seeds = watched.take(SEEDS).map { type to it },
+                exclude = watched.map { type to it }.toSet(),
+            )
+        }
+        _state.update {
+            if (it.type == type) it.copy(recommended = Rail(result.orEmpty(), false, result == null)) else it
+        }
+    }
+
+    /** A failed rail shows nothing rather than an error; the rest of the page still works. */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private companion object {
+        const val RAIL_SIZE = 20
+        const val SEEDS = 6
     }
 }

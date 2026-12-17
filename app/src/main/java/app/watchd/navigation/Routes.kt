@@ -41,3 +41,18 @@ data object StatsRoute
 /** [source] is "tmdb" (with [type] Movie or Tv) or "anilist". */
 @Serializable
 data class ShareRoute(val source: String, val id: Long, val type: String? = null)
+
+/** Anime browse with filters. Starts from [shelf] (an AnimeShelf name) or [genre]; [search] focuses the field. */
+@Serializable
+data class AnimeBrowseRoute(val shelf: String? = null, val genre: String? = null, val search: Boolean = false)
+
+@Serializable
+data object AnimeScheduleRoute
+
+/** A ready-made Movies & TV list (a MediaShelf name) for [type] ("Movie" or "Tv"). */
+@Serializable
+data class MediaShelfRoute(val type: String, val shelf: String)
+
+/** Movies & TV browse with filters, optionally starting from one genre. */
+@Serializable
+data class MediaBrowseRoute(val type: String, val genreId: Int? = null, val genreName: String? = null)

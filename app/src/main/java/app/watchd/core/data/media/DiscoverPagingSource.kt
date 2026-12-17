@@ -21,19 +21,25 @@ data class DiscoverFilters(
     val language: String? = null,
     val country: String? = null,
     val year: Int? = null,
+    /** Minimum TMDB rating out of 10. */
+    val minRating: Int? = null,
     val includeAdult: Boolean = false,
 ) {
-    val isDefault: Boolean get() = sort == DiscoverSort.Popular &&
-        genreIds.isEmpty() &&
-        language == null &&
-        country == null &&
-        year == null
+    val isDefault: Boolean get() = sort == DiscoverSort.Popular && activeCount == 0
+
+    /** How many filters are set, for the badge on the filter button. Sort doesn't count. */
+    val activeCount: Int get() = genreIds.size + listOf(language, country, year, minRating).count { it != null }
+
+    fun cleared(): DiscoverFilters = DiscoverFilters(type = type, sort = sort, includeAdult = includeAdult)
 }
 
 class DiscoverPagingSource(
     private val tmdb: TmdbApi,
     private val filters: DiscoverFilters,
 ) : PagingSource<Int, MediaItem>() {
+    /** TMDB pages shift while popularity changes; lazy lists must never see a duplicate key. */
+    private val seen = mutableSetOf<Long>()
+
     override fun getRefreshKey(state: PagingState<Int, MediaItem>): Int? =
         state.anchorPosition?.let { state.closestPageToPosition(it)?.prevKey?.plus(1) }
 
@@ -61,9 +67,14 @@ class DiscoverPagingSource(
                 movieYear = filters.year.takeUnless { isTv },
                 tvYear = filters.year.takeIf { isTv },
                 includeAdult = filters.includeAdult,
+                minRating = filters.minRating?.toDouble(),
             )
             LoadResult.Page(
-                data = response.results.mapNotNull { it.toMediaItem(fallbackType = filters.type) },
+                data = synchronized(seen) {
+                    response.results.mapNotNull {
+                        it.toMediaItem(fallbackType = filters.type)
+                    }.filter { seen.add(it.tmdbId) }
+                },
                 prevKey = if (page == 1) null else page - 1,
                 nextKey = if (page >= response.totalPages || page >= MAX_PAGE) null else page + 1,
             )

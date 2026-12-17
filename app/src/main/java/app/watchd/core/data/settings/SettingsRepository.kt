@@ -4,7 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.watchd.core.designsystem.component.CatalogLayout
+import app.watchd.core.designsystem.component.PosterTitle
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +30,12 @@ class SettingsRepository @Inject constructor(
     suspend fun setShowSpecials(enabled: Boolean) = dataStore.edit { it[Keys.Specials] = enabled }
     suspend fun setCrashReportsOptIn(enabled: Boolean) = dataStore.edit { it[Keys.CrashReports] = enabled }
 
+    suspend fun setGridColumns(columns: Int) = dataStore.edit { it[Keys.GridColumns] = columns }
+    suspend fun setPosterTitle(position: PosterTitle) = dataStore.edit { it[Keys.PosterTitle] = position.name }
+    suspend fun setCatalogLayout(layout: CatalogLayout) = dataStore.edit { it[Keys.CatalogLayout] = layout.name }
+    suspend fun setShowRatings(enabled: Boolean) = dataStore.edit { it[Keys.ShowRatings] = enabled }
+    suspend fun setStartTab(tab: StartTab) = dataStore.edit { it[Keys.StartTab] = tab.name }
+
     private fun Preferences.toSettings(): UserSettings {
         val defaults = UserSettings()
         return UserSettings(
@@ -40,6 +49,11 @@ class SettingsRepository @Inject constructor(
             spoilerSafe = this[Keys.SpoilerSafe] ?: defaults.spoilerSafe,
             showSpecials = this[Keys.Specials] ?: defaults.showSpecials,
             crashReportsOptIn = this[Keys.CrashReports] ?: defaults.crashReportsOptIn,
+            gridColumns = this[Keys.GridColumns] ?: defaults.gridColumns,
+            posterTitle = enumOr(this[Keys.PosterTitle], defaults.posterTitle),
+            catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
+            showRatings = this[Keys.ShowRatings] ?: defaults.showRatings,
+            startTab = enumOr(this[Keys.StartTab], defaults.startTab),
         )
     }
 
@@ -57,5 +71,10 @@ class SettingsRepository @Inject constructor(
         val SpoilerSafe = booleanPreferencesKey("spoiler_safe")
         val Specials = booleanPreferencesKey("show_specials")
         val CrashReports = booleanPreferencesKey("crash_reports_opt_in")
+        val GridColumns = intPreferencesKey("grid_columns")
+        val PosterTitle = stringPreferencesKey("poster_title")
+        val CatalogLayout = stringPreferencesKey("catalog_layout")
+        val ShowRatings = booleanPreferencesKey("show_ratings")
+        val StartTab = stringPreferencesKey("start_tab")
     }
 }

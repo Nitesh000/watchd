@@ -50,6 +50,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.watchd.R
+import app.watchd.core.data.settings.StartTab
 import app.watchd.core.designsystem.component.FloatingNavBar
 import app.watchd.core.designsystem.component.FloatingNavItem
 import app.watchd.core.designsystem.component.FloatingNavReservedSpace
@@ -59,11 +60,15 @@ import app.watchd.core.designsystem.component.LocalSharedTransitionScope
 import app.watchd.core.designsystem.component.emberGlow
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
+import app.watchd.feature.anime.AnimeBrowseScreen
 import app.watchd.feature.anime.AnimeDetailScreen
+import app.watchd.feature.anime.AnimeScheduleScreen
 import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.episodes.EpisodeScreen
 import app.watchd.feature.episodes.SeasonScreen
+import app.watchd.feature.movies.MediaBrowseScreen
+import app.watchd.feature.movies.MediaShelfScreen
 import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.search.SearchScreen
@@ -147,7 +152,11 @@ private val popExit: NavTransition.() -> ExitTransition = {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyFlow()) {
+fun WatchdRoot(
+    modifier: Modifier = Modifier,
+    startTab: StartTab = StartTab.Continue,
+    deepLinks: Flow<DeepLink> = emptyFlow(),
+) {
     val navController = rememberNavController()
     LaunchedEffect(navController, deepLinks) {
         deepLinks.collect { link ->
@@ -177,7 +186,7 @@ fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyF
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                     NavHost(
                         navController = navController,
-                        startDestination = ContinueRoute,
+                        startDestination = startTab.route(),
                         enterTransition = enter,
                         exitTransition = exit,
                         popEnterTransition = popEnter,
@@ -210,8 +219,16 @@ fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyF
     }
 }
 
+private fun StartTab.route(): Any = when (this) {
+    StartTab.Continue -> ContinueRoute
+    StartTab.MoviesTv -> MoviesTvRoute
+    StartTab.Anime -> AnimeRoute
+    StartTab.Profile -> ProfileRoute
+}
+
 private fun NavGraphBuilder.graph(navController: NavController) {
     tabs(navController)
+    browsePages(navController)
     detailPages(navController)
 }
 
@@ -221,12 +238,20 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
         MoviesTvScreen(
             onOpenTitle = navController::openTitle,
             onOpenSearch = { navController.navigate(SearchRoute) },
+            onOpenShelf = { type, shelf -> navController.navigate(MediaShelfRoute(type.name, shelf.name)) },
+            onOpenBrowse = { type, genreId, genreName ->
+                navController.navigate(MediaBrowseRoute(type.name, genreId, genreName))
+            },
         )
     }
     destination<AnimeRoute> {
-        AnimeScreen(onOpenAnime = { id, title, cover ->
-            navController.navigate(AnimeDetailRoute(id, title, cover))
-        })
+        AnimeScreen(
+            onOpenAnime = navController::openAnime,
+            onOpenBrowse = { shelf, genre, search ->
+                navController.navigate(AnimeBrowseRoute(shelf?.name, genre, search))
+            },
+            onOpenSchedule = { navController.navigate(AnimeScheduleRoute) },
+        )
     }
     destination<ProfileRoute> {
         ProfileScreen(
@@ -234,6 +259,21 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenSettings = { navController.navigate(SettingsRoute) },
             onOpenStats = { navController.navigate(StatsRoute) },
         )
+    }
+}
+
+private fun NavGraphBuilder.browsePages(navController: NavController) {
+    destination<AnimeBrowseRoute> {
+        AnimeBrowseScreen(onBack = navController::navigateUp, onOpenAnime = navController::openAnime)
+    }
+    destination<AnimeScheduleRoute> {
+        AnimeScheduleScreen(onBack = navController::navigateUp, onOpenAnime = navController::openAnime)
+    }
+    destination<MediaShelfRoute> {
+        MediaShelfScreen(onBack = navController::navigateUp, onOpenTitle = navController::openTitle)
+    }
+    destination<MediaBrowseRoute> {
+        MediaBrowseScreen(onBack = navController::navigateUp, onOpenTitle = navController::openTitle)
     }
 }
 
@@ -288,8 +328,22 @@ private inline fun <reified T : Any> NavGraphBuilder.destination(
     crossinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
-        CompositionLocalProvider(LocalNavAnimatedScope provides this) { content(entry) }
+        CompositionLocalProvider(LocalNavAnimatedScope provides this) {
+            // Tabs draw on the shared ember glow; pushed pages get their own opaque copy of it so
+            // the page underneath never shows through while one slides over the other.
+            if (TOP_LEVEL_CLASSES.any { entry.destination.hasRoute(it) }) {
+                content(entry)
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).emberGlow()) {
+                    content(entry)
+                }
+            }
+        }
     }
+}
+
+private fun NavController.openAnime(id: Long, title: String, coverUrl: String?) {
+    navigate(AnimeDetailRoute(id, title, coverUrl))
 }
 
 private fun NavController.openTitle(item: MediaItem) {

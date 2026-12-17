@@ -12,6 +12,9 @@ import app.watchd.core.network.tmdb.TmdbMediaDto
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 
 @Singleton
@@ -26,6 +29,52 @@ class MediaRepository @Inject constructor(private val tmdb: TmdbApi) {
         },
         page = page,
     ).results.mapNotNull { it.toMediaItem(fallbackType = type) }
+
+    suspend fun shelf(type: MediaType, shelf: MediaShelf, page: Int = 1): MediaPage {
+        val path = type.tmdbPath
+        val response = when (shelf) {
+            MediaShelf.TrendingToday -> tmdb.trending(path, window = "day", page = page)
+            MediaShelf.TrendingWeek -> tmdb.trending(path, window = "week", page = page)
+            MediaShelf.NowPlaying -> tmdb.list(path, "now_playing", page)
+            MediaShelf.Upcoming -> tmdb.list(path, "upcoming", page)
+            MediaShelf.AiringToday -> tmdb.list(path, "airing_today", page)
+            MediaShelf.OnTheAir -> tmdb.list(path, "on_the_air", page)
+            MediaShelf.Popular -> tmdb.list(path, "popular", page)
+            MediaShelf.TopRated -> tmdb.list(path, "top_rated", page)
+        }
+        return MediaPage(response.results.mapNotNull { it.toMediaItem(fallbackType = type) }, response.totalPages)
+    }
+
+    fun shelfPager(type: MediaType, shelf: MediaShelf): Flow<PagingData<MediaItem>> =
+        Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
+            ShelfPagingSource(this, type, shelf)
+        }.flow
+
+    /**
+     * Titles recommended across [seeds] (most recent first), ranked by how many seeds recommend
+     * them and how high they appear. Seeds and [exclude] are left out.
+     */
+    suspend fun recommendedFor(
+        seeds: List<Pair<MediaType, Long>>,
+        exclude: Set<Pair<MediaType, Long>>,
+    ): List<MediaItem> = coroutineScope {
+        val lists = seeds.take(MAX_SEEDS).map { (type, id) ->
+            async {
+                runCatching { tmdb.recommendations(type.tmdbPath, id).results }.getOrDefault(emptyList())
+                    .mapNotNull { it.toMediaItem(fallbackType = type) }
+            }
+        }.awaitAll()
+        val scores = LinkedHashMap<Pair<MediaType, Long>, Pair<MediaItem, Int>>()
+        lists.forEach { list ->
+            list.forEachIndexed { index, item ->
+                val key = item.type to item.tmdbId
+                if (key in exclude || key in seeds) return@forEachIndexed
+                val previous = scores[key]?.second ?: 0
+                scores[key] = item to previous + RECOMMENDATION_DEPTH - index
+            }
+        }
+        scores.values.sortedByDescending { it.second }.take(RECOMMENDED_COUNT).map { it.first }
+    }
 
     suspend fun search(query: String, includeAdult: Boolean): List<MediaItem> =
         tmdb.searchMulti(query, includeAdult = includeAdult).results.mapNotNull { it.toMediaItem() }
@@ -44,8 +93,13 @@ class MediaRepository @Inject constructor(private val tmdb: TmdbApi) {
 
     private companion object {
         const val PAGE_SIZE = 20
+        const val MAX_SEEDS = 6
+        const val RECOMMENDATION_DEPTH = 20
+        const val RECOMMENDED_COUNT = 20
     }
 }
+
+val MediaType.tmdbPath: String get() = if (this == MediaType.Movie) "movie" else "tv"
 
 /** Maps a TMDB result to a [MediaItem], dropping people and other non-title results. */
 internal fun TmdbMediaDto.toMediaItem(fallbackType: MediaType? = null): MediaItem? {
