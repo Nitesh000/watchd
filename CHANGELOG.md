@@ -4,6 +4,34 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.2.0] - versionCode 2
+
+A new look, a much bigger Anime tab and a proper Movies & TV discover page.
+
+### Added
+
+- Anime home: Trending carousel, a Top 10 for today, this week or this month, Airing in the next 24 hours, Picked for you (from what you watched), This season, Next season, Upcoming, All-time popular, Top rated, Top movies and genre tiles.
+- Anime browse with every AniList filter: sort, format, status, season, year, genres, minimum score, country and 18+. Filters wrap onto lines instead of scrolling sideways, and the ones you picked show as removable chips.
+- A seven-day airing schedule with a day picker.
+- Movies & TV home: trending this week, Top 10 today, Picked for you, Now playing, Upcoming, Airing today, On the air, Popular, Top rated and genre tiles. Browse with sort, genres, year, minimum rating, language and country filters.
+- Search covers anime too, with scope and sort filters.
+- Import from Bingers: the export ZIP brings watches (with rewatches), ratings, the watchlist and favourites into Trakt.
+- Display settings: grid or list, grid columns, titles below, on or hidden from posters, ratings on posters, which tabs to show and the start tab.
+- Continue watching filter: All, Movies & TV or Anime.
+- Fun genre pills with emoji, and tag meters that fill to their rank. Tap a genre to browse it.
+- A new About page with credits and a Ko-fi link.
+- GitHub releases now include the Play bundle (.aab) as well as the APK.
+
+### Changed
+
+- A floating pill navigation bar, and the Profile tab replaces Settings.
+- A darker, warmer theme with gradients, and editorial headers on every tab.
+- Trailers come right after the overview. The separate Trailer button is gone.
+- The Movies / TV switch is a small pill toggle.
+- Smoother back navigation: pages no longer show through each other while sliding.
+- Cards stay the same height when titles wrap.
+- Sign-in errors show Trakt's own reason instead of only "HTTP 400".
+
 ## [0.1.0] - versionCode 1
 
 First release.
