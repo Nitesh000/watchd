@@ -2,7 +2,7 @@
 
 Watchd (with a lowercase **d**, so it reads as "watched") is a native Android app for tracking movies, TV episodes and anime. It uses [Trakt](https://trakt.tv), [TMDB](https://www.themoviedb.org) and [AniList](https://anilist.co) directly and has **no backend of its own**. It is non-commercial and open source.
 
-> **Status:** feature-complete for 0.1.0 and getting ready for the first Play Store release. Website: [nitesh000.github.io/watchd](https://nitesh000.github.io/watchd/).
+> **Status:** 0.3.0 is out on GitHub Releases; the Play Store listing is next. Website: [watchd.thecodingant.in](https://watchd.thecodingant.in/).
 
 ## Features
 

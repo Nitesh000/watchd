@@ -24,7 +24,7 @@ For now, releases go to GitHub Releases as a signed APK. The Play Store comes la
    | `TRAKT_CLIENT_SECRET` | No | Only for Trakt apps that were issued one. Sign-in uses PKCE. |
    | `PLAY_SERVICE_ACCOUNT_JSON` | No | Turns on the Play upload (see below) |
 
-3. **Website.** In repo settings → Pages, set the source to "GitHub Actions". The `Website` workflow deploys `website/` from the default branch.
+3. **Website.** In repo settings → Pages, set the source to "GitHub Actions". The `Website` workflow deploys `website/` from the default branch. The site is served at `watchd.thecodingant.in`: add a DNS `CNAME` record `watchd` → `nitesh000.github.io` at the `thecodingant.in` DNS host, then enter `watchd.thecodingant.in` under **Custom domain** in the same Pages settings and tick **Enforce HTTPS** once the certificate is issued. (`website/CNAME` records the domain, but with Actions deploys GitHub reads it from the setting, not the file.)
 
 ## Every release
 
@@ -44,7 +44,7 @@ For now, releases go to GitHub Releases as a signed APK. The Play Store comes la
 
 1. **Play Console.** Create the app with package `in.thecodingant.watchd`. Fill in:
    - The store listing, from `fastlane/metadata/android/en-US/` (see `fastlane/README.md`).
-   - Privacy policy URL: https://nitesh000.github.io/watchd/privacy.html
+   - Privacy policy URL: https://watchd.thecodingant.in/privacy.html
    - Data safety: no data collected or shared by the developer. Trakt, TMDB and AniList requests go straight from the device to those services. Trakt tokens are stored on the device only.
    - Content rating questionnaire, target audience (13+) and the "no ads" declaration.
    - Exact alarms: `SCHEDULE_EXACT_ALARM` is used for episode alerts that the user turns on. The app falls back to a 10-minute window if the permission isn't granted.
