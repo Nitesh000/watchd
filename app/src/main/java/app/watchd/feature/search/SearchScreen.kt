@@ -28,14 +28,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +58,7 @@ import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeItem
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -103,19 +100,21 @@ fun SearchScreen(
             placeholder = { Text(stringResource(R.string.search_everything_hint)) },
             singleLine = true,
             leadingIcon = {
-                IconButton(onClick = onBack) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                     Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        Symbols.ArrowBack,
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }
             },
             trailingIcon = {
                 when {
-                    query.isNotEmpty() -> IconButton(onClick = { viewModel.onQueryChange("") }) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
+                    query.isNotEmpty() -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                        viewModel.onQueryChange("")
+                    }) {
+                        Icon(Symbols.Close, contentDescription = stringResource(R.string.search_clear))
                     }
-                    voiceAvailable -> IconButton(onClick = {
+                    voiceAvailable -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
                         voice.launch(
                             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                                 .putExtra(
@@ -123,7 +122,7 @@ fun SearchScreen(
                                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                                 ),
                         )
-                    }) { Icon(Icons.Rounded.Mic, contentDescription = stringResource(R.string.search_voice)) }
+                    }) { Icon(Symbols.Mic, contentDescription = stringResource(R.string.search_voice)) }
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -154,7 +153,7 @@ fun SearchScreen(
                     MessageState(
                         title = stringResource(R.string.search_no_results_title),
                         body = stringResource(R.string.search_no_results_body, r.query),
-                        icon = Icons.Rounded.SearchOff,
+                        icon = Symbols.SearchOff,
                     )
                 } else {
                     val now = Instant.now()
@@ -277,17 +276,19 @@ private fun RecentSearches(
                     Text(stringResource(R.string.search_recent), style = MaterialTheme.typography.titleSmall)
                 },
                 trailingContent = {
-                    TextButton(onClick = onClear) { Text(stringResource(R.string.search_clear_recent)) }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onClear) {
+                        Text(stringResource(R.string.search_clear_recent))
+                    }
                 },
             )
         }
         items(recent, key = { it }) { q ->
             ListItem(
                 headlineContent = { Text(q) },
-                leadingContent = { Icon(Icons.Rounded.History, contentDescription = null) },
+                leadingContent = { Icon(Symbols.History, contentDescription = null) },
                 trailingContent = {
-                    IconButton(onClick = { onRemove(q) }) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_remove_recent, q))
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onRemove(q) }) {
+                        Icon(Symbols.Close, contentDescription = stringResource(R.string.search_remove_recent, q))
                     }
                 },
                 modifier = Modifier.clickable { onPick(q) }.animateItem(),

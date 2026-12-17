@@ -5,8 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,13 +18,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.icon.Symbols
 
 @Composable
 fun MessageState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.CloudOff,
+    icon: ImageVector = Symbols.CloudOff,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -43,7 +43,7 @@ fun MessageState(
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onAction) { Text(actionLabel) }
         }
     }
 }

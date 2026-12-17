@@ -9,15 +9,6 @@ import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,6 +26,7 @@ import app.watchd.core.designsystem.component.FloatingNavReservedSpace
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.emberGlow
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.core.model.AnimeItem
 import app.watchd.core.network.anilist.AniMediaDto
@@ -100,10 +92,10 @@ private fun gradient(key: String): Bitmap {
 }
 
 private val NAV_ITEMS = listOf(
-    FloatingNavItem("Continue", Icons.Outlined.Tv, Icons.Rounded.Tv),
-    FloatingNavItem("Movies & TV", Icons.Outlined.Movie, Icons.Rounded.Movie),
-    FloatingNavItem("Anime", Icons.Outlined.AutoAwesome, Icons.Rounded.AutoAwesome),
-    FloatingNavItem("Profile", Icons.Outlined.AccountCircle, Icons.Rounded.AccountCircle),
+    FloatingNavItem("Continue", Symbols.Tv, Symbols.TvFilled),
+    FloatingNavItem("Movies & TV", Symbols.Movie, Symbols.MovieFilled),
+    FloatingNavItem("Anime", Symbols.AutoAwesome, Symbols.AutoAwesomeFilled),
+    FloatingNavItem("Profile", Symbols.AccountCircle, Symbols.AccountCircleFilled),
 )
 
 /** The app's chrome around a screen: theme, ember glow, display prefs and the floating nav. */

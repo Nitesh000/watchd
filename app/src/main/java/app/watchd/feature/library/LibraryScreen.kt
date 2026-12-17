@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +56,7 @@ import app.watchd.core.designsystem.component.RatingPill
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
 @Composable
@@ -128,7 +127,7 @@ internal fun LibraryContent(
                     MessageState(
                         title = stringResource(R.string.library_empty_title),
                         body = stringResource(R.string.library_empty_body),
-                        icon = Icons.Rounded.Inventory2,
+                        icon = Symbols.Inventory2,
                         modifier = Modifier.padding(top = 32.dp),
                     )
                 }
@@ -152,7 +151,7 @@ private fun LibraryHeader(state: LibraryUiState, actions: LibraryActions) {
     val locale = currentLocale()
     Column(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 8.dp)) {
         GlassIconButton(
-            Icons.AutoMirrored.Rounded.ArrowBack,
+            Symbols.ArrowBack,
             stringResource(R.string.action_back),
             actions.onBack,
             Modifier.padding(start = 12.dp),
@@ -255,7 +254,7 @@ private fun LibraryRow(
                 if (item.score > 0) RatingPill(stringResource(R.string.library_score, item.score))
             }
             if (item.status == ListStatus.Current || item.status == ListStatus.Repeating) {
-                FilledTonalButton(onClick = onIncrement, enabled = !saving) {
+                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onIncrement, enabled = !saving) {
                     Text(stringResource(R.string.library_plus_one), fontWeight = FontWeight.Black)
                 }
             }

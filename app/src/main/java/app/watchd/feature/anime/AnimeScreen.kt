@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +38,7 @@ import app.watchd.core.designsystem.component.RankedItem
 import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.shelf
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeItem
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -106,17 +103,17 @@ internal fun AnimeHome(
                 title = stringResource(R.string.tab_anime),
             ) {
                 GlassIconButton(
-                    Icons.Rounded.CalendarMonth,
+                    Symbols.CalendarMonth,
                     stringResource(R.string.anime_schedule),
                     onClick = onOpenSchedule,
                 )
                 GlassIconButton(
-                    Icons.Rounded.Tune,
+                    Symbols.Tune,
                     stringResource(R.string.browse_filters),
                     onClick = { onOpenBrowse(null, null, false) },
                 )
                 GlassIconButton(
-                    Icons.Rounded.Search,
+                    Symbols.Search,
                     stringResource(R.string.anime_search_hint),
                     onClick = { onOpenBrowse(null, null, true) },
                 )

@@ -12,15 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -44,6 +41,7 @@ import app.watchd.core.data.episodes.Episode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SpoilerImage
+import app.watchd.core.designsystem.icon.Symbols
 
 private const val SKELETON_ROWS = 6
 private const val STILL_ASPECT = 16f / 9f
@@ -70,17 +68,17 @@ fun SeasonScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            Symbols.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
                 },
                 actions = {
                     if (state.canTrack && state.season != null) {
-                        IconButton(onClick = viewModel::markAll) {
-                            Icon(Icons.Rounded.DoneAll, contentDescription = stringResource(R.string.season_mark_all))
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = viewModel::markAll) {
+                            Icon(Symbols.DoneAll, contentDescription = stringResource(R.string.season_mark_all))
                         }
                     }
                 },
@@ -199,7 +197,7 @@ private fun EpisodeRow(
                         onToggle()
                     },
                 ) {
-                    Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.continue_mark_watched))
+                    Icon(Symbols.Check, contentDescription = stringResource(R.string.continue_mark_watched))
                 }
             }
         }

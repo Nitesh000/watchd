@@ -25,15 +25,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.ThumbUp
-import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -71,6 +65,7 @@ import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeDetails
 import app.watchd.core.model.AnimeLink
@@ -174,7 +169,7 @@ private fun ColumnScope.HeroMeta(details: AnimeDetails) {
     }
     details.score?.let { score ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(Icons.Rounded.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(Symbols.StarFilled, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text("%.1f".format(currentLocale(), score / SCORE_SCALE), style = MaterialTheme.typography.titleSmall)
             Text(
                 stringResource(R.string.anime_score_label),
@@ -195,14 +190,16 @@ internal fun AnimeActions(
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { mapping?.let(onEpisodes) }, enabled = mapping != null, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.Tv, null, modifier = Modifier.size(18.dp))
+            Button(shapes = ButtonDefaults.shapes(), onClick = {
+                mapping?.let(onEpisodes)
+            }, enabled = mapping != null, modifier = Modifier.weight(1f)) {
+                Icon(Symbols.Tv, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.anime_open_episodes))
             }
             if (siteUrl != null) {
-                OutlinedButton(onClick = { onOpenUrl("$siteUrl/social") }) {
-                    Icon(Icons.Rounded.Forum, null, modifier = Modifier.size(18.dp))
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { onOpenUrl("$siteUrl/social") }) {
+                    Icon(Symbols.Forum, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.anime_discuss))
                 }
@@ -249,10 +246,10 @@ internal fun LazyListScope.animeSections(
     item(key = "attribution") {
         Column(Modifier.padding(16.dp)) {
             details.siteUrl?.let { url ->
-                TextButton(onClick = { onOpenUrl(url) }) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onOpenUrl(url) }) {
                     Text(stringResource(R.string.anime_open_anilist))
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.size(16.dp))
+                    Icon(Symbols.OpenInNew, null, modifier = Modifier.size(16.dp))
                 }
             }
             Text(
@@ -567,9 +564,9 @@ private fun ReviewCard(review: AnimeReview, onOpenUrl: (String) -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.ThumbUp, null, modifier = Modifier.size(14.dp))
+                Icon(Symbols.ThumbUp, null, modifier = Modifier.size(14.dp))
                 Text("${review.upVotes}", style = MaterialTheme.typography.labelMedium)
-                Icon(Icons.Rounded.ThumbDown, null, modifier = Modifier.size(14.dp))
+                Icon(Symbols.ThumbDown, null, modifier = Modifier.size(14.dp))
                 Text("${review.downVotes}", style = MaterialTheme.typography.labelMedium)
             }
         }

@@ -19,10 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.watchd.R
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
 /** Horizontal padding every discover screen uses for its content. */
@@ -151,10 +151,10 @@ fun ShelfHeader(
         }
         trailing?.invoke()
         if (onSeeAll != null) {
-            TextButton(onClick = onSeeAll) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onSeeAll) {
                 Text(stringResource(R.string.see_all))
                 Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
+                    Symbols.ArrowForward,
                     contentDescription = null,
                     modifier = Modifier.padding(start = 4.dp).size(16.dp),
                 )

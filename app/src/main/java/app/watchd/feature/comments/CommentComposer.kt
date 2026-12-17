@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -88,6 +89,7 @@ fun CommentComposer(
                 Switch(checked = spoiler, onCheckedChange = { spoiler = it })
             }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = { onPost(text.trim(), spoiler) },
                 enabled = words >= MIN_COMMENT_WORDS && !posting,
                 modifier = Modifier.align(Alignment.End),

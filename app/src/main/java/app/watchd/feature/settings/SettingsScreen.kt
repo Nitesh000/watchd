@@ -16,23 +16,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -62,6 +58,8 @@ import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
+import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.icon.Symbols
 
 /** The Settings home: a list of categories. Each one opens [SettingsCategoryScreen]. */
 @Composable
@@ -109,9 +107,9 @@ fun SettingsCategoryScreen(
             LargeTopAppBar(
                 title = { Text(stringResource(category.title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            Symbols.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -170,11 +168,13 @@ private fun TraktAccountRow(session: TraktSession?, viewModel: SettingsViewModel
         },
         trailingContent = {
             if (session == null) {
-                FilledTonalButton(onClick = {
+                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
                     CustomTabsIntent.Builder().build().launchUrl(context, viewModel.authorizeUrl())
                 }) { Text(stringResource(R.string.settings_sign_in)) }
             } else {
-                OutlinedButton(onClick = viewModel::signOut) { Text(stringResource(R.string.settings_sign_out)) }
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = viewModel::signOut) {
+                    Text(stringResource(R.string.settings_sign_out))
+                }
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -217,7 +217,7 @@ private fun LazyListScope.syncItems(s: UserSettings, viewModel: SettingsViewMode
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_sync_now)) },
             supportingContent = { Text(stringResource(R.string.settings_sync_now_summary)) },
-            leadingContent = { Icon(Icons.Rounded.Sync, contentDescription = null) },
+            leadingContent = { Icon(Symbols.Sync, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable(onClick = onSyncNow),
         )
@@ -261,15 +261,13 @@ private fun ThemeModePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) 
         ThemeMode.Light to R.string.settings_theme_light,
         ThemeMode.Dark to R.string.settings_theme_dark,
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        ThemeMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-            ) { Text(stringResource(labels.getValue(mode))) }
-        }
-    }
+    PillToggle(
+        options = ThemeMode.entries.map { stringResource(labels.getValue(it)) },
+        selectedIndex = ThemeMode.entries.indexOf(selected),
+        onSelect = { onSelect(ThemeMode.entries[it]) },
+        fill = true,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 @StringRes
@@ -334,7 +332,7 @@ private fun AlertsRow(enabled: Boolean, viewModel: SettingsViewModel) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_notifications_off)) },
                 trailingContent = {
-                    TextButton(onClick = {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         context.startActivity(
                             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),

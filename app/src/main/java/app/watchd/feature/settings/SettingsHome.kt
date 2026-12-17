@@ -15,20 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.ManageAccounts
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material.icons.rounded.SaveAlt
-import androidx.compose.material.icons.rounded.ViewQuilt
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -45,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.watchd.BuildConfig
 import app.watchd.R
+import app.watchd.core.designsystem.icon.Symbols
 
 /** The pages Settings is split into. Each opens its own screen from the Settings home. */
 enum class SettingsCategory(
@@ -52,13 +43,13 @@ enum class SettingsCategory(
     @param:StringRes val summary: Int,
     val icon: ImageVector,
 ) {
-    Accounts(R.string.settings_cat_accounts, R.string.settings_cat_accounts_summary, Icons.Rounded.ManageAccounts),
-    Appearance(R.string.settings_appearance, R.string.settings_cat_appearance_summary, Icons.Rounded.Palette),
-    Display(R.string.settings_cat_display, R.string.settings_cat_display_summary, Icons.Rounded.ViewQuilt),
-    Content(R.string.settings_cat_content, R.string.settings_cat_content_summary, Icons.Rounded.VisibilityOff),
-    Sync(R.string.settings_sync, R.string.settings_cat_sync_summary, Icons.Rounded.NotificationsActive),
-    Data(R.string.data_section, R.string.settings_cat_data_summary, Icons.Rounded.SaveAlt),
-    Privacy(R.string.settings_privacy, R.string.settings_cat_privacy_summary, Icons.Rounded.PrivacyTip),
+    Accounts(R.string.settings_cat_accounts, R.string.settings_cat_accounts_summary, Symbols.ManageAccounts),
+    Appearance(R.string.settings_appearance, R.string.settings_cat_appearance_summary, Symbols.Palette),
+    Display(R.string.settings_cat_display, R.string.settings_cat_display_summary, Symbols.ViewQuilt),
+    Content(R.string.settings_cat_content, R.string.settings_cat_content_summary, Symbols.VisibilityOff),
+    Sync(R.string.settings_sync, R.string.settings_cat_sync_summary, Symbols.NotificationsActive),
+    Data(R.string.data_section, R.string.settings_cat_data_summary, Symbols.SaveAlt),
+    Privacy(R.string.settings_privacy, R.string.settings_cat_privacy_summary, Symbols.PrivacyTip),
 }
 
 /** Categories under a heading on the Settings home. */
@@ -91,9 +82,9 @@ internal fun SettingsHomeContent(
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.tab_settings)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            Symbols.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -122,7 +113,7 @@ internal fun SettingsHomeContent(
                     SettingsRowModel(
                         key = "about",
                         title = R.string.about_entry,
-                        icon = Icons.Rounded.Info,
+                        icon = Symbols.Info,
                         onClick = onOpenAbout,
                         summaryArg = BuildConfig.VERSION_NAME,
                         summary = R.string.settings_cat_about_summary,
@@ -207,7 +198,7 @@ private fun CategoryCard(row: SettingsRowModel, shape: RoundedCornerShape, tint:
                 )
             }
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                Symbols.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

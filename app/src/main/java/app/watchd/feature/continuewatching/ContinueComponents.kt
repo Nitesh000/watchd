@@ -13,12 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +45,7 @@ import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.network.tmdb.TmdbApi
 import coil3.compose.AsyncImage
 import java.time.Instant
@@ -130,7 +130,7 @@ internal fun UpNextRow(
                 Surface(color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize()) {
                     Box(contentAlignment = Alignment.CenterStart) {
                         Icon(
-                            Icons.Rounded.Check,
+                            Symbols.Check,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(start = 24.dp),
@@ -182,9 +182,9 @@ internal fun UpNextRow(
                     if (marking) {
                         LoadingIndicator(Modifier.size(40.dp))
                     } else {
-                        FilledTonalIconButton(onClick = markWatched) {
+                        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = markWatched) {
                             Icon(
-                                Icons.Rounded.Check,
+                                Symbols.Check,
                                 contentDescription = stringResource(R.string.continue_mark_watched),
                             )
                         }

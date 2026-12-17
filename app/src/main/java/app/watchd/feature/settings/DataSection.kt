@@ -6,9 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.SnackbarHostState
@@ -26,6 +24,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.watchd.R
+import app.watchd.core.designsystem.icon.Symbols
 
 /** Opens the system file pickers and passes the chosen file to [DataViewModel]. */
 class DataActions(val export: (ExportKind) -> Unit, val import: (ImportKind) -> Unit)
@@ -78,38 +77,38 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: SnackbarHostState): 
 
 internal fun LazyListScope.dataItems(actions: DataActions, busy: Boolean) {
     item(key = "export-letterboxd") {
-        DataRow(R.string.data_export_letterboxd, null, Icons.Rounded.Download, busy) {
+        DataRow(R.string.data_export_letterboxd, null, Symbols.Download, busy) {
             actions.export(ExportKind.Letterboxd)
         }
     }
     item(key = "export-mal") {
-        DataRow(R.string.data_export_mal, R.string.data_export_mal_summary, Icons.Rounded.Download, busy) {
+        DataRow(R.string.data_export_mal, R.string.data_export_mal_summary, Symbols.Download, busy) {
             actions.export(ExportKind.Mal)
         }
     }
     item(key = "export-trakt") {
-        DataRow(R.string.data_export_trakt, null, Icons.Rounded.Download, busy) { actions.export(ExportKind.Trakt) }
+        DataRow(R.string.data_export_trakt, null, Symbols.Download, busy) { actions.export(ExportKind.Trakt) }
     }
     item(key = "import-letterboxd") {
-        DataRow(R.string.data_import_letterboxd, R.string.data_import_letterboxd_summary, Icons.Rounded.Upload, busy) {
+        DataRow(R.string.data_import_letterboxd, R.string.data_import_letterboxd_summary, Symbols.Upload, busy) {
             actions.import(ImportKind.Letterboxd)
         }
     }
     item(key = "import-mal") {
-        DataRow(R.string.data_import_mal, R.string.data_import_mal_summary, Icons.Rounded.Upload, busy) {
+        DataRow(R.string.data_import_mal, R.string.data_import_mal_summary, Symbols.Upload, busy) {
             actions.import(ImportKind.Mal)
         }
     }
     item(key = "import-bingers") {
-        DataRow(R.string.data_import_bingers, R.string.data_import_bingers_summary, Icons.Rounded.Upload, busy) {
+        DataRow(R.string.data_import_bingers, R.string.data_import_bingers_summary, Symbols.Upload, busy) {
             actions.import(ImportKind.Bingers)
         }
     }
     item(key = "backup") {
-        DataRow(R.string.data_backup, null, Icons.Rounded.Download, busy) { actions.export(ExportKind.Settings) }
+        DataRow(R.string.data_backup, null, Symbols.Download, busy) { actions.export(ExportKind.Settings) }
     }
     item(key = "restore") {
-        DataRow(R.string.data_restore, null, Icons.Rounded.Upload, busy) { actions.import(ImportKind.Settings) }
+        DataRow(R.string.data_restore, null, Symbols.Upload, busy) { actions.import(ImportKind.Settings) }
     }
 }
 
@@ -155,7 +154,9 @@ internal fun LazyListScope.blockedItems(blocked: List<String>, onUnblock: (Strin
         ListItem(
             headlineContent = { Text(user) },
             trailingContent = {
-                TextButton(onClick = { onUnblock(user) }) { Text(stringResource(R.string.blocked_unblock)) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    onUnblock(user)
+                }) { Text(stringResource(R.string.blocked_unblock)) }
             },
         )
     }

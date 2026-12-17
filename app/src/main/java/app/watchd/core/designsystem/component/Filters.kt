@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -41,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.icon.Symbols
 import kotlin.math.absoluteValue
 
 /**
@@ -73,7 +72,9 @@ fun FilterSheet(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onReset) { Text(stringResource(R.string.filter_reset)) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onReset) {
+                    Text(stringResource(R.string.filter_reset))
+                }
             }
             Column(
                 Modifier
@@ -87,6 +88,7 @@ fun FilterSheet(
                 Box(Modifier.height(8.dp))
             }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -124,7 +126,7 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
         leadingIcon = if (selected) {
             {
                 Icon(
-                    Icons.Rounded.Check,
+                    Symbols.Check,
                     contentDescription = null,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )
@@ -168,7 +170,7 @@ fun ActiveFilters(
                 label = { Text(filter.label) },
                 trailingIcon = {
                     Icon(
-                        Icons.Rounded.Close,
+                        Symbols.Close,
                         contentDescription = stringResource(R.string.filter_remove, filter.label),
                         modifier = Modifier.size(InputChipDefaults.IconSize),
                     )
@@ -176,7 +178,9 @@ fun ActiveFilters(
             )
         }
         if (filters.size > 1) {
-            TextButton(onClick = onClearAll) { Text(stringResource(R.string.filter_clear)) }
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onClearAll) {
+                Text(stringResource(R.string.filter_clear))
+            }
         }
     }
 }

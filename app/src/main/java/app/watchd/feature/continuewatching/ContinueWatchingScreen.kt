@@ -17,10 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -54,6 +50,7 @@ import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
@@ -116,7 +113,7 @@ fun ContinueWatchingScreen(
                 MessageState(
                     title = stringResource(R.string.continue_sign_in_title),
                     body = stringResource(R.string.trakt_not_configured),
-                    icon = Icons.Rounded.Key,
+                    icon = Symbols.Key,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -125,7 +122,7 @@ fun ContinueWatchingScreen(
                 MessageState(
                     title = stringResource(R.string.continue_sign_in_title),
                     body = stringResource(R.string.continue_sign_in_body),
-                    icon = Icons.Rounded.PlayCircle,
+                    icon = Symbols.PlayCircleFilled,
                     actionLabel = stringResource(R.string.continue_sign_in_action),
                     onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
                     modifier = Modifier.weight(1f),
@@ -182,7 +179,7 @@ internal fun ContinueContent(
                 MessageState(
                     title = stringResource(R.string.continue_empty_title),
                     body = stringResource(R.string.continue_empty_body),
-                    icon = Icons.Rounded.TaskAlt,
+                    icon = Symbols.TaskAlt,
                 )
             }
             else -> {

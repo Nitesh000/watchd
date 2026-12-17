@@ -14,18 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Reply
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,6 +49,7 @@ import app.watchd.R
 import app.watchd.core.common.LocalTime
 import app.watchd.core.data.comments.Comment
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
 /** Callbacks for [commentsSection], grouped so the section can be dropped into any LazyColumn. */
@@ -100,8 +96,8 @@ private fun LazyListScope.commentsHeader(state: CommentsUiState, actions: Commen
                 modifier = Modifier.weight(1f),
             )
             if (state.signedIn) {
-                FilledTonalButton(onClick = actions.onWrite) {
-                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = actions.onWrite) {
+                    Icon(Symbols.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.comments_write))
                 }
@@ -129,7 +125,11 @@ private fun LazyListScope.commentsFooter(state: CommentsUiState, actions: Commen
             )
         }
         state.error != null -> item(key = "comments-error") {
-            TextButton(onClick = actions.onLoadMore, modifier = Modifier.padding(horizontal = 8.dp)) {
+            TextButton(
+                shapes = ButtonDefaults.shapes(),
+                onClick = actions.onLoadMore,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
                 Text(stringResource(R.string.comments_error))
             }
         }
@@ -146,7 +146,9 @@ private fun LazyListScope.commentsFooter(state: CommentsUiState, actions: Commen
                 if (state.loading) {
                     LoadingIndicator()
                 } else {
-                    OutlinedButton(onClick = actions.onLoadMore) { Text(stringResource(R.string.comments_load_more)) }
+                    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = actions.onLoadMore) {
+                        Text(stringResource(R.string.comments_load_more))
+                    }
                 }
             }
         }
@@ -213,9 +215,9 @@ private fun CommentCard(
                     )
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) {
                         Icon(
-                            Icons.Rounded.MoreVert,
+                            Symbols.MoreVert,
                             contentDescription = stringResource(R.string.comments_more_actions),
                         )
                     }
@@ -256,10 +258,10 @@ private fun CommentCard(
                         ),
                 )
                 if (hidden) {
-                    FilledTonalButton(onClick = {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
                         actions.onReveal(comment)
                     }, modifier = Modifier.align(Alignment.Center)) {
-                        Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Symbols.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             stringResource(
@@ -272,6 +274,7 @@ private fun CommentCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         actions.onLike(comment)
@@ -279,7 +282,7 @@ private fun CommentCard(
                     enabled = state.signedIn,
                 ) {
                     Icon(
-                        if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        if (liked) Symbols.FavoriteFilled else Symbols.Favorite,
                         contentDescription = stringResource(R.string.comments_like),
                         modifier = Modifier.size(18.dp),
                     )
@@ -287,7 +290,7 @@ private fun CommentCard(
                     Text("${comment.likes + if (liked) 1 else 0}")
                 }
                 if (comment.parentId == null && comment.replies > 0) {
-                    TextButton(onClick = { actions.onReplies(comment) }) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { actions.onReplies(comment) }) {
                         if (comment.id in state.loadingReplies) {
                             LoadingIndicator(Modifier.size(18.dp))
                         } else {
@@ -297,9 +300,9 @@ private fun CommentCard(
                 }
                 Spacer(Modifier.weight(1f))
                 if (state.signedIn && comment.parentId == null) {
-                    TextButton(onClick = { actions.onReply(comment) }) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { actions.onReply(comment) }) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.Reply,
+                            Symbols.Reply,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )

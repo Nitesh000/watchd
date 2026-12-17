@@ -17,10 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -47,6 +45,7 @@ import app.watchd.R
 import app.watchd.core.common.episodeCode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SpoilerImage
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
@@ -126,11 +125,19 @@ fun EpisodeScreen(
                                 }
                                 Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                                     if (state.watched) {
-                                        Button(onClick = onClick, enabled = !state.pending) {
+                                        Button(
+                                            shapes = ButtonDefaults.shapes(),
+                                            onClick = onClick,
+                                            enabled = !state.pending,
+                                        ) {
                                             WatchedLabel(R.string.episode_watched)
                                         }
                                     } else {
-                                        OutlinedButton(onClick = onClick, enabled = !state.pending) {
+                                        OutlinedButton(
+                                            shapes = ButtonDefaults.shapes(),
+                                            onClick = onClick,
+                                            enabled = !state.pending,
+                                        ) {
                                             WatchedLabel(R.string.continue_mark_watched)
                                         }
                                     }
@@ -160,13 +167,14 @@ fun EpisodeScreen(
                 }
             }
             FilledTonalIconButton(
+                shapes = IconButtonDefaults.shapes(),
                 onClick = onBack,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
                 ),
                 modifier = Modifier.statusBarsPadding().padding(8.dp),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                Icon(Symbols.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
         }
     }
@@ -174,7 +182,7 @@ fun EpisodeScreen(
 
 @Composable
 private fun RowScope.WatchedLabel(text: Int) {
-    Icon(Icons.Rounded.Check, contentDescription = null)
+    Icon(Symbols.Check, contentDescription = null)
     Spacer(Modifier.width(6.dp))
     Text(stringResource(text))
 }

@@ -15,14 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +44,7 @@ import app.watchd.R
 import app.watchd.core.common.Links
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ScreenGutter
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.title.openUrl
 
 private data class Credit(@StringRes val name: Int, @StringRes val role: Int, val url: String)
@@ -103,11 +96,11 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             item(key = "links-title") { SectionTitle(R.string.about_links) }
             listOf(
-                Triple(R.string.about_website, Icons.Rounded.Language, Links.WEBSITE),
-                Triple(R.string.settings_source, Icons.Rounded.Code, Links.SOURCE),
-                Triple(R.string.about_report_bug, Icons.Rounded.BugReport, Links.ISSUES),
-                Triple(R.string.settings_privacy_policy, Icons.Rounded.Policy, Links.PRIVACY),
-                Triple(R.string.settings_terms, Icons.Rounded.Gavel, Links.TERMS),
+                Triple(R.string.about_website, Symbols.Language, Links.WEBSITE),
+                Triple(R.string.settings_source, Symbols.Code, Links.SOURCE),
+                Triple(R.string.about_report_bug, Symbols.BugReport, Links.ISSUES),
+                Triple(R.string.settings_privacy_policy, Symbols.Policy, Links.PRIVACY),
+                Triple(R.string.settings_terms, Symbols.Gavel, Links.TERMS),
             ).forEach { (label, icon, url) ->
                 item(key = "link-$label") { LinkRow(stringResource(label), null, icon) { openUrl(context, url) } }
             }
@@ -181,7 +174,7 @@ private fun KofiCard(onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Rounded.Favorite, contentDescription = null, tint = kofi)
+                Icon(Symbols.FavoriteFilled, contentDescription = null, tint = kofi)
                 Text(
                     stringResource(R.string.about_kofi_title),
                     style = MaterialTheme.typography.titleLarge,
@@ -190,6 +183,7 @@ private fun KofiCard(onClick: () -> Unit) {
             }
             Text(stringResource(R.string.about_kofi_body), style = MaterialTheme.typography.bodyMedium)
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onClick,
                 colors = ButtonDefaults.buttonColors(containerColor = kofi, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -216,7 +210,7 @@ private fun LinkRow(title: String, summary: String?, icon: ImageVector?, onClick
         headlineContent = { Text(title) },
         supportingContent = summary?.let { { Text(it) } },
         leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
-        trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) },
+        trailingContent = { Icon(Symbols.OpenInNew, contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )

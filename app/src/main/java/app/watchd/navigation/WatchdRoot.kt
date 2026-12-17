@@ -1,5 +1,6 @@
 package app.watchd.navigation
 
+import androidx.activity.BackEventCompat
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -9,6 +10,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,15 +23,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -69,6 +63,7 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.LocalNavAnimatedScope
 import app.watchd.core.designsystem.component.LocalSharedTransitionScope
 import app.watchd.core.designsystem.component.emberGlow
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.feature.anime.AnimeBrowseScreen
@@ -105,15 +100,15 @@ private enum class TopLevel(
     val selectedIcon: ImageVector,
     val icon: ImageVector,
 ) {
-    Continue(ContinueRoute, ContinueRoute::class, R.string.tab_continue, Icons.Rounded.Tv, Icons.Outlined.Tv),
-    MoviesTv(MoviesTvRoute, MoviesTvRoute::class, R.string.tab_movies_tv, Icons.Rounded.Movie, Icons.Outlined.Movie),
-    Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    Continue(ContinueRoute, ContinueRoute::class, R.string.tab_continue, Symbols.TvFilled, Symbols.Tv),
+    MoviesTv(MoviesTvRoute, MoviesTvRoute::class, R.string.tab_movies_tv, Symbols.MovieFilled, Symbols.Movie),
+    Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, Symbols.AutoAwesomeFilled, Symbols.AutoAwesome),
     Profile(
         ProfileRoute,
         ProfileRoute::class,
         R.string.tab_profile,
-        Icons.Rounded.AccountCircle,
-        Icons.Outlined.AccountCircle,
+        Symbols.AccountCircle,
+        Symbols.AccountCircle,
     ),
 }
 
@@ -147,6 +142,41 @@ internal val popEnter: NavTransition.() -> EnterTransition = {
 internal val popExit: NavTransition.() -> ExitTransition = {
     scaleOut(tween(SHRINK_MS, easing = Emphasized), targetScale = BACK_SCALE) +
         slideOutHorizontally(tween(PUSH_MS, easing = EmphasizedAccelerate)) { it }
+}
+
+// The back gesture. NavHost seeks these with the finger (not popEnter/popExit), so they move in
+// step with it: the system already eases the gesture's progress. Following Material's predictive
+// back, the page shrinks to 90 % with rounded corners and shifts a little toward where the swipe is
+// heading, while the page below drifts in from the other side. Past GESTURE_HOLD (or once you let
+// go) the shrunk card flies off the screen that way. It never fades, so nothing shows through it.
+internal const val GESTURE_MS = 360
+private const val GESTURE_HOLD = 0.85f
+private const val GESTURE_SHIFT = 0.07f
+private const val GESTURE_PARALLAX_DIVISOR = 12
+
+/** Small, finger-following shift until [GESTURE_HOLD], then the rest of the way off screen. */
+private val GestureExitEasing = Easing { t ->
+    if (t < GESTURE_HOLD) {
+        t / GESTURE_HOLD * GESTURE_SHIFT
+    } else {
+        GESTURE_SHIFT + (t - GESTURE_HOLD) / (1f - GESTURE_HOLD) * (1f - GESTURE_SHIFT)
+    }
+}
+
+/** Shrinks with the finger and holds at 90 % for the fly-off. */
+private val GestureScaleEasing = Easing { t -> (t / GESTURE_HOLD).coerceAtMost(1f) }
+
+private fun towardSwipe(swipeEdge: Int, distance: Int) =
+    if (swipeEdge == BackEventCompat.EDGE_RIGHT) -distance else distance
+
+internal val predictivePopExit: NavTransition.(Int) -> ExitTransition = { swipeEdge ->
+    scaleOut(tween(GESTURE_MS, easing = GestureScaleEasing), targetScale = BACK_SCALE) +
+        slideOutHorizontally(tween(GESTURE_MS, easing = GestureExitEasing)) { towardSwipe(swipeEdge, it) }
+}
+internal val predictivePopEnter: NavTransition.(Int) -> EnterTransition = { swipeEdge ->
+    slideInHorizontally(tween(GESTURE_MS, easing = LinearEasing)) {
+        -towardSwipe(swipeEdge, it / GESTURE_PARALLAX_DIVISOR)
+    }
 }
 
 // Tabs swap in place: the old one fades out before the new one fades in, so they never overlap.
@@ -198,6 +228,8 @@ fun WatchdRoot(
                         exitTransition = exit,
                         popEnterTransition = popEnter,
                         popExitTransition = popExit,
+                        predictivePopEnterTransition = predictivePopEnter,
+                        predictivePopExitTransition = predictivePopExit,
                     ) {
                         destination<MainRoute> {
                             MainTabs(
@@ -254,6 +286,9 @@ private fun MainTabs(
             exitTransition = tabExit,
             popEnterTransition = tabEnter,
             popExitTransition = tabExit,
+            // Swiping back from a tab to the start tab cross-fades with the finger.
+            predictivePopEnterTransition = { fadeIn(tween(TAB_FADE_IN_MS, easing = LinearEasing)) },
+            predictivePopExitTransition = { fadeOut(tween(TAB_FADE_IN_MS, easing = LinearEasing)) },
         ) {
             tabs(navController)
         }
@@ -458,7 +493,10 @@ internal inline fun <reified T : Any> NavGraphBuilder.destination(
 ) {
     composable<T> { entry ->
         // Square at rest, rounded while the page moves (a card sliding in, or shrinking away on back).
-        val corner by transition.animateDp(label = "page-corner") {
+        val corner by transition.animateDp(
+            transitionSpec = { tween(GESTURE_MS, easing = LinearEasing) },
+            label = "page-corner",
+        ) {
             if (it == EnterExitState.Visible) 0.dp else PageCornerInMotion
         }
         CompositionLocalProvider(LocalNavAnimatedScope provides this) {
