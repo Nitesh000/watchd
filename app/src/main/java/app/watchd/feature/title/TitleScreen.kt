@@ -111,7 +111,6 @@ fun TitleScreen(
                                 signedIn = state.signedIn,
                                 onWatchlist = state.onWatchlist,
                                 busy = state.busy,
-                                onTrailer = { details.videos.firstOrNull()?.let { openUrl(context, it.url) } },
                                 onToggleWatchlist = viewModel::toggleWatchlist,
                                 onTick = viewModel::markWatched.takeIf { state.type == MediaType.Movie },
                             )

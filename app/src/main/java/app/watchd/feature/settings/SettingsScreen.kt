@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,18 +59,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.BuildConfig
 import app.watchd.R
 import app.watchd.core.alerts.AlertReceiver
-import app.watchd.core.common.Links
 import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ThemeMode
-import app.watchd.feature.title.openUrl
 
 @Composable
 fun SettingsScreen(
     onOpenStats: () -> Unit,
     onBack: () -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     dataViewModel: DataViewModel = hiltViewModel(),
+    displayViewModel: DisplaySettingsViewModel = hiltViewModel(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     val dataActions = rememberDataActions(dataViewModel, snackbar)
@@ -166,6 +167,9 @@ fun SettingsScreen(
                 }
             }
 
+            section(R.string.settings_display)
+            displayItems(s, displayViewModel)
+
             section(R.string.settings_sync)
             item(key = "alerts") { AlertsRow(s.newEpisodeAlerts, viewModel) }
             item { FetchIntervalPicker(s.fetchInterval, viewModel::setFetchInterval) }
@@ -208,23 +212,13 @@ fun SettingsScreen(
             }
 
             section(R.string.settings_about)
-            item {
+            item(key = "about") {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
-                    supportingContent = { Text(stringResource(R.string.settings_credits)) },
+                    headlineContent = { Text(stringResource(R.string.about_entry)) },
+                    supportingContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
+                    leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenAbout),
                 )
-            }
-            listOf(
-                R.string.settings_privacy_policy to Links.PRIVACY,
-                R.string.settings_terms to Links.TERMS,
-                R.string.settings_source to Links.SOURCE,
-            ).forEach { (label, url) ->
-                item(key = "link-$label") {
-                    ListItem(
-                        headlineContent = { Text(stringResource(label)) },
-                        modifier = Modifier.clickable { openUrl(context, url) },
-                    )
-                }
             }
         }
     }

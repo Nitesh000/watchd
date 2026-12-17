@@ -56,3 +56,6 @@ data class MediaShelfRoute(val type: String, val shelf: String)
 /** Movies & TV browse with filters, optionally starting from one genre. */
 @Serializable
 data class MediaBrowseRoute(val type: String, val genreId: Int? = null, val genreName: String? = null)
+
+@Serializable
+data object AboutRoute

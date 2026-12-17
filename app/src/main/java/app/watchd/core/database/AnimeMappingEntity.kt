@@ -35,6 +35,13 @@ interface AnimeMappingDao {
     @Query("SELECT * FROM anime_mapping WHERE tmdbTvId IN (:tmdbIds)")
     suspend fun allByTmdbTv(tmdbIds: List<Long>): List<AnimeMappingEntity>
 
+    /** TMDB show ids that are anime, for telling anime apart from other shows. */
+    @Query("SELECT DISTINCT tmdbTvId FROM anime_mapping WHERE tmdbTvId IS NOT NULL")
+    suspend fun animeShowIds(): List<Long>
+
+    @Query("SELECT DISTINCT tmdbMovieId FROM anime_mapping WHERE tmdbMovieId IS NOT NULL")
+    suspend fun animeMovieIds(): List<Long>
+
     @Query("SELECT COUNT(*) FROM anime_mapping")
     suspend fun count(): Int
 

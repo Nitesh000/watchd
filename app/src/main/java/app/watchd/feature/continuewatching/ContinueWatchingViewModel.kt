@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.progress.ProgressRepository
+import app.watchd.core.data.settings.ContinueFilter
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.database.WatchlistEntity
@@ -38,7 +40,11 @@ data class ContinueUiState(
     val spoilerSafe: Boolean = false,
     /** Shows currently being marked, so their tick buttons can show progress and ignore double taps. */
     val marking: Set<Long> = emptySet(),
+    val filter: ContinueFilter = ContinueFilter.All,
 )
+
+/** TMDB ids that are anime (from the AniList mapping), so Continue can split anime from the rest. */
+private data class AnimeIds(val shows: Set<Long> = emptySet(), val movies: Set<Long> = emptySet())
 
 sealed interface ContinueEvent {
     data class MarkedWatched(val item: UpNextEntity) : ContinueEvent
@@ -56,8 +62,10 @@ class ContinueWatchingViewModel @Inject constructor(
     private val auth: TraktAuthRepository,
     private val progress: ProgressRepository,
     private val settings: SettingsRepository,
+    private val mappings: AnimeMappingDao,
 ) : ViewModel() {
     private val transient = MutableStateFlow(Transient())
+    private val animeIds = MutableStateFlow(AnimeIds())
     private val events = Channel<ContinueEvent>(Channel.BUFFERED)
     val eventFlow: Flow<ContinueEvent> = events.receiveAsFlow()
 
@@ -66,18 +74,33 @@ class ContinueWatchingViewModel @Inject constructor(
         progress.upNext(),
         progress.upcoming(),
         progress.watchlist(),
-        combine(settings.settings, transient, ::Pair),
-    ) { signedIn, upNext, upcoming, watchlist, (userSettings, t) ->
+        combine(settings.settings, transient, animeIds, ::Triple),
+    ) { signedIn, upNext, upcoming, watchlist, (userSettings, t, anime) ->
+        val filter = userSettings.continueFilter
+        fun keepShow(tmdbId: Long?) = when (filter) {
+            ContinueFilter.All -> true
+            ContinueFilter.Anime -> tmdbId in anime.shows
+            ContinueFilter.MoviesTv -> tmdbId !in anime.shows
+        }
+        fun keepListed(item: WatchlistEntity): Boolean {
+            val isAnime = if (item.type == "movie") item.tmdbId in anime.movies else item.tmdbId in anime.shows
+            return when (filter) {
+                ContinueFilter.All -> true
+                ContinueFilter.Anime -> isAnime
+                ContinueFilter.MoviesTv -> !isAnime
+            }
+        }
         ContinueUiState(
             configured = auth.isConfigured,
             signedIn = signedIn,
             refreshing = t.refreshing,
             firstLoad = t.firstLoad,
-            upcoming = upcoming,
-            upNext = upNext,
-            watchlist = watchlist,
+            upcoming = upcoming.filter { keepShow(it.showTmdbId) },
+            upNext = upNext.filter { keepShow(it.showTmdbId) },
+            watchlist = watchlist.filter(::keepListed),
             spoilerSafe = userSettings.spoilerSafe,
             marking = t.marking,
+            filter = filter,
         )
     }.stateIn(
         viewModelScope,
@@ -86,6 +109,7 @@ class ContinueWatchingViewModel @Inject constructor(
     )
 
     init {
+        viewModelScope.launch { loadAnimeIds() }
         // Refresh whenever the user becomes signed in (app start, or right after OAuth).
         viewModelScope.launch {
             auth.session.map { it != null }.distinctUntilChanged().collect { signedIn ->
@@ -95,6 +119,14 @@ class ContinueWatchingViewModel @Inject constructor(
     }
 
     fun authorizeUrl(): Uri = auth.authorizeUrl()
+
+    private suspend fun loadAnimeIds() {
+        animeIds.value = AnimeIds(mappings.animeShowIds().toSet(), mappings.animeMovieIds().toSet())
+    }
+
+    fun setFilter(filter: ContinueFilter) {
+        viewModelScope.launch { settings.setContinueFilter(filter) }
+    }
 
     fun refresh() {
         if (transient.value.refreshing) return
@@ -108,6 +140,8 @@ class ContinueWatchingViewModel @Inject constructor(
                 events.send(ContinueEvent.Error(e.message))
             } finally {
                 transient.update { it.copy(refreshing = false, firstLoad = false) }
+                // The mapping may have arrived with this sync.
+                loadAnimeIds()
             }
         }
     }

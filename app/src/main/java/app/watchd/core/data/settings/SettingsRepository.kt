@@ -36,6 +36,15 @@ class SettingsRepository @Inject constructor(
     suspend fun setShowRatings(enabled: Boolean) = dataStore.edit { it[Keys.ShowRatings] = enabled }
     suspend fun setStartTab(tab: StartTab) = dataStore.edit { it[Keys.StartTab] = tab.name }
 
+    suspend fun setShowMoviesTvTab(enabled: Boolean) = dataStore.edit {
+        // One of the two content tabs always stays.
+        it[Keys.ShowMoviesTv] = enabled || it[Keys.ShowAnime] == false
+    }
+    suspend fun setShowAnimeTab(enabled: Boolean) = dataStore.edit {
+        it[Keys.ShowAnime] = enabled || it[Keys.ShowMoviesTv] == false
+    }
+    suspend fun setContinueFilter(filter: ContinueFilter) = dataStore.edit { it[Keys.ContinueFilter] = filter.name }
+
     private fun Preferences.toSettings(): UserSettings {
         val defaults = UserSettings()
         return UserSettings(
@@ -54,6 +63,9 @@ class SettingsRepository @Inject constructor(
             catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
             showRatings = this[Keys.ShowRatings] ?: defaults.showRatings,
             startTab = enumOr(this[Keys.StartTab], defaults.startTab),
+            showMoviesTvTab = this[Keys.ShowMoviesTv] ?: defaults.showMoviesTvTab,
+            showAnimeTab = this[Keys.ShowAnime] ?: defaults.showAnimeTab,
+            continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
         )
     }
 
@@ -76,5 +88,8 @@ class SettingsRepository @Inject constructor(
         val CatalogLayout = stringPreferencesKey("catalog_layout")
         val ShowRatings = booleanPreferencesKey("show_ratings")
         val StartTab = stringPreferencesKey("start_tab")
+        val ShowMoviesTv = booleanPreferencesKey("show_movies_tv_tab")
+        val ShowAnime = booleanPreferencesKey("show_anime_tab")
+        val ContinueFilter = stringPreferencesKey("continue_filter")
     }
 }

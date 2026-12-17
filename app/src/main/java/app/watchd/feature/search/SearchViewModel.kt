@@ -2,14 +2,19 @@ package app.watchd.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.watchd.core.data.anime.AnimeQuery
+import app.watchd.core.data.anime.AnimeRepository
 import app.watchd.core.data.media.MediaRepository
 import app.watchd.core.data.settings.RecentSearchesStore
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.model.AnimeItem
 import app.watchd.core.model.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,13 +31,23 @@ sealed interface SearchResults {
     data object Idle : SearchResults
     data object Loading : SearchResults
     data class Error(val message: String?) : SearchResults
-    data class Success(val query: String, val items: List<MediaItem>) : SearchResults
+    data class Success(val query: String, val items: List<MediaItem>, val anime: List<AnimeItem> = emptyList()) :
+        SearchResults
 }
+
+/** What the results show: everything, or one kind. */
+enum class SearchScope { All, Movies, Tv, Anime }
+
+/** How results are ordered. Relevance keeps each source's own order. */
+enum class SearchSort { Relevance, TopRated, Newest }
+
+data class SearchFilters(val scope: SearchScope = SearchScope.All, val sort: SearchSort = SearchSort.Relevance)
 
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val media: MediaRepository,
+    private val anime: AnimeRepository,
     private val recentStore: RecentSearchesStore,
     private val settings: SettingsRepository,
 ) : ViewModel() {
@@ -46,6 +61,12 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val configured: Boolean get() = media.isConfigured
+
+    private val _filters = MutableStateFlow(SearchFilters())
+    val filters: StateFlow<SearchFilters> = _filters.asStateFlow()
+
+    fun setScope(scope: SearchScope) = _filters.update { it.copy(scope = scope) }
+    fun setSort(sort: SearchSort) = _filters.update { it.copy(sort = sort) }
 
     init {
         viewModelScope.launch {
@@ -68,26 +89,44 @@ class SearchViewModel @Inject constructor(
     fun clearRecent() = viewModelScope.launch { recentStore.clear() }
 
     private suspend fun search(q: String) {
-        if (q.length < MIN_QUERY || !media.isConfigured) {
+        if (q.length < MIN_QUERY) {
             _results.value = SearchResults.Idle
             return
         }
         val current = _results.value
         if (current is SearchResults.Success && current.query == q) return
         _results.value = SearchResults.Loading
-        _results.value = try {
-            val hideAdult = settings.settings.first().hideAdult
-            SearchResults.Success(q, media.search(q, includeAdult = !hideAdult))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            SearchResults.Error(e.message)
+        val hideAdult = settings.settings.first().hideAdult
+        _results.value = coroutineScope {
+            // TMDB and AniList in parallel; one failing still shows the other's results.
+            val titles = async {
+                if (media.isConfigured) runCatching { media.search(q, includeAdult = !hideAdult) } else null
+            }
+            val animeResults = async {
+                runCatching {
+                    anime.browse(
+                        AnimeQuery(search = q, includeAdult = !hideAdult),
+                        page = 1,
+                        perPage = ANIME_RESULTS,
+                    ).items
+                }
+            }
+            val t = titles.await()
+            val a = animeResults.await()
+            val failure = listOfNotNull(t?.exceptionOrNull(), a.exceptionOrNull())
+            failure.firstOrNull { it is CancellationException }?.let { throw it }
+            if (t?.isSuccess != true && a.isFailure) {
+                SearchResults.Error(failure.firstOrNull()?.message)
+            } else {
+                SearchResults.Success(q, t?.getOrNull().orEmpty(), a.getOrNull().orEmpty())
+            }
         }
     }
 
     private companion object {
         const val DEBOUNCE_MS = 350L
         const val MIN_QUERY = 2
+        const val ANIME_RESULTS = 24
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }

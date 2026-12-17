@@ -63,8 +63,10 @@ import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.common.Countdown
 import app.watchd.core.data.animemap.AnimeMapping
+import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.TagMeter
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.currentLocale
@@ -222,11 +224,12 @@ internal fun LazyListScope.animeSections(
     onToggleSpoilerTags: () -> Unit,
     onOpenAnime: (AnimeRef) -> Unit,
     onOpenUrl: (String) -> Unit,
+    onOpenGenre: (String) -> Unit,
 ) {
     val next = details.nextAiringAt
     val nextEpisode = details.nextEpisode
     if (next != null && nextEpisode != null) item(key = "next") { NextEpisode(nextEpisode, next) }
-    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
+    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres, onOpenGenre) }
     details.description?.let { item(key = "description") { Description(it) } }
     if (details.streamingLinks.isNotEmpty()) item(key = "streaming") { Streaming(details.streamingLinks, onOpenUrl) }
     if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
@@ -292,15 +295,9 @@ private fun NextEpisode(episode: Int, at: Instant) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Genres(genres: List<String>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-    ) {
-        genres.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
-    }
+private fun Genres(genres: List<String>, onOpenGenre: (String) -> Unit) {
+    GenrePills(genres, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), onClick = onOpenGenre)
 }
 
 @Composable
@@ -429,21 +426,10 @@ private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: 
         SectionHeader(stringResource(R.string.anime_tags))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(horizontal = 16.dp).animateContentSize(),
         ) {
-            visible.forEach { tag ->
-                AssistChip(
-                    onClick = {},
-                    label = { Text("${tag.name} ${tag.rank}%") },
-                    colors = if (tag.spoiler) {
-                        androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                            labelColor = MaterialTheme.colorScheme.error,
-                        )
-                    } else {
-                        androidx.compose.material3.AssistChipDefaults.assistChipColors()
-                    },
-                )
-            }
+            visible.forEach { tag -> TagMeter(tag.name, tag.rank, tag.spoiler) }
         }
         if (tags.any { it.spoiler }) {
             FilterChip(

@@ -5,17 +5,24 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -44,16 +51,23 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.model.AnimeItem
 import app.watchd.core.model.MediaItem
+import app.watchd.core.model.MediaType
+import app.watchd.feature.anime.AnimeCard
 import app.watchd.feature.movies.MediaPoster
+import java.time.Instant
 
 private const val SKELETON_COUNT = 9
 
@@ -62,9 +76,11 @@ fun SearchScreen(
     onOpenTitle: (MediaItem) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit = { _, _, _ -> },
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
@@ -84,7 +100,7 @@ fun SearchScreen(
         OutlinedTextField(
             value = query,
             onValueChange = viewModel::onQueryChange,
-            placeholder = { Text(stringResource(R.string.movies_search_hint)) },
+            placeholder = { Text(stringResource(R.string.search_everything_hint)) },
             singleLine = true,
             leadingIcon = {
                 IconButton(onClick = onBack) {
@@ -120,34 +136,43 @@ fun SearchScreen(
         )
 
         when (val r = results) {
-            SearchResults.Idle -> if (!viewModel.configured) {
-                MessageState(
-                    title = stringResource(R.string.tmdb_not_configured_title),
-                    body = stringResource(R.string.tmdb_not_configured_body),
-                )
-            } else {
-                RecentSearches(
-                    recent,
-                    onPick = viewModel::submit,
-                    onRemove = viewModel::removeRecent,
-                    onClear = viewModel::clearRecent,
-                )
-            }
+            SearchResults.Idle -> RecentSearches(
+                recent,
+                onPick = viewModel::submit,
+                onRemove = viewModel::removeRecent,
+                onClear = viewModel::clearRecent,
+            )
             SearchResults.Loading -> ResultGrid { items(SKELETON_COUNT) { PosterSkeleton() } }
             is SearchResults.Error -> ErrorState(r.message, onRetry = { viewModel.submit() })
-            is SearchResults.Success -> if (r.items.isEmpty()) {
-                MessageState(
-                    title = stringResource(R.string.search_no_results_title),
-                    body = stringResource(R.string.search_no_results_body, r.query),
-                    icon = Icons.Rounded.SearchOff,
-                )
-            } else {
-                ResultGrid {
-                    items(r.items, key = { "${it.type}-${it.tmdbId}" }) { item ->
-                        MediaPoster(item, onOpenTitle = {
-                            viewModel.submit(query)
-                            onOpenTitle(it)
-                        })
+            is SearchResults.Success -> {
+                val titles = r.items.filtered(filters)
+                val anime = r.anime.takeIf {
+                    filters.scope == SearchScope.All || filters.scope == SearchScope.Anime
+                }.orEmpty().sortedFor(filters.sort)
+                SearchFilterChips(filters, viewModel::setScope, viewModel::setSort)
+                if (titles.isEmpty() && anime.isEmpty()) {
+                    MessageState(
+                        title = stringResource(R.string.search_no_results_title),
+                        body = stringResource(R.string.search_no_results_body, r.query),
+                        icon = Icons.Rounded.SearchOff,
+                    )
+                } else {
+                    val now = Instant.now()
+                    ResultGrid {
+                        if (titles.isNotEmpty() && anime.isNotEmpty()) sectionTitle(R.string.tab_movies_tv)
+                        items(titles, key = { "${it.type}-${it.tmdbId}" }) { item ->
+                            MediaPoster(item, onOpenTitle = {
+                                viewModel.submit(query)
+                                onOpenTitle(it)
+                            })
+                        }
+                        if (titles.isNotEmpty() && anime.isNotEmpty()) sectionTitle(R.string.tab_anime)
+                        items(anime, key = { "anime-${it.aniListId}" }) { item ->
+                            AnimeCard(item, now, onOpen = {
+                                viewModel.submit(query)
+                                onOpenAnime(it.aniListId, it.title, it.coverUrl)
+                            })
+                        }
                     }
                 }
             }
@@ -155,10 +180,80 @@ fun SearchScreen(
     }
 }
 
+private fun LazyGridScope.sectionTitle(@StringRes title: Int) {
+    item(key = "section-$title", span = { GridItemSpan(maxLineSpan) }) {
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+private fun List<MediaItem>.filtered(filters: SearchFilters): List<MediaItem> {
+    val scoped = when (filters.scope) {
+        SearchScope.All -> this
+        SearchScope.Movies -> filter { it.type == MediaType.Movie }
+        SearchScope.Tv -> filter { it.type == MediaType.Tv }
+        SearchScope.Anime -> emptyList()
+    }
+    return when (filters.sort) {
+        SearchSort.Relevance -> scoped
+        SearchSort.TopRated -> scoped.sortedByDescending { it.rating ?: 0.0 }
+        SearchSort.Newest -> scoped.sortedByDescending { it.year.orEmpty() }
+    }
+}
+
+private fun List<AnimeItem>.sortedFor(sort: SearchSort): List<AnimeItem> = when (sort) {
+    SearchSort.Relevance -> this
+    SearchSort.TopRated -> sortedByDescending { it.score ?: 0 }
+    // Upcoming episodes first, then the rest as AniList ranked them.
+    SearchSort.Newest -> sortedByDescending { it.nextAiringAt != null }
+}
+
+/** Type and sort chips, wrapped onto lines so every choice stays visible. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchFilterChips(
+    filters: SearchFilters,
+    onScope: (SearchScope) -> Unit,
+    onSort: (SearchSort) -> Unit,
+) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        SearchScope.entries.forEach { scope ->
+            ChoiceChip(stringResource(scope.label()), filters.scope == scope, { onScope(scope) })
+        }
+        Box(Modifier.width(4.dp))
+        SearchSort.entries.forEach { sort ->
+            ChoiceChip(stringResource(sort.label()), filters.sort == sort, { onSort(sort) })
+        }
+    }
+}
+
+@StringRes
+private fun SearchScope.label(): Int = when (this) {
+    SearchScope.All -> R.string.search_scope_all
+    SearchScope.Movies -> R.string.movies_type_movies
+    SearchScope.Tv -> R.string.movies_type_tv
+    SearchScope.Anime -> R.string.tab_anime
+}
+
+@StringRes
+private fun SearchSort.label(): Int = when (this) {
+    SearchSort.Relevance -> R.string.sort_relevance
+    SearchSort.TopRated -> R.string.sort_top_rated
+    SearchSort.Newest -> R.string.sort_newest
+}
+
 @Composable
 private fun ResultGrid(content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 112.dp),
+        columns = catalogGridForSearch(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -199,4 +294,11 @@ private fun RecentSearches(
             )
         }
     }
+}
+
+/** Search keeps posters (list rows would hide the artwork people scan for), with the user's column count. */
+@Composable
+private fun catalogGridForSearch(): GridCells {
+    val columns = LocalDisplayPrefs.current.gridColumns
+    return if (columns > 0) GridCells.Fixed(columns) else GridCells.Adaptive(minSize = 112.dp)
 }
