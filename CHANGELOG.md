@@ -4,6 +4,18 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.3.0] - versionCode 3
+
+People pages and AniList.
+
+### Added
+
+- Person pages. Tap a cast member on a movie or show to see their photo, birthday, birthplace, bio, Known for and a full filmography split into Movies, TV and Crew. Tap a character on an anime page to open their voice actor: voice roles with the character's face on each poster, and staff work.
+- AniList sign-in (Settings → Account, or the AniList card on Profile).
+- Your AniList card on anime pages: set the status, step progress up or down, and score out of 100.
+- Your lists: your AniList anime and manga, by status, with a +1 button on everything you're watching or reading.
+- Send anime progress to AniList: after each sync, episodes you watched on Trakt raise your AniList progress for anime Watchd can map. Progress never goes down, and completed or dropped titles are left alone. On by default; switch it off in Settings.
+
 ## [0.2.0] - versionCode 2
 
 A new look, a much bigger Anime tab and a proper Movies & TV discover page.

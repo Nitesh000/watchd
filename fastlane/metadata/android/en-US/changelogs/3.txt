@@ -1,0 +1,5 @@
+People pages and AniList.
+- Tap any cast member or voice actor: bio, Known for and full filmography
+- Sign in to AniList: edit status, progress and score on anime pages
+- Your AniList anime and manga lists with +1 progress
+- Anime you watch on Trakt updates your AniList progress after each sync
