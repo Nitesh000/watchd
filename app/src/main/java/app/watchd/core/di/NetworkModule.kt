@@ -76,7 +76,13 @@ object NetworkModule {
     ): TraktApi = retrofit(
         baseUrl = TraktApi.BASE_URL,
         client = base.newBuilder()
-            .addInterceptor(TraktHeadersInterceptor(BuildConfig.TRAKT_CLIENT_ID, auth::currentAccessToken))
+            .addInterceptor(
+                TraktHeadersInterceptor(
+                    BuildConfig.TRAKT_CLIENT_ID,
+                    auth::currentAccessToken,
+                    "Watchd/${BuildConfig.VERSION_NAME} (Android)",
+                ),
+            )
             .authenticator(TraktAuthenticator(authRepository))
             .build(),
         json = json,

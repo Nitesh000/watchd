@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,23 +62,25 @@ fun PosterCard(
                 }
             }
         }
+        // One title line and one subtitle line, always: every card in a row or grid has the same
+        // height, so long titles never push the content below them.
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 2,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            minLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
+            modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
         )
-        if (subtitle != null) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp),
-            )
-        }
+        Text(
+            text = subtitle.orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            minLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp),
+        )
     }
 }
 
@@ -85,6 +88,7 @@ fun PosterCard(
 fun PosterSkeleton(modifier: Modifier = Modifier) {
     Column(modifier) {
         SkeletonBox(Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT_RATIO), MaterialTheme.shapes.large)
-        SkeletonBox(Modifier.padding(top = 8.dp).fillMaxWidth(0.8f).aspectRatio(8f), MaterialTheme.shapes.small)
+        SkeletonBox(Modifier.padding(top = 10.dp).fillMaxWidth(0.8f).height(14.dp), MaterialTheme.shapes.small)
+        SkeletonBox(Modifier.padding(top = 6.dp).fillMaxWidth(0.5f).height(12.dp), MaterialTheme.shapes.small)
     }
 }

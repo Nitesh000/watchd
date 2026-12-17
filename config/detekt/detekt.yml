@@ -43,4 +43,4 @@ Compose:
   ViewModelForwarding:
     active: false
   CompositionLocalAllowlist:
-    allowedCompositionLocals: ['LocalSharedTransitionScope', 'LocalNavAnimatedScope']
+    allowedCompositionLocals: ['LocalSharedTransitionScope', 'LocalNavAnimatedScope', 'LocalFloatingNavInset']

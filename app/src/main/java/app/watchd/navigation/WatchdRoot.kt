@@ -2,34 +2,44 @@ package app.watchd.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -40,8 +50,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.watchd.R
+import app.watchd.core.designsystem.component.FloatingNavBar
+import app.watchd.core.designsystem.component.FloatingNavItem
+import app.watchd.core.designsystem.component.FloatingNavReservedSpace
+import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.LocalNavAnimatedScope
 import app.watchd.core.designsystem.component.LocalSharedTransitionScope
+import app.watchd.core.designsystem.component.emberGlow
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.feature.anime.AnimeDetailScreen
@@ -50,6 +65,7 @@ import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.episodes.EpisodeScreen
 import app.watchd.feature.episodes.SeasonScreen
 import app.watchd.feature.movies.MoviesTvScreen
+import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.SettingsScreen
 import app.watchd.feature.share.ShareScreen
@@ -67,27 +83,67 @@ private enum class TopLevel(
     val selectedIcon: ImageVector,
     val icon: ImageVector,
 ) {
-    Continue(
-        ContinueRoute,
-        ContinueRoute::class,
-        R.string.tab_continue,
-        Icons.Rounded.PlayCircle,
-        Icons.Outlined.PlayCircle,
-    ),
+    Continue(ContinueRoute, ContinueRoute::class, R.string.tab_continue, Icons.Rounded.Tv, Icons.Outlined.Tv),
     MoviesTv(MoviesTvRoute, MoviesTvRoute::class, R.string.tab_movies_tv, Icons.Rounded.Movie, Icons.Outlined.Movie),
     Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
-    Settings(
-        SettingsRoute,
-        SettingsRoute::class,
-        R.string.tab_settings,
-        Icons.Rounded.Settings,
-        Icons.Outlined.Settings,
+    Profile(
+        ProfileRoute,
+        ProfileRoute::class,
+        R.string.tab_profile,
+        Icons.Rounded.AccountCircle,
+        Icons.Outlined.AccountCircle,
     ),
 }
 
+private val TOP_LEVEL_CLASSES = TopLevel.entries.map { it.routeClass }
+
+private fun NavDestination.isTopLevel() = TOP_LEVEL_CLASSES.any { hasRoute(it) }
+
+// Motion: Material's emphasized-decelerate curve. Tweens (not springs) so the predictive-back
+// gesture can scrub the pop animation frame by frame.
+private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private const val PUSH_MS = 400
+private const val TAB_FADE_IN_MS = 220
+private const val TAB_FADE_OUT_MS = 120
+private const val PARALLAX_DIVISOR = 4
+
+private typealias NavTransition = AnimatedContentTransitionScope<NavBackStackEntry>
+
+private fun NavTransition.isTabSwitch() =
+    initialState.destination.isTopLevel() && targetState.destination.isTopLevel()
+
+private val enter: NavTransition.() -> EnterTransition = {
+    if (isTabSwitch()) {
+        fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS))
+    } else {
+        slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { it }
+    }
+}
+private val exit: NavTransition.() -> ExitTransition = {
+    if (isTabSwitch()) {
+        fadeOut(tween(TAB_FADE_OUT_MS))
+    } else {
+        slideOutHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
+    }
+}
+private val popEnter: NavTransition.() -> EnterTransition = {
+    if (isTabSwitch()) {
+        fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS))
+    } else {
+        slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
+    }
+}
+private val popExit: NavTransition.() -> ExitTransition = {
+    if (isTabSwitch()) {
+        fadeOut(tween(TAB_FADE_OUT_MS))
+    } else {
+        slideOutHorizontally(tween(PUSH_MS, easing = Emphasized)) { it }
+    }
+}
+
 /**
- * App shell. [NavigationSuiteScaffold] picks a bottom bar on phones, a rail on tablets and
- * foldables, and adapts to orientation automatically.
+ * App shell: the NavHost under a floating pill navigation bar. The pill overlays the content and
+ * slides away on full-screen pages, so no screen ever resizes in the middle of a transition.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -106,107 +162,126 @@ fun WatchdRoot(modifier: Modifier = Modifier, deepLinks: Flow<DeepLink> = emptyF
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val haptics = LocalHapticFeedback.current
+    val showNav = destination?.isTopLevel() != false
+    val selected = TopLevel.entries.indexOfFirst { tab ->
+        destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } ==
+            true
+    }
+    val navItems = TopLevel.entries.map {
+        FloatingNavItem(stringResource(it.label), it.icon, it.selectedIcon)
+    }
 
-    val fullScreen = destination?.let { d -> FULL_SCREEN_ROUTES.any { d.hasRoute(it) } } == true
-
-    NavigationSuiteScaffold(
-        modifier = modifier,
-        layoutType = if (fullScreen) {
-            NavigationSuiteType.None
-        } else {
-            NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
-        },
-        navigationSuiteItems = {
-            TopLevel.entries.forEach { tab ->
-                val selected = destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
-                item(
-                    selected = selected,
-                    onClick = {
-                        if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                    label = { Text(stringResource(tab.label)) },
-                )
-            }
-        },
-    ) {
-        SharedTransitionLayout {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                NavHost(navController = navController, startDestination = ContinueRoute) {
-                    destination<ContinueRoute> { ContinueWatchingScreen(onOpenTitle = navController::openTitle) }
-                    destination<MoviesTvRoute> {
-                        MoviesTvScreen(
-                            onOpenTitle = navController::openTitle,
-                            onOpenSearch = { navController.navigate(SearchRoute) },
-                        )
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).emberGlow()) {
+        CompositionLocalProvider(LocalFloatingNavInset provides FloatingNavReservedSpace) {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = ContinueRoute,
+                        enterTransition = enter,
+                        exitTransition = exit,
+                        popEnterTransition = popEnter,
+                        popExitTransition = popExit,
+                    ) {
+                        graph(navController)
                     }
-                    destination<AnimeRoute> {
-                        AnimeScreen(onOpenAnime = { id, title, cover ->
-                            navController.navigate(AnimeDetailRoute(id, title, cover))
-                        })
-                    }
-                    destination<AnimeDetailRoute> {
-                        AnimeDetailScreen(
-                            onOpenAnime = { navController.navigate(AnimeDetailRoute(it.id, it.title, it.coverUrl)) },
-                            onOpenSeason = { id, season, title ->
-                                navController.navigate(SeasonRoute(id, season, title))
-                            },
-                            onOpenMovie = { id, title ->
-                                navController.navigate(TitleRoute(MediaType.Movie.name, id, title))
-                            },
-                            onBack = navController::navigateUp,
-                            onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
-                        )
-                    }
-                    destination<SettingsRoute> { SettingsScreen(onOpenStats = { navController.navigate(StatsRoute) }) }
-                    destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
-                    destination<ShareRoute> { ShareScreen(onBack = navController::navigateUp) }
-                    destination<SearchRoute> {
-                        SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
-                    }
-                    destination<TitleRoute> {
-                        TitleScreen(
-                            onOpenTitle = navController::openTitle,
-                            onOpenSeason = { id, season, title ->
-                                navController.navigate(SeasonRoute(id, season, title))
-                            },
-                            onBack = navController::navigateUp,
-                            onShare = { type, id ->
-                                navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, id, type.name))
-                            },
-                        )
-                    }
-                    destination<SeasonRoute> { entry ->
-                        val route = entry.toRoute<SeasonRoute>()
-                        SeasonScreen(
-                            onOpenEpisode = { season, episode ->
-                                navController.navigate(EpisodeRoute(route.showTmdbId, season, episode, route.showTitle))
-                            },
-                            onBack = navController::navigateUp,
-                        )
-                    }
-                    destination<EpisodeRoute> { EpisodeScreen(onBack = navController::navigateUp) }
                 }
             }
+        }
+        AnimatedVisibility(
+            visible = showNav,
+            enter = slideInVertically(tween(PUSH_MS, easing = Emphasized)) { it } + fadeIn(),
+            exit = slideOutVertically(tween(PUSH_MS, easing = Emphasized)) { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            FloatingNavBar(
+                items = navItems,
+                selectedIndex = selected,
+                onSelect = { index ->
+                    val tab = TopLevel.entries[index]
+                    navController.navigate(tab.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
         }
     }
 }
 
-private val FULL_SCREEN_ROUTES = listOf(
-    TitleRoute::class,
-    SearchRoute::class,
-    SeasonRoute::class,
-    EpisodeRoute::class,
-    AnimeDetailRoute::class,
-    StatsRoute::class,
-    ShareRoute::class,
-)
+private fun NavGraphBuilder.graph(navController: NavController) {
+    tabs(navController)
+    detailPages(navController)
+}
+
+private fun NavGraphBuilder.tabs(navController: NavController) {
+    destination<ContinueRoute> { ContinueWatchingScreen(onOpenTitle = navController::openTitle) }
+    destination<MoviesTvRoute> {
+        MoviesTvScreen(
+            onOpenTitle = navController::openTitle,
+            onOpenSearch = { navController.navigate(SearchRoute) },
+        )
+    }
+    destination<AnimeRoute> {
+        AnimeScreen(onOpenAnime = { id, title, cover ->
+            navController.navigate(AnimeDetailRoute(id, title, cover))
+        })
+    }
+    destination<ProfileRoute> {
+        ProfileScreen(
+            onOpenTitle = navController::openTitle,
+            onOpenSettings = { navController.navigate(SettingsRoute) },
+            onOpenStats = { navController.navigate(StatsRoute) },
+        )
+    }
+}
+
+private fun NavGraphBuilder.detailPages(navController: NavController) {
+    destination<AnimeDetailRoute> {
+        AnimeDetailScreen(
+            onOpenAnime = { navController.navigate(AnimeDetailRoute(it.id, it.title, it.coverUrl)) },
+            onOpenSeason = { id, season, title ->
+                navController.navigate(SeasonRoute(id, season, title))
+            },
+            onOpenMovie = { id, title ->
+                navController.navigate(TitleRoute(MediaType.Movie.name, id, title))
+            },
+            onBack = navController::navigateUp,
+            onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
+        )
+    }
+    destination<SettingsRoute> {
+        SettingsScreen(onOpenStats = { navController.navigate(StatsRoute) }, onBack = navController::navigateUp)
+    }
+    destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
+    destination<ShareRoute> { ShareScreen(onBack = navController::navigateUp) }
+    destination<SearchRoute> {
+        SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
+    }
+    destination<TitleRoute> {
+        TitleScreen(
+            onOpenTitle = navController::openTitle,
+            onOpenSeason = { id, season, title ->
+                navController.navigate(SeasonRoute(id, season, title))
+            },
+            onBack = navController::navigateUp,
+            onShare = { type, id ->
+                navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, id, type.name))
+            },
+        )
+    }
+    destination<SeasonRoute> { entry ->
+        val route = entry.toRoute<SeasonRoute>()
+        SeasonScreen(
+            onOpenEpisode = { season, episode ->
+                navController.navigate(EpisodeRoute(route.showTmdbId, season, episode, route.showTitle))
+            },
+            onBack = navController::navigateUp,
+        )
+    }
+    destination<EpisodeRoute> { EpisodeScreen(onBack = navController::navigateUp) }
+}
 
 /** A NavHost entry that exposes its [AnimatedContentScope] for shared-element transitions. */
 private inline fun <reified T : Any> NavGraphBuilder.destination(

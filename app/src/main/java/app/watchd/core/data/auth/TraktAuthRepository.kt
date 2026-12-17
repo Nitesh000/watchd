@@ -8,6 +8,7 @@ import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktRevokeRequest
 import app.watchd.core.network.trakt.TraktToken
 import app.watchd.core.network.trakt.TraktTokenRequest
+import app.watchd.core.network.trakt.TraktUser
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -82,12 +83,14 @@ class TraktAuthRepository @Inject constructor(
             val token = api.exchangeCode(
                 tokenRequest(code = code, codeVerifier = expected.codeVerifier, grantType = "authorization_code"),
             )
-            store.save(token.toSession(username = null))
-            val username = runCatching { api.userSettings().user.username }.getOrNull()
-            store.save(token.toSession(username))
+            store.save(token.toSession(user = null))
+            val user = runCatching { api.userSettings().user }.getOrNull()
+            store.save(token.toSession(user))
             SignInResult.Success
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
+        } catch (e: retrofit2.HttpException) {
+            SignInResult.Failed(oauthError(e))
         } catch (e: Exception) {
             SignInResult.Failed(e.message)
         }
@@ -108,7 +111,13 @@ class TraktAuthRepository @Inject constructor(
             signOutLocally()
             return null
         }
-        store.save(token.toSession(current.username))
+        store.save(
+            current.copy(
+                accessToken = token.accessToken,
+                refreshToken = token.refreshToken,
+                expiresAt = token.createdAt + token.expiresIn,
+            ),
+        )
         token.accessToken
     }
 
@@ -154,15 +163,39 @@ class TraktAuthRepository @Inject constructor(
         grantType = grantType,
     )
 
-    private fun TraktToken.toSession(username: String?) = TraktSession(
+    /** Trakt answers OAuth failures with `{"error": ..., "error_description": ...}`; show that, not "HTTP 400". */
+    private fun oauthError(e: retrofit2.HttpException): String {
+        val body = runCatching { e.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+        val description = OAUTH_FIELD.findAll(body).associate { it.groupValues[1] to it.groupValues[2] }
+        val detail = description["error_description"] ?: description["error"]
+        return listOfNotNull("HTTP ${e.code()}", detail).joinToString(": ")
+    }
+
+    /** Refreshes the stored name and avatar from Trakt; failures keep what's stored. */
+    suspend fun refreshProfile() {
+        val current = store.session.value ?: return
+        val user = runCatching { api.userSettings().user }.getOrNull() ?: return
+        store.save(
+            current.copy(
+                username = user.username,
+                displayName = user.name?.takeIf { it.isNotBlank() },
+                avatarUrl = user.images?.avatar?.full,
+            ),
+        )
+    }
+
+    private fun TraktToken.toSession(user: TraktUser?) = TraktSession(
         accessToken = accessToken,
         refreshToken = refreshToken,
         expiresAt = createdAt + expiresIn,
-        username = username,
+        username = user?.username,
+        displayName = user?.name?.takeIf { it.isNotBlank() },
+        avatarUrl = user?.images?.avatar?.full,
     )
 
     private companion object {
         const val STATE_BYTES = 24
         const val ONE_DAY_SECONDS = 86_400L
+        val OAUTH_FIELD = Regex(""""(error|error_description)"\s*:\s*"([^"]*)"""")
     }
 }

@@ -1,7 +1,6 @@
 package app.watchd.feature.episodes
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconToggleButton
@@ -35,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +43,7 @@ import app.watchd.R
 import app.watchd.core.data.episodes.Episode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SkeletonBox
-import coil3.compose.AsyncImage
+import app.watchd.core.designsystem.component.SpoilerImage
 
 private const val SKELETON_ROWS = 6
 private const val STILL_ASPECT = 16f / 9f
@@ -165,18 +162,13 @@ private fun EpisodeRow(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.width(128.dp).aspectRatio(STILL_ASPECT),
             ) {
-                if (hideDetails || episode.stillUrl == null) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (hideDetails) {
-                            Icon(
-                                Icons.Rounded.VisibilityOff,
-                                contentDescription = stringResource(R.string.spoiler_hidden),
-                            )
-                        }
-                    }
-                } else {
-                    AsyncImage(model = episode.stillUrl, contentDescription = null, contentScale = ContentScale.Crop)
-                }
+                SpoilerImage(
+                    url = episode.stillUrl,
+                    hidden = hideDetails,
+                    contentDescription = null,
+                    hiddenDescription = stringResource(R.string.spoiler_hidden),
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

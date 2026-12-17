@@ -23,6 +23,8 @@ data class TraktSession(
     /** Epoch seconds when the access token expires. */
     val expiresAt: Long,
     val username: String?,
+    val displayName: String? = null,
+    val avatarUrl: String? = null,
 )
 
 /** A sign-in that was started in a Custom Tab and hasn't come back yet. */
@@ -45,6 +47,8 @@ class TraktAuthStore @Inject constructor(
                 refreshToken = prefs[Keys.Refresh].orEmpty(),
                 expiresAt = prefs[Keys.ExpiresAt] ?: 0L,
                 username = prefs[Keys.Username],
+                displayName = prefs[Keys.DisplayName],
+                avatarUrl = prefs[Keys.Avatar],
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -58,6 +62,8 @@ class TraktAuthStore @Inject constructor(
             it[Keys.Refresh] = session.refreshToken
             it[Keys.ExpiresAt] = session.expiresAt
             session.username?.let { name -> it[Keys.Username] = name }
+            session.displayName?.let { name -> it[Keys.DisplayName] = name }
+            session.avatarUrl?.let { url -> it[Keys.Avatar] = url }
         }
     }
 
@@ -97,6 +103,8 @@ class TraktAuthStore @Inject constructor(
         val Refresh = stringPreferencesKey("refresh_token")
         val ExpiresAt = longPreferencesKey("expires_at")
         val Username = stringPreferencesKey("username")
+        val DisplayName = stringPreferencesKey("display_name")
+        val Avatar = stringPreferencesKey("avatar_url")
         val PendingState = stringPreferencesKey("pending_state")
         val PendingVerifier = stringPreferencesKey("pending_code_verifier")
     }

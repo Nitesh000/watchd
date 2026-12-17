@@ -15,7 +15,8 @@ enum class FetchInterval(val hours: Long) {
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val amoledBlack: Boolean = false,
-    val dynamicColor: Boolean = true,
+    /** Off by default so the Ember brand palette shows; wallpaper colors are opt-in (Android 12+). */
+    val dynamicColor: Boolean = false,
     val fetchInterval: FetchInterval = FetchInterval.Hours12,
     val wifiOnly: Boolean = false,
     val newEpisodeAlerts: Boolean = true,

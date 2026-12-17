@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,8 @@ import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.topLevelWindowInsets
+import app.watchd.core.designsystem.component.transparentTopBarColors
 import app.watchd.core.model.AnimeItem
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -78,7 +81,15 @@ fun AnimeScreen(
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_anime)) }, scrollBehavior = scrollBehavior) },
+        containerColor = Color.Transparent,
+        contentWindowInsets = topLevelWindowInsets(),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_anime)) },
+                colors = transparentTopBarColors(),
+                scrollBehavior = scrollBehavior,
+            )
+        },
     ) { padding ->
         val contentPadding = PaddingValues(
             top = padding.calculateTopPadding() + 8.dp,
