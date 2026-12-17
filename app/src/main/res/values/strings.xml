@@ -570,6 +570,7 @@
 
     <!-- AniList account and lists -->
     <string name="anilist_account">AniList</string>
+    <string name="settings_trakt">Trakt</string>
     <string name="anilist_account_summary">Sign in to edit your anime and manga lists</string>
     <string name="anilist_sync_progress">Send anime progress to AniList</string>
     <string name="anilist_sync_progress_summary">After each sync, episodes you watched on Trakt raise your AniList progress. It never lowers it, and leaves completed or dropped titles alone.</string>

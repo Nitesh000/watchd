@@ -111,6 +111,7 @@ fun SettingsScreen(
                 item {
                     val current = session
                     ListItem(
+                        overlineContent = { Text(stringResource(R.string.settings_trakt)) },
                         headlineContent = {
                             Text(
                                 when {
