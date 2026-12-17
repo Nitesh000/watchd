@@ -2,46 +2,33 @@
 
 ## One-time setup
 
+For now, releases go to GitHub Releases as a signed APK. The Play Store comes later, and its steps are at the end.
+
 1. **Upload key.** Create a keystore and keep it out of the repo:
 
    ```sh
    keytool -genkeypair -v -keystore watchd-upload.jks -alias watchd -keyalg RSA -keysize 4096 -validity 10000
    ```
 
-   Enrol in Play App Signing, so this is only the upload key.
+   Back it up. Every APK you publish must be signed with the same key, or people can't install updates over it. With Play App Signing it becomes only the upload key.
 
-2. **Play Console.** Create the app with package `in.thecodingant.watchd`. Fill in:
-   - The store listing, from `fastlane/metadata/android/en-US/` (see `fastlane/README.md`).
-   - Privacy policy URL: https://nitesh000.github.io/watchd/privacy.html
-   - Data safety: no data collected or shared by the developer. Trakt, TMDB and AniList requests go straight from the device to those services. Trakt tokens are stored on the device only.
-   - Content rating questionnaire, target audience (13+) and the "no ads" declaration.
-   - Exact alarms: `SCHEDULE_EXACT_ALARM` is used for episode alerts that the user turns on. The app falls back to a 10-minute window if the permission isn't granted. Declare it as "Calendar/alarm" style user-facing notifications if Play asks.
+2. **GitHub secrets.** Add these to the `play-store` environment (Settings → Environments), or as repository secrets:
 
-3. **First upload by hand.** Play needs the first bundle uploaded in Play Console before the API can upload. Build it locally:
+   | Secret | Needed | Value |
+   | --- | --- | --- |
+   | `WATCHD_KEYSTORE_BASE64` | Yes | `base64 -w0 watchd-upload.jks` |
+   | `WATCHD_KEYSTORE_PASSWORD`, `WATCHD_KEY_ALIAS`, `WATCHD_KEY_PASSWORD` | Yes | From step 1 |
+   | `TMDB_READ_TOKEN` | For movies and TV | themoviedb.org → Settings → API → "API Read Access Token" |
+   | `TRAKT_CLIENT_ID` | For Trakt sign-in | trakt.tv/oauth/applications, redirect URI `watchd://auth/trakt` |
+   | `TRAKT_CLIENT_SECRET` | No | Only for Trakt apps that were issued one. Sign-in uses PKCE. |
+   | `PLAY_SERVICE_ACCOUNT_JSON` | No | Turns on the Play upload (see below) |
 
-   ```sh
-   WATCHD_KEYSTORE_FILE=watchd-upload.jks WATCHD_KEYSTORE_PASSWORD=... \
-   WATCHD_KEY_ALIAS=watchd WATCHD_KEY_PASSWORD=... \
-   ./gradlew bundleRelease
-   ```
-
-4. **Service account.** In Google Cloud, create a service account, give it release permissions for the app in Play Console (Users and permissions), and download its JSON key.
-
-5. **GitHub secrets.** Add these to a `play-store` environment in the repo settings:
-
-   | Secret | Value |
-   | --- | --- |
-   | `WATCHD_KEYSTORE_BASE64` | `base64 -w0 watchd-upload.jks` |
-   | `WATCHD_KEYSTORE_PASSWORD`, `WATCHD_KEY_ALIAS`, `WATCHD_KEY_PASSWORD` | From step 1 |
-   | `TMDB_READ_TOKEN`, `TRAKT_CLIENT_ID`, `TRAKT_CLIENT_SECRET` | The production API keys |
-   | `PLAY_SERVICE_ACCOUNT_JSON` | The JSON key from step 4 |
-
-6. **Website.** In repo settings → Pages, set the source to "GitHub Actions". The `Website` workflow deploys `website/` on every push that changes it.
+3. **Website.** In repo settings → Pages, set the source to "GitHub Actions". The `Website` workflow deploys `website/` from the default branch.
 
 ## Every release
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Add a section to `CHANGELOG.md` and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters or fewer).
+2. Add a section to `CHANGELOG.md` and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters or fewer). It becomes the GitHub Release notes.
 3. Run the full check and a release build:
 
    ```sh
@@ -50,5 +37,15 @@
    ```
 
 4. Install the release APK on a device and smoke-test it: sign in, mark an episode watched, open an anime page, run Sync now, add a widget and share an image.
-5. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`. The `Release` workflow builds the bundle and uploads it to the internal track.
-6. Promote it in Play Console (internal → closed → production), or run the workflow by hand with another track.
+5. Run the **Release** workflow on `main` (Actions → Release → Run workflow), or push a tag `v<versionName>`. It builds the signed APK and bundle, creates the tag if needed, and publishes a GitHub Release with the APK. Versions starting with `0.` are marked as pre-releases.
+
+## Later: Google Play
+
+1. **Play Console.** Create the app with package `in.thecodingant.watchd`. Fill in:
+   - The store listing, from `fastlane/metadata/android/en-US/` (see `fastlane/README.md`).
+   - Privacy policy URL: https://nitesh000.github.io/watchd/privacy.html
+   - Data safety: no data collected or shared by the developer. Trakt, TMDB and AniList requests go straight from the device to those services. Trakt tokens are stored on the device only.
+   - Content rating questionnaire, target audience (13+) and the "no ads" declaration.
+   - Exact alarms: `SCHEDULE_EXACT_ALARM` is used for episode alerts that the user turns on. The app falls back to a 10-minute window if the permission isn't granted.
+2. **First upload by hand.** Play rejects API uploads until one bundle exists. Download `watchd-<version>.aab` from a Release workflow run (its artifacts) and upload it in Play Console.
+3. **Service account.** In Google Cloud, create a service account, give it release permissions for the app in Play Console (Users and permissions), and add its JSON key as `PLAY_SERVICE_ACCOUNT_JSON`. From then on, each Release run also uploads to the chosen track (internal by default). Promote it in Play Console (internal → closed → production).

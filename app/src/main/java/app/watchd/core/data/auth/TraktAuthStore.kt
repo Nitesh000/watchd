@@ -12,8 +12,10 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class TraktSession(
     val accessToken: String,
@@ -23,6 +25,9 @@ data class TraktSession(
     val username: String?,
 )
 
+/** A sign-in that was started in a Custom Tab and hasn't come back yet. */
+data class PendingSignIn(val state: String, val codeVerifier: String)
+
 /**
  * Stores Trakt tokens in their own DataStore file, which is excluded from backups
  * (see res/xml/backup_rules.xml).
@@ -30,7 +35,7 @@ data class TraktSession(
 @Singleton
 class TraktAuthStore @Inject constructor(
     @AuthPreferences private val dataStore: DataStore<Preferences>,
-    @ApplicationScope scope: CoroutineScope,
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     val session: StateFlow<TraktSession?> = dataStore.data
         .map { prefs ->
@@ -56,6 +61,33 @@ class TraktAuthStore @Inject constructor(
         }
     }
 
+    /**
+     * Saves the state and PKCE verifier of a sign-in in progress, so the redirect can still be
+     * completed if the process is killed while the Custom Tab is open.
+     */
+    fun savePending(pending: PendingSignIn) {
+        scope.launch {
+            dataStore.edit {
+                it[Keys.PendingState] = pending.state
+                it[Keys.PendingVerifier] = pending.codeVerifier
+            }
+        }
+    }
+
+    suspend fun pending(): PendingSignIn? {
+        val prefs = dataStore.data.first()
+        val state = prefs[Keys.PendingState] ?: return null
+        val verifier = prefs[Keys.PendingVerifier] ?: return null
+        return PendingSignIn(state, verifier)
+    }
+
+    suspend fun clearPending() {
+        dataStore.edit {
+            it.remove(Keys.PendingState)
+            it.remove(Keys.PendingVerifier)
+        }
+    }
+
     suspend fun clear() {
         dataStore.edit { it.clear() }
     }
@@ -65,5 +97,7 @@ class TraktAuthStore @Inject constructor(
         val Refresh = stringPreferencesKey("refresh_token")
         val ExpiresAt = longPreferencesKey("expires_at")
         val Username = stringPreferencesKey("username")
+        val PendingState = stringPreferencesKey("pending_state")
+        val PendingVerifier = stringPreferencesKey("pending_code_verifier")
     }
 }

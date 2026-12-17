@@ -40,8 +40,9 @@ Requirements: JDK 21 and the Android SDK (compile SDK 37.2).
    TMDB_READ_TOKEN=...
 
    # https://trakt.tv/oauth/applications  (redirect URI: watchd://auth/trakt)
+   # Sign-in uses PKCE, so only the client ID is needed.
    TRAKT_CLIENT_ID=...
-   TRAKT_CLIENT_SECRET=...
+   # TRAKT_CLIENT_SECRET=...   (optional: only for Trakt apps that were issued a secret)
    ```
 
    All keys are optional for a debug build. Screens that need a missing key say so. AniList needs no key.

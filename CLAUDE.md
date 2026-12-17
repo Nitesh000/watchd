@@ -20,6 +20,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Charts use `BarChart` (one hue, tap a bar for its value, all values in the semantics description).
 - Composables read the locale with `currentLocale()`, never `Locale.getDefault()` (Compose lint).
 - Full-bleed screens use `contentWindowInsets = WindowInsets(0)` and still apply the Scaffold padding.
+- Trakt sign-in uses PKCE: only `TRAKT_CLIENT_ID` is required; a client secret is optional.
 - Background work goes through `SyncWorker`. Add post-sync work as a `SyncHook` multibinding.
 
 ## Progress (build order from the plan)
@@ -38,5 +39,5 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 
 - Screenshot tests (Roborazzi): Maven Central rate-limited the Robolectric native runtime download in the cloud session. Try again in CI.
 - Phone screenshots for the store: they need a device with real keys (steps in `fastlane/README.md`).
-- Play upload: needs the keystore and service-account secrets (`docs/RELEASE.md`). GitHub Pages must be turned on in the repo settings.
+- Play Store: releases go to GitHub Releases as a signed APK for now. The Play upload runs only once `PLAY_SERVICE_ACCOUNT_JSON` is set (`docs/RELEASE.md`).
 - No baseline profile module yet. The release build only ships the library baseline profiles.
