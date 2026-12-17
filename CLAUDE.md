@@ -8,6 +8,8 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Cloud sessions: the SDK isn't preinstalled. Install the command-line tools into `/opt/android-sdk`, then `sdkmanager "platform-tools" "platforms;android-37.2"`, and write `sdk.dir=/opt/android-sdk` to `local.properties`.
 - Check everything: `./gradlew ktlintCheck detekt testDebugUnitTest assembleDebug lintDebug` (CI runs lint too).
 - Auto-format: `./gradlew ktlintFormat`.
+- Screenshots (Roborazzi + Robolectric native graphics): `./gradlew recordRoborazziDebug -Pscreenshots --tests "app.watchd.screenshots.*"` writes `app/screenshots/*.png` (git-ignored). Without `-Pscreenshots` those tests are skipped. Real AniList covers load from `app/src/test/resources/screenshots/images/<sha1 of url>.jpg` when present (kept out of git); otherwise posters are gradients.
+- If Maven Central answers 429 for `org.robolectric:nativeruntime-dist-compat`, fetch it through Google's mirror `https://maven-central.storage-download.googleapis.com/maven2/` with a local `~/.gradle/init.d` script, not a project change.
 
 ## Conventions
 
@@ -37,7 +39,6 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 
 ## Not done yet
 
-- Screenshot tests (Roborazzi): Maven Central rate-limited the Robolectric native runtime download in the cloud session. Try again in CI.
 - Phone screenshots for the store: they need a device with real keys (steps in `fastlane/README.md`).
-- Play Store: releases go to GitHub Releases as a signed APK for now. The Play upload runs only once `PLAY_SERVICE_ACCOUNT_JSON` is set (`docs/RELEASE.md`).
+- Play Store: releases go to GitHub Releases as a signed APK and AAB for now. The Play upload runs only once `PLAY_SERVICE_ACCOUNT_JSON` is set (`docs/RELEASE.md`).
 - No baseline profile module yet. The release build only ships the library baseline profiles.

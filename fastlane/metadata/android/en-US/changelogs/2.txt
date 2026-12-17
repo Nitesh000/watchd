@@ -1,0 +1,7 @@
+New look and a much bigger Anime tab.
+- Anime: trending, Top 10 (day, week, month), airing next, picks for you, seasons, all-time charts and full AniList filters
+- Movies & TV: trending, Top 10, now playing, upcoming, on the air and filters
+- Import from Bingers
+- Grid or list, columns and other display settings
+- Continue filter: All, Movies & TV or Anime
+- Floating nav, smoother back, fun genre tags

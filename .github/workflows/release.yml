@@ -108,14 +108,20 @@ jobs:
           NAME: ${{ steps.version.outputs.name }}
           CODE: ${{ steps.version.outputs.code }}
         run: |
-          notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
-          [ -f "$notes" ] || { echo "Watchd $NAME" > /tmp/notes.txt; notes=/tmp/notes.txt; }
+          # Release notes: this version's CHANGELOG section, else the Play "What's new" text.
+          notes=/tmp/notes.md
+          awk -v v="## [$NAME]" 'index($0, v) == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > "$notes"
+          if [ ! -s "$notes" ]; then
+            store="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+            if [ -f "$store" ]; then cp "$store" "$notes"; else echo "Watchd $NAME" > "$notes"; fi
+          fi
           prerelease=""
           case "$NAME" in 0.*) prerelease="--prerelease" ;; esac
+          files="dist/watchd-$NAME.apk dist/watchd-$NAME.aab"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "dist/watchd-$NAME.apk" --clobber
+            gh release upload "$TAG" $files --clobber
           else
-            gh release create "$TAG" "dist/watchd-$NAME.apk" --target "$GITHUB_SHA" \
+            gh release create "$TAG" $files --target "$GITHUB_SHA" \
               --title "Watchd $NAME" --notes-file "$notes" $prerelease
           fi
 
