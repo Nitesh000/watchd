@@ -6,6 +6,9 @@ import app.watchd.core.designsystem.component.PosterTitle
 
 enum class ThemeMode { System, Light, Dark }
 
+/** What the Continue tab shows. */
+enum class ContinueFilter { All, MoviesTv, Anime }
+
 /** The tab the app opens on. */
 enum class StartTab { Continue, MoviesTv, Anime, Profile }
 
@@ -37,6 +40,16 @@ data class UserSettings(
     val catalogLayout: CatalogLayout = CatalogLayout.Grid,
     val showRatings: Boolean = true,
     val startTab: StartTab = StartTab.Continue,
+    val showMoviesTvTab: Boolean = true,
+    val showAnimeTab: Boolean = true,
+    val continueFilter: ContinueFilter = ContinueFilter.All,
 ) {
+    /** The start tab, falling back to Continue when the chosen tab is hidden. */
+    val effectiveStartTab: StartTab get() = when {
+        startTab == StartTab.MoviesTv && !showMoviesTvTab -> StartTab.Continue
+        startTab == StartTab.Anime && !showAnimeTab -> StartTab.Continue
+        else -> startTab
+    }
+
     val display: DisplayPrefs get() = DisplayPrefs(gridColumns, posterTitle, catalogLayout, showRatings)
 }

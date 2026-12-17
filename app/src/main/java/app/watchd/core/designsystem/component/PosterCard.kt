@@ -48,6 +48,7 @@ fun PosterCard(
     subtitle: String? = null,
     rating: String? = null,
     badge: (@Composable () -> Unit)? = null,
+    fallbackBrush: Brush? = null,
 ) {
     val prefs = LocalDisplayPrefs.current
     Column(modifier) {
@@ -58,7 +59,12 @@ fun PosterCard(
             modifier = Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT_RATIO),
         ) {
             Box {
-                PosterImage(title, posterUrl, imageModifier.fillMaxSize().clip(MaterialTheme.shapes.large))
+                PosterImage(
+                    title,
+                    posterUrl,
+                    imageModifier.fillMaxSize().clip(MaterialTheme.shapes.large),
+                    fallbackBrush,
+                )
                 if (prefs.posterTitle == PosterTitle.Overlay) OverlayTitle(title, subtitle)
                 if (prefs.showRatings && rating != null) {
                     RatingPill(rating, Modifier.align(Alignment.TopStart).padding(6.dp))
@@ -107,6 +113,7 @@ fun CatalogRow(
     detail: String? = null,
     rating: String? = null,
     badge: (@Composable () -> Unit)? = null,
+    fallbackBrush: Brush? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -120,7 +127,12 @@ fun CatalogRow(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.width(72.dp).aspectRatio(POSTER_ASPECT_RATIO),
             ) {
-                PosterImage(title, posterUrl, imageModifier.fillMaxSize().clip(MaterialTheme.shapes.medium))
+                PosterImage(
+                    title,
+                    posterUrl,
+                    imageModifier.fillMaxSize().clip(MaterialTheme.shapes.medium),
+                    fallbackBrush,
+                )
             }
             Column(
                 Modifier.weight(1f).padding(vertical = 6.dp),
@@ -174,17 +186,25 @@ fun CatalogItem(
     detail: String? = null,
     rating: String? = null,
     badge: (@Composable () -> Unit)? = null,
+    fallbackBrush: Brush? = null,
 ) {
     if (LocalDisplayPrefs.current.layout == CatalogLayout.List) {
-        CatalogRow(title, posterUrl, onClick, modifier, imageModifier, subtitle, detail, rating, badge)
+        CatalogRow(title, posterUrl, onClick, modifier, imageModifier, subtitle, detail, rating, badge, fallbackBrush)
     } else {
-        PosterCard(title, posterUrl, onClick, modifier, imageModifier, subtitle, rating, badge)
+        PosterCard(title, posterUrl, onClick, modifier, imageModifier, subtitle, rating, badge, fallbackBrush)
     }
 }
 
 @Composable
-private fun PosterImage(title: String, posterUrl: String?, modifier: Modifier = Modifier) {
-    if (posterUrl != null) {
+private fun PosterImage(
+    title: String,
+    posterUrl: String?,
+    modifier: Modifier = Modifier,
+    fallbackBrush: Brush? = null,
+) {
+    if (posterUrl == null && fallbackBrush != null) {
+        Box(modifier.background(fallbackBrush))
+    } else if (posterUrl != null) {
         AsyncImage(
             model = posterUrl,
             contentDescription = title,

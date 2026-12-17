@@ -72,6 +72,7 @@ import app.watchd.feature.movies.MediaShelfScreen
 import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.search.SearchScreen
+import app.watchd.feature.settings.AboutScreen
 import app.watchd.feature.settings.SettingsScreen
 import app.watchd.feature.share.ShareScreen
 import app.watchd.feature.share.ShareViewModel
@@ -155,6 +156,8 @@ private val popExit: NavTransition.() -> ExitTransition = {
 fun WatchdRoot(
     modifier: Modifier = Modifier,
     startTab: StartTab = StartTab.Continue,
+    showMoviesTv: Boolean = true,
+    showAnime: Boolean = true,
     deepLinks: Flow<DeepLink> = emptyFlow(),
 ) {
     val navController = rememberNavController()
@@ -172,12 +175,24 @@ fun WatchdRoot(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showNav = destination?.isTopLevel() != false
-    val selected = TopLevel.entries.indexOfFirst { tab ->
-        destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } ==
-            true
+    val tabs = TopLevel.entries.filter {
+        (it != TopLevel.MoviesTv || showMoviesTv) && (it != TopLevel.Anime || showAnime)
     }
-    val navItems = TopLevel.entries.map {
+    val selected = tabs.indexOfFirst { tab ->
+        destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
+    }
+    val navItems = tabs.map {
         FloatingNavItem(stringResource(it.label), it.icon, it.selectedIcon)
+    }
+    // A tab hidden in Settings while it's open: go back to Continue.
+    LaunchedEffect(showMoviesTv, showAnime, destination) {
+        val hidden = TopLevel.entries - tabs.toSet()
+        if (hidden.any { tab -> destination?.hasRoute(tab.routeClass) == true }) {
+            navController.navigate(ContinueRoute) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
+        }
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).emberGlow()) {
@@ -207,7 +222,7 @@ fun WatchdRoot(
                 items = navItems,
                 selectedIndex = selected,
                 onSelect = { index ->
-                    val tab = TopLevel.entries[index]
+                    val tab = tabs[index]
                     navController.navigate(tab.route) {
                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                         launchSingleTop = true
@@ -289,15 +304,25 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             },
             onBack = navController::navigateUp,
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
+            onOpenGenre = { navController.navigate(AnimeBrowseRoute(genre = it)) },
         )
     }
     destination<SettingsRoute> {
-        SettingsScreen(onOpenStats = { navController.navigate(StatsRoute) }, onBack = navController::navigateUp)
+        SettingsScreen(
+            onOpenStats = { navController.navigate(StatsRoute) },
+            onBack = navController::navigateUp,
+            onOpenAbout = { navController.navigate(AboutRoute) },
+        )
     }
+    destination<AboutRoute> { AboutScreen(onBack = navController::navigateUp) }
     destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
     destination<ShareRoute> { ShareScreen(onBack = navController::navigateUp) }
     destination<SearchRoute> {
-        SearchScreen(onOpenTitle = navController::openTitle, onBack = navController::navigateUp)
+        SearchScreen(
+            onOpenTitle = navController::openTitle,
+            onBack = navController::navigateUp,
+            onOpenAnime = navController::openAnime,
+        )
     }
     destination<TitleRoute> {
         TitleScreen(

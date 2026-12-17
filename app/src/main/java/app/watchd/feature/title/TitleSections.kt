@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,8 +28,6 @@ import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +51,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.SkeletonBox
@@ -190,7 +187,6 @@ internal fun TitleActions(
     signedIn: Boolean,
     onWatchlist: Boolean,
     busy: Boolean,
-    onTrailer: () -> Unit,
     onToggleWatchlist: () -> Unit,
     onTick: (() -> Unit)?,
 ) {
@@ -198,13 +194,6 @@ internal fun TitleActions(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (details.videos.isNotEmpty()) {
-            Button(onClick = onTrailer) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.title_trailer))
-            }
-        }
         if (signedIn) {
             FilledTonalButton(onClick = onToggleWatchlist, enabled = !busy) {
                 Icon(
@@ -234,11 +223,12 @@ internal fun LazyListScope.titleSections(
 ) {
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
+    // Trailers and teasers right after the overview: the first thing people look for.
+    if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
     details.providers?.takeUnless { it.isEmpty }?.let { providers ->
         item(key = "providers") { WhereToWatch(providers, onOpenUrl) }
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
-    if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
     if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast) }
     if (details.type == MediaType.Tv &&
         details.seasons.isNotEmpty()
@@ -268,15 +258,9 @@ private fun SectionHeader(text: String) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Genres(genres: List<String>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp),
-    ) {
-        genres.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
-    }
+    GenrePills(genres, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 }
 
 @Composable

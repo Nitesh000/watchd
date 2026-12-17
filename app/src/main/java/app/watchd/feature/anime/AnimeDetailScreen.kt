@@ -49,6 +49,7 @@ fun AnimeDetailScreen(
     onBack: () -> Unit,
     onShare: (aniListId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGenre: (String) -> Unit = {},
     viewModel: AnimeDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -95,6 +96,7 @@ fun AnimeDetailScreen(
                             onToggleSpoilerTags = viewModel::toggleSpoilerTags,
                             onOpenAnime = onOpenAnime,
                             onOpenUrl = { openUrl(context, it) },
+                            onOpenGenre = onOpenGenre,
                         )
                     }
                     state.loading -> item(key = "loading") { TitleBodySkeleton() }

@@ -4,7 +4,10 @@ import android.content.Context
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -26,7 +28,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,13 +44,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.episodeCode
+import app.watchd.core.data.settings.ContinueFilter
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.WatchlistEntity
+import app.watchd.core.designsystem.component.EditorialHeader
+import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.SkeletonBox
-import app.watchd.core.designsystem.component.topLevelWindowInsets
-import app.watchd.core.designsystem.component.transparentTopBarColors
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
@@ -70,7 +72,6 @@ fun ContinueWatchingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -102,37 +103,37 @@ fun ContinueWatchingScreen(
     }
 
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier,
         containerColor = Color.Transparent,
-        contentWindowInsets = topLevelWindowInsets(),
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.continue_title)) },
-                colors = transparentTopBarColors(),
-                scrollBehavior = scrollBehavior,
-            )
-        },
+        // The header scrolls with the content and handles the status bar itself.
+        contentWindowInsets = WindowInsets(bottom = LocalFloatingNavInset.current),
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         when {
-            !state.configured -> MessageState(
-                title = stringResource(R.string.continue_sign_in_title),
-                body = stringResource(R.string.trakt_not_configured),
-                icon = Icons.Rounded.Key,
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
-            !state.signedIn -> MessageState(
-                title = stringResource(R.string.continue_sign_in_title),
-                body = stringResource(R.string.continue_sign_in_body),
-                icon = Icons.Rounded.PlayCircle,
-                actionLabel = stringResource(R.string.continue_sign_in_action),
-                onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
+            !state.configured -> Column(Modifier.fillMaxSize().padding(padding)) {
+                ContinueHeader(now)
+                MessageState(
+                    title = stringResource(R.string.continue_sign_in_title),
+                    body = stringResource(R.string.trakt_not_configured),
+                    icon = Icons.Rounded.Key,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            !state.signedIn -> Column(Modifier.fillMaxSize().padding(padding)) {
+                ContinueHeader(now)
+                MessageState(
+                    title = stringResource(R.string.continue_sign_in_title),
+                    body = stringResource(R.string.continue_sign_in_body),
+                    icon = Icons.Rounded.PlayCircle,
+                    actionLabel = stringResource(R.string.continue_sign_in_action),
+                    onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
             else -> PullToRefreshBox(
                 isRefreshing = state.refreshing && !state.firstLoad,
                 onRefresh = viewModel::refresh,
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 ContinueContent(
                     state,
@@ -140,6 +141,7 @@ fun ContinueWatchingScreen(
                     viewModel::markWatched,
                     onOpenTitle,
                     bottomPadding = padding.calculateBottomPadding(),
+                    onFilter = viewModel::setFilter,
                 )
             }
         }
@@ -153,6 +155,7 @@ private fun ContinueContent(
     onTick: (app.watchd.core.database.UpNextEntity) -> Unit,
     onOpenTitle: (MediaItem) -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
+    onFilter: (ContinueFilter) -> Unit,
 ) {
     val loadingEmpty = state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty()
     val allEmpty = !state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty() && state.watchlist.isEmpty()
@@ -161,6 +164,17 @@ private fun ContinueContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        item(key = "header") { ContinueHeader(now) }
+        item(key = "filter") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                PillToggle(
+                    options = ContinueFilter.entries.map { stringResource(it.label()) },
+                    selectedIndex = state.filter.ordinal,
+                    onSelect = { onFilter(ContinueFilter.entries[it]) },
+                    segmentWidth = 96.dp,
+                )
+            }
+        }
         when {
             loadingEmpty -> skeletons()
             allEmpty -> item {
@@ -219,6 +233,37 @@ private fun ContinueContent(
             }
         }
     }
+}
+
+@Composable
+private fun ContinueHeader(now: Instant, modifier: Modifier = Modifier) {
+    EditorialHeader(eyebrow = greeting(now), title = stringResource(R.string.continue_title), modifier = modifier)
+}
+
+/** "Good evening" and friends, from the local time. */
+@Composable
+private fun greeting(now: Instant): String {
+    val hour = now.atZone(java.time.ZoneId.systemDefault()).hour
+    return stringResource(
+        when (hour) {
+            in MORNING_START until AFTERNOON_START -> R.string.greeting_morning
+            in AFTERNOON_START until EVENING_START -> R.string.greeting_afternoon
+            in EVENING_START until NIGHT_START -> R.string.greeting_evening
+            else -> R.string.greeting_night
+        },
+    )
+}
+
+private const val MORNING_START = 5
+private const val AFTERNOON_START = 12
+private const val EVENING_START = 17
+private const val NIGHT_START = 22
+
+@androidx.annotation.StringRes
+private fun ContinueFilter.label(): Int = when (this) {
+    ContinueFilter.All -> R.string.search_scope_all
+    ContinueFilter.MoviesTv -> R.string.tab_movies_tv
+    ContinueFilter.Anime -> R.string.tab_anime
 }
 
 private fun LazyListScope.header(title: Int) {

@@ -50,14 +50,19 @@ class MainActivity : ComponentActivity() {
             val loaded by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
             val settings = loaded ?: return@setContent
             SideEffect { settingsLoaded = true }
-            val startTab = remember { settings.startTab }
+            val startTab = remember { settings.effectiveStartTab }
             WatchdTheme(
                 themeMode = settings.themeMode,
                 amoledBlack = settings.amoledBlack,
                 dynamicColor = settings.dynamicColor,
             ) {
                 CompositionLocalProvider(LocalDisplayPrefs provides settings.display) {
-                    WatchdRoot(startTab = startTab, deepLinks = deepLinks.receiveAsFlow())
+                    WatchdRoot(
+                        startTab = startTab,
+                        showMoviesTv = settings.showMoviesTvTab,
+                        showAnime = settings.showAnimeTab,
+                        deepLinks = deepLinks.receiveAsFlow(),
+                    )
                 }
             }
         }
