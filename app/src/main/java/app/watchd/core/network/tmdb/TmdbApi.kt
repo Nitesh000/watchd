@@ -33,6 +33,23 @@ interface TmdbApi {
         @Query("primary_release_year") movieYear: Int? = null,
         @Query("first_air_date_year") tvYear: Int? = null,
         @Query("include_adult") includeAdult: Boolean = false,
+        @Query("vote_average.gte") minRating: Double? = null,
+    ): TmdbPage<TmdbMediaDto>
+
+    /** TMDB's curated lists: popular, top_rated, now_playing, upcoming (movie); airing_today, on_the_air (tv). */
+    @GET("{mediaType}/{list}")
+    suspend fun list(
+        @Path("mediaType") mediaType: String,
+        @Path("list") list: String,
+        @Query("page") page: Int = 1,
+        @Query("region") region: String? = null,
+    ): TmdbPage<TmdbMediaDto>
+
+    @GET("{mediaType}/{id}/recommendations")
+    suspend fun recommendations(
+        @Path("mediaType") mediaType: String,
+        @Path("id") id: Long,
+        @Query("page") page: Int = 1,
     ): TmdbPage<TmdbMediaDto>
 
     @GET("genre/{mediaType}/list")

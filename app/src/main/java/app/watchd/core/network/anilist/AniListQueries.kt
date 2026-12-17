@@ -75,6 +75,57 @@ object AniListQueries {
         }
     """.trimIndent()
 
+    /**
+     * Every browse filter in one document. AniList ignores variables that are left out, so callers
+     * send only the filters that are set.
+     */
+    val BROWSE = """
+        query (
+          ${'$'}page: Int, ${'$'}perPage: Int, ${'$'}search: String, ${'$'}sort: [MediaSort], ${'$'}format: [MediaFormat],
+          ${'$'}status: MediaStatus, ${'$'}season: MediaSeason, ${'$'}year: Int, ${'$'}genres: [String],
+          ${'$'}isAdult: Boolean, ${'$'}minScore: Int, ${'$'}country: CountryCode
+        ) {
+          page: Page(page: ${'$'}page, perPage: ${'$'}perPage) {
+            pageInfo { hasNextPage currentPage }
+            media(
+              type: ANIME, search: ${'$'}search, sort: ${'$'}sort, format_in: ${'$'}format, status: ${'$'}status,
+              season: ${'$'}season, seasonYear: ${'$'}year, genre_in: ${'$'}genres, isAdult: ${'$'}isAdult,
+              averageScore_greater: ${'$'}minScore, countryOfOrigin: ${'$'}country
+            ) {
+              $MEDIA_CARD_FIELDS
+            }
+          }
+        }
+    """.trimIndent()
+
+    /** Daily trend points since a time; the caller sums them per show to rank a day, week or month. */
+    val TRENDS = """
+        query (${'$'}since: Int, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 50) {
+            pageInfo { hasNextPage currentPage }
+            mediaTrends(date_greater: ${'$'}since, sort: [TRENDING_DESC]) {
+              mediaId trending
+              media { type isAdult $MEDIA_CARD_FIELDS }
+            }
+          }
+        }
+    """.trimIndent()
+
+    /** Recommendations for a few seed shows, to build "Recommended for you". */
+    val RECOMMENDATIONS = """
+        query (${'$'}ids: [Int]) {
+          page: Page(page: 1, perPage: 10) {
+            pageInfo { hasNextPage currentPage }
+            media(id_in: ${'$'}ids, type: ANIME) {
+              id
+              recommendations(sort: RATING_DESC, perPage: 12) {
+                nodes { rating mediaRecommendation { type isAdult $MEDIA_CARD_FIELDS } }
+              }
+            }
+          }
+        }
+    """.trimIndent()
+
     val MEDIA = """
         query (${'$'}id: Int) {
           media: Media(id: ${'$'}id, type: ANIME) {

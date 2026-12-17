@@ -6,14 +6,17 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.watchd.core.data.auth.SignInResult
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.settings.SettingsRepository
-import app.watchd.core.data.settings.UserSettings
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.navigation.DeepLink
 import app.watchd.navigation.WatchdRoot
@@ -32,19 +35,30 @@ class MainActivity : ComponentActivity() {
 
     private val deepLinks = Channel<DeepLink>(Channel.CONFLATED)
 
+    /**
+     * The splash stays up until settings load (a few ms), so the first frame already has the
+     * user's theme and start tab and nothing flickers or jumps.
+     */
+    @Volatile private var settingsLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        installSplashScreen().setKeepOnScreenCondition { !settingsLoaded }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
-            val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
+            val loaded by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
+            val settings = loaded ?: return@setContent
+            SideEffect { settingsLoaded = true }
+            val startTab = remember { settings.startTab }
             WatchdTheme(
                 themeMode = settings.themeMode,
                 amoledBlack = settings.amoledBlack,
                 dynamicColor = settings.dynamicColor,
             ) {
-                WatchdRoot(deepLinks = deepLinks.receiveAsFlow())
+                CompositionLocalProvider(LocalDisplayPrefs provides settings.display) {
+                    WatchdRoot(startTab = startTab, deepLinks = deepLinks.receiveAsFlow())
+                }
             }
         }
     }

@@ -3,8 +3,13 @@ package app.watchd.feature.anime
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.watchd.core.common.AnimeSeason
+import app.watchd.core.data.anime.AnimeQuery
 import app.watchd.core.data.anime.AnimeRepository
+import app.watchd.core.data.anime.AnimeShelf
+import app.watchd.core.data.anime.TrendWindow
+import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.model.AiringEntry
 import app.watchd.core.model.AnimeItem
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,79 +26,120 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class AnimeView { Seasonal, Airing }
+/** One rail's content. */
+data class Rail<T>(val items: List<T> = emptyList(), val loading: Boolean = true, val failed: Boolean = false)
 
-data class AnimeUiState(
-    val view: AnimeView = AnimeView.Seasonal,
-    val airing: List<AiringEntry> = emptyList(),
-    val airingLoading: Boolean = false,
-    val airingError: String? = null,
+data class AnimeHomeState(
     val season: AnimeSeason,
-    val isCurrentSeason: Boolean,
-    val loading: Boolean = true,
-    val items: List<AnimeItem> = emptyList(),
-    val error: String? = null,
-)
+    val shelves: Map<AnimeShelf, Rail<AnimeItem>> = AnimeShelf.entries.associateWith { Rail() },
+    val topWindow: TrendWindow = TrendWindow.Week,
+    val top: Rail<AnimeItem> = Rail(),
+    val airingNext: Rail<AiringEntry> = Rail(),
+    val recommended: Rail<AnimeItem> = Rail(loading = false),
+) {
+    val allFailed: Boolean get() = shelves.values.all { it.failed } && top.failed
+}
 
+/**
+ * The Anime tab: a hero, a Top rail (today, week or month), airing next, picks based on what the
+ * user watched, and ready-made shelves that open the browse screen.
+ */
 @HiltViewModel
 class AnimeViewModel @Inject constructor(
     private val repository: AnimeRepository,
     private val settings: SettingsRepository,
+    private val history: HistoryRepository,
+    private val mappings: AnimeMappingDao,
     private val clock: Clock,
 ) : ViewModel() {
     private val currentSeason = AnimeSeason.of(LocalDate.now(clock))
-    private val _state = MutableStateFlow(AnimeUiState(season = currentSeason, isCurrentSeason = true))
-    val state: StateFlow<AnimeUiState> = _state.asStateFlow()
-    private var loadJob: Job? = null
+    private val _state = MutableStateFlow(AnimeHomeState(season = currentSeason))
+    val state: StateFlow<AnimeHomeState> = _state.asStateFlow()
+    private var topJob: Job? = null
 
     init {
-        load(currentSeason)
+        refresh()
     }
 
-    fun setView(view: AnimeView) {
-        _state.update { it.copy(view = view) }
-        if (view == AnimeView.Airing && _state.value.airing.isEmpty()) loadAiring()
+    fun refresh() {
+        _state.update { AnimeHomeState(season = currentSeason, topWindow = it.topWindow) }
+        AnimeShelf.entries.forEach(::loadShelf)
+        loadTop(_state.value.topWindow)
+        loadAiringNext()
+        loadRecommended()
     }
 
-    fun loadAiring() {
-        _state.update { it.copy(airingLoading = true, airingError = null) }
-        viewModelScope.launch {
-            try {
-                val now = clock.instant()
-                val hideAdult = settings.settings.first().hideAdult
-                val items = repository.airing(
-                    now.minus(Duration.ofHours(1)),
-                    now.plus(Duration.ofDays(7)),
-                    includeAdult = !hideAdult,
-                )
-                _state.update { it.copy(airing = items, airingLoading = false) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                _state.update { it.copy(airingLoading = false, airingError = e.message) }
+    fun setTopWindow(window: TrendWindow) {
+        if (window == _state.value.topWindow && !_state.value.top.failed) return
+        _state.update { it.copy(topWindow = window, top = Rail()) }
+        loadTop(window)
+    }
+
+    /** The browse screen's starting filters for a shelf. */
+    fun queryFor(shelf: AnimeShelf): AnimeQuery = shelf.query(currentSeason)
+
+    private suspend fun includeAdult() = !settings.settings.first().hideAdult
+
+    private fun loadShelf(shelf: AnimeShelf) = viewModelScope.launch {
+        val result = attempt {
+            repository.browse(shelf.query(currentSeason).copy(includeAdult = includeAdult()), page = 1, RAIL_SIZE).items
+        }
+        _state.update { s ->
+            s.copy(shelves = s.shelves + (shelf to Rail(result.orEmpty(), loading = false, failed = result == null)))
+        }
+    }
+
+    private fun loadTop(window: TrendWindow) {
+        topJob?.cancel()
+        topJob = viewModelScope.launch {
+            val result = attempt { repository.topTrending(window, clock.instant(), includeAdult()) }
+            _state.update {
+                it.copy(top = Rail(result.orEmpty().take(TOP_SIZE), loading = false, failed = result == null))
             }
         }
     }
 
-    fun previousSeason() = load(_state.value.season.previous())
-    fun nextSeason() = load(_state.value.season.next())
-    fun retry() = load(_state.value.season)
+    private fun loadAiringNext() = viewModelScope.launch {
+        val now = clock.instant()
+        val result = attempt {
+            repository.airing(now, now.plus(Duration.ofHours(AIRING_HOURS)), includeAdult(), maxPages = 1)
+                .sortedByDescending { it.popularity }
+                .take(RAIL_SIZE)
+                .sortedBy { it.airingAt }
+        }
+        _state.update { it.copy(airingNext = Rail(result.orEmpty(), loading = false, failed = result == null)) }
+    }
 
-    private fun load(season: AnimeSeason) {
-        loadJob?.cancel()
-        _state.update {
-            it.copy(season = season, isCurrentSeason = season == currentSeason, loading = true, error = null)
-        }
-        loadJob = viewModelScope.launch {
-            try {
-                val hideAdult = settings.settings.first().hideAdult
-                val items = repository.seasonal(season, includeAdult = !hideAdult)
-                _state.update { it.copy(loading = false, items = items) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message) }
-            }
-        }
+    /** Seeds are the anime shows the user watched most recently on Trakt, mapped to AniList. */
+    private fun loadRecommended() = viewModelScope.launch {
+        val watchedShows = history.history.first()
+            .filter { it.type == "episode" }
+            .mapNotNull { it.tmdbId }
+            .distinct()
+        if (watchedShows.isEmpty()) return@launch
+        val byShow = mappings.allByTmdbTv(watchedShows).groupBy { it.tmdbTvId }
+        val watched = byShow.values.flatten().map { it.anilistId }.toSet()
+        // The first AniList entry of each watched show, most recent show first.
+        val seeds = watchedShows.mapNotNull { id -> byShow[id]?.minByOrNull { it.season ?: 0 }?.anilistId }
+        if (seeds.isEmpty()) return@launch
+        _state.update { it.copy(recommended = Rail(loading = true)) }
+        val result = attempt { repository.recommendedFor(seeds, watched, includeAdult()) }
+        _state.update { it.copy(recommended = Rail(result.orEmpty(), loading = false, failed = result == null)) }
+    }
+
+    /** A failed rail shows nothing rather than an error; the rest of the page still works. */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private companion object {
+        const val RAIL_SIZE = 15
+        const val TOP_SIZE = 10
+        const val AIRING_HOURS = 24L
     }
 }

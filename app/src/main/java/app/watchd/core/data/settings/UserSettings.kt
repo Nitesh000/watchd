@@ -1,6 +1,13 @@
 package app.watchd.core.data.settings
 
+import app.watchd.core.designsystem.component.CatalogLayout
+import app.watchd.core.designsystem.component.DisplayPrefs
+import app.watchd.core.designsystem.component.PosterTitle
+
 enum class ThemeMode { System, Light, Dark }
+
+/** The tab the app opens on. */
+enum class StartTab { Continue, MoviesTv, Anime, Profile }
 
 /** How often the background sync runs. Exact air-time alerts are scheduled separately at each sync. */
 enum class FetchInterval(val hours: Long) {
@@ -24,4 +31,12 @@ data class UserSettings(
     val spoilerSafe: Boolean = false,
     val showSpecials: Boolean = false,
     val crashReportsOptIn: Boolean = false,
-)
+    /** Poster grid columns; 0 picks a count from the screen width. */
+    val gridColumns: Int = 0,
+    val posterTitle: PosterTitle = PosterTitle.Below,
+    val catalogLayout: CatalogLayout = CatalogLayout.Grid,
+    val showRatings: Boolean = true,
+    val startTab: StartTab = StartTab.Continue,
+) {
+    val display: DisplayPrefs get() = DisplayPrefs(gridColumns, posterTitle, catalogLayout, showRatings)
+}
