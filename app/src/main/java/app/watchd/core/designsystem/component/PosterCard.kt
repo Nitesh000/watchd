@@ -66,11 +66,17 @@ fun PosterCard(
                     fallbackBrush,
                 )
                 if (prefs.posterTitle == PosterTitle.Overlay) OverlayTitle(title, subtitle)
-                if (prefs.showRatings && rating != null) {
-                    RatingPill(rating, Modifier.align(Alignment.TopStart).padding(6.dp))
-                }
-                if (badge != null) {
-                    Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { badge() }
+                // Rating and badge stack in the top corner, so neither covers the other on
+                // narrow rail cards.
+                val showRating = prefs.showRatings && rating != null
+                if (showRating || badge != null) {
+                    Column(
+                        Modifier.align(Alignment.TopStart).padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (showRating) RatingPill(rating.orEmpty())
+                        badge?.invoke()
+                    }
                 }
             }
         }

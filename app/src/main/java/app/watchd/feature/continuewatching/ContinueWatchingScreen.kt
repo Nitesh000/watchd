@@ -52,6 +52,7 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -166,7 +167,7 @@ internal fun ContinueContent(
     ) {
         item(key = "header") { ContinueHeader(now) }
         item(key = "filter") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)) {
                 PillToggle(
                     options = ContinueFilter.entries.map { stringResource(it.label()) },
                     selectedIndex = state.filter.ordinal,
@@ -189,7 +190,7 @@ internal fun ContinueContent(
                     header(R.string.continue_upcoming)
                     item(key = "upcoming-row") {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            contentPadding = PaddingValues(horizontal = ScreenGutter),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             items(state.upcoming, key = {
@@ -215,7 +216,7 @@ internal fun ContinueContent(
                     header(R.string.continue_planned)
                     item(key = "planned-row") {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            contentPadding = PaddingValues(horizontal = ScreenGutter),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             items(state.watchlist, key = { "${it.type}-${it.traktId}" }) { item ->
@@ -271,7 +272,7 @@ private fun LazyListScope.header(title: Int) {
         Text(
             text = stringResource(title),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = ScreenGutter, end = ScreenGutter, top = 16.dp, bottom = 4.dp),
         )
     }
 }
@@ -279,7 +280,7 @@ private fun LazyListScope.header(title: Int) {
 private fun LazyListScope.skeletons() {
     item(key = "skeleton-upcoming") {
         LazyRow(
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = ScreenGutter, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             userScrollEnabled = false,
         ) {
@@ -293,7 +294,7 @@ private fun LazyListScope.skeletons() {
     }
     items(SKELETON_ROWS, key = { "skeleton-row-$it" }) {
         SkeletonBox(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(UP_NEXT_ROW_HEIGHT),
+            Modifier.fillMaxWidth().padding(horizontal = ScreenGutter).height(UP_NEXT_ROW_HEIGHT),
             MaterialTheme.shapes.large,
         )
     }

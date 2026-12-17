@@ -38,11 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +54,9 @@ import coil3.compose.AsyncImage
 /** Horizontal padding every discover screen uses for its content. */
 val ScreenGutter = 20.dp
 private val RailItemWidth = 128.dp
+private val RankGutter = 36.dp
 private val HeroHeight = 236.dp
+private const val HERO_TEXT_FADE_START = 0.6f
 private const val HERO_SCRIM_ALPHA = 0.88f
 private const val GLASS_ALPHA = 0.72f
 
@@ -209,19 +213,25 @@ private const val RAIL_SKELETONS = 5
 @Composable
 fun RankedItem(rank: Int, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) {
     val outline = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-    Box(modifier.width(RailItemWidth + 36.dp)) {
-        Text(
-            text = rank.toString(),
-            style = TextStyle(
-                fontSize = 96.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-6).sp,
-                drawStyle = Stroke(width = 5f),
-                color = outline,
-            ),
-            modifier = Modifier.align(Alignment.BottomStart).offset(x = (-4).dp, y = 26.dp),
-            maxLines = 1,
-        )
+    Box(modifier.width(RailItemWidth + RankGutter)) {
+        // The number sits on the poster's bottom edge, behind it, so it never runs into the
+        // title and subtitle under the poster.
+        Box(Modifier.width(RailItemWidth).height(RailItemWidth / POSTER_ASPECT_RATIO)) {
+            Text(
+                text = rank.toString(),
+                style = TextStyle(
+                    fontSize = 96.sp,
+                    lineHeight = 96.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-6).sp,
+                    drawStyle = Stroke(width = 5f),
+                    color = outline,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.Both),
+                ),
+                modifier = Modifier.align(Alignment.BottomStart).offset(x = (-4).dp, y = 16.dp),
+                maxLines = 1,
+            )
+        }
         Box(Modifier.align(Alignment.TopEnd).width(RailItemWidth)) { content(Modifier) }
     }
 }
@@ -256,6 +266,7 @@ fun HeroCarousel(items: List<HeroItem>, loading: Boolean, modifier: Modifier = M
         modifier = modifier.fillMaxWidth().height(HeroHeight),
     ) { index ->
         val item = items[index]
+        val drawInfo = carouselItemDrawInfo
         Surface(
             onClick = item.onClick,
             shape = MaterialTheme.shapes.extraLarge,
@@ -273,6 +284,14 @@ fun HeroCarousel(items: List<HeroItem>, loading: Boolean, modifier: Modifier = M
                     Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
+                        // Items are laid out full size and masked: keep the text at the visible
+                        // left edge and fade it out as the item shrinks to a sliver.
+                        .graphicsLayer {
+                            translationX = drawInfo.maskRect.left
+                            val range = (drawInfo.maxSize - drawInfo.minSize).coerceAtLeast(1f)
+                            val open = (drawInfo.size - drawInfo.minSize) / range
+                            alpha = ((open - HERO_TEXT_FADE_START) / (1f - HERO_TEXT_FADE_START)).coerceIn(0f, 1f)
+                        }
                         .background(
                             Brush.verticalGradient(
                                 listOf(Color.Transparent, Color.Black.copy(alpha = HERO_SCRIM_ALPHA)),
