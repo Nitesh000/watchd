@@ -134,4 +134,30 @@ object AniListQueries {
           }
         }
     """.trimIndent()
+
+    /** A voice actor or other staff member: profile, voice roles (anime and manga) and staff work. */
+    val STAFF = """
+        query (${'$'}id: Int) {
+          staff: Staff(id: ${'$'}id) {
+            id
+            name { full native userPreferred }
+            image { large }
+            description(asHtml: false)
+            primaryOccupations
+            dateOfBirth { year month day }
+            dateOfDeath { year month day }
+            age homeTown yearsActive favourites siteUrl
+            characterMedia(perPage: 50, sort: [POPULARITY_DESC]) {
+              edges {
+                characterRole
+                node { $MEDIA_CARD_FIELDS type isAdult }
+                characters { id name { userPreferred } image { large } }
+              }
+            }
+            staffMedia(perPage: 25, sort: [POPULARITY_DESC], type: ANIME) {
+              edges { staffRole node { $MEDIA_CARD_FIELDS type isAdult } }
+            }
+          }
+        }
+    """.trimIndent()
 }

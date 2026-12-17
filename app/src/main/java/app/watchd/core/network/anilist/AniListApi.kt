@@ -19,6 +19,9 @@ interface AniListApi {
     suspend fun airing(@Body body: GraphQlRequest): GraphQlResponse<AiringPageData>
 
     @POST(".")
+    suspend fun staff(@Body body: GraphQlRequest): GraphQlResponse<StaffData>
+
+    @POST(".")
     suspend fun trends(@Body body: GraphQlRequest): GraphQlResponse<TrendPageData>
 
     @POST(".")

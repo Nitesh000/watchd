@@ -220,6 +220,7 @@ internal fun LazyListScope.titleSections(
     onOpenTitle: (MediaItem) -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenSeason: (Int) -> Unit,
+    onOpenPerson: (Person) -> Unit = {},
 ) {
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
@@ -229,7 +230,7 @@ internal fun LazyListScope.titleSections(
         item(key = "providers") { WhereToWatch(providers, onOpenUrl) }
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
-    if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast) }
+    if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
     if (details.type == MediaType.Tv &&
         details.seasons.isNotEmpty()
     ) {
@@ -437,7 +438,7 @@ private val VIDEO_WIDTH = 240.dp
 private const val VIDEO_ASPECT = 16f / 9f
 
 @Composable
-private fun Cast(cast: List<Person>) {
+private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.title_cast))
         LazyRow(
@@ -445,7 +446,10 @@ private fun Cast(cast: List<Person>) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(cast, key = { it.id }) { person ->
-                Column(Modifier.width(CAST_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    Modifier.width(CAST_WIDTH).clip(MaterialTheme.shapes.medium).clickable { onOpen(person) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,

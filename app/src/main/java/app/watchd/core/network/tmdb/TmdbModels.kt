@@ -160,3 +160,40 @@ data class TmdbEpisodeDto(
     val runtime: Int? = null,
     @SerialName("vote_average") val voteAverage: Double? = null,
 )
+
+@Serializable
+data class TmdbPersonDto(
+    val id: Long,
+    val name: String,
+    val biography: String? = null,
+    val birthday: String? = null,
+    val deathday: String? = null,
+    @SerialName("place_of_birth") val placeOfBirth: String? = null,
+    @SerialName("profile_path") val profilePath: String? = null,
+    @SerialName("known_for_department") val knownForDepartment: String? = null,
+    @SerialName("combined_credits") val combinedCredits: TmdbCombinedCredits? = null,
+)
+
+@Serializable
+data class TmdbCombinedCredits(
+    val cast: List<TmdbPersonCredit> = emptyList(),
+    val crew: List<TmdbPersonCredit> = emptyList(),
+)
+
+/** One credit of a person: a movie or a show, as cast (with [character]) or crew (with [job]). */
+@Serializable
+data class TmdbPersonCredit(
+    val id: Long,
+    @SerialName("media_type") val mediaType: String? = null,
+    val title: String? = null,
+    val name: String? = null,
+    val character: String? = null,
+    val job: String? = null,
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("release_date") val releaseDate: String? = null,
+    @SerialName("first_air_date") val firstAirDate: String? = null,
+    @SerialName("vote_average") val voteAverage: Double = 0.0,
+    @SerialName("vote_count") val voteCount: Int = 0,
+    val popularity: Double = 0.0,
+    @SerialName("episode_count") val episodeCount: Int? = null,
+)

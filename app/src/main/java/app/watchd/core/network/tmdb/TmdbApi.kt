@@ -67,6 +67,12 @@ interface TmdbApi {
         @Query("append_to_response") append: String = DETAIL_APPENDS,
     ): TmdbDetailsDto
 
+    @GET("person/{id}")
+    suspend fun person(
+        @Path("id") id: Long,
+        @Query("append_to_response") append: String = "combined_credits",
+    ): TmdbPersonDto
+
     @GET("tv/{id}/season/{season}")
     suspend fun season(@Path("id") id: Long, @Path("season") season: Int): TmdbSeasonDto
 

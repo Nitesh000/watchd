@@ -12,6 +12,7 @@ import app.watchd.core.common.Season
 import app.watchd.core.data.anime.AnimeShelf
 import app.watchd.core.data.anime.TrendWindow
 import app.watchd.core.data.media.MediaShelf
+import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.ContinueFilter
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
@@ -29,6 +30,9 @@ import app.watchd.feature.continuewatching.ContinueContent
 import app.watchd.feature.continuewatching.ContinueUiState
 import app.watchd.feature.movies.MoviesHomeState
 import app.watchd.feature.movies.MoviesTvHome
+import app.watchd.feature.person.PersonContent
+import app.watchd.feature.person.PersonUiState
+import app.watchd.navigation.PersonRoute
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
 import org.junit.Rule
@@ -152,6 +156,21 @@ class ScreenshotTest {
             }
         }
         capture("anime_list_layout")
+    }
+
+    @Test
+    fun personVoiceActor() {
+        val state = PersonUiState(
+            route = PersonRoute(PersonSource.AniList.name, 95185, "Kana Hanazawa"),
+            details = Fixtures.staff(),
+            loading = false,
+        )
+        compose.setContent {
+            AppFrame {
+                PersonContent(state, onBack = {}, onOpenCredit = {}, onGroup = {}, onRetry = {})
+            }
+        }
+        capture("person_voice_actor")
     }
 }
 

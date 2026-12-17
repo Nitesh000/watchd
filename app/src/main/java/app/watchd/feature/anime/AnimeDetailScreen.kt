@@ -30,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeRef
 import app.watchd.feature.title.TitleBodySkeleton
 import app.watchd.feature.title.openUrl
@@ -50,6 +51,7 @@ fun AnimeDetailScreen(
     onShare: (aniListId: Long) -> Unit,
     modifier: Modifier = Modifier,
     onOpenGenre: (String) -> Unit = {},
+    onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     viewModel: AnimeDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -97,6 +99,7 @@ fun AnimeDetailScreen(
                             onOpenAnime = onOpenAnime,
                             onOpenUrl = { openUrl(context, it) },
                             onOpenGenre = onOpenGenre,
+                            onOpenVoiceActor = onOpenVoiceActor,
                         )
                     }
                     state.loading -> item(key = "loading") { TitleBodySkeleton() }

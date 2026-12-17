@@ -1,0 +1,230 @@
+package app.watchd.core.data.person
+
+import app.watchd.core.data.anime.cleanDescription
+import app.watchd.core.model.MediaType
+import app.watchd.core.network.anilist.AniFuzzyDate
+import app.watchd.core.network.anilist.AniListApi
+import app.watchd.core.network.anilist.AniListQueries
+import app.watchd.core.network.anilist.AniMediaDto
+import app.watchd.core.network.anilist.AniStaffDto
+import app.watchd.core.network.anilist.GraphQlRequest
+import app.watchd.core.network.tmdb.TmdbApi
+import app.watchd.core.network.tmdb.TmdbPersonCredit
+import app.watchd.core.network.tmdb.TmdbPersonDto
+import java.io.IOException
+import java.time.LocalDate
+import java.time.Period
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+enum class PersonSource { Tmdb, AniList }
+
+/** Where tapping a credit goes. */
+sealed interface CreditTarget {
+    data class Title(val tmdbId: Long, val type: MediaType) : CreditTarget
+    data class Anime(val aniListId: Long) : CreditTarget
+}
+
+/**
+ * One title in a filmography. [role] is the character or job; for voice roles [characterImageUrl]
+ * is the character's face, shown on the poster.
+ */
+data class PersonCredit(
+    val key: String,
+    val title: String,
+    val posterUrl: String?,
+    val role: String?,
+    val year: Int?,
+    val score: String?,
+    val target: CreditTarget,
+    val characterImageUrl: String? = null,
+    val isMain: Boolean = false,
+)
+
+enum class CreditGroup { KnownFor, VoiceRoles, Movies, Tv, Crew, StaffWork }
+
+data class PersonDetails(
+    val name: String,
+    val nativeName: String?,
+    val imageUrl: String?,
+    val occupation: String?,
+    val bio: String?,
+    val born: LocalDate?,
+    val bornYear: Int?,
+    val died: LocalDate?,
+    val age: Int?,
+    val from: String?,
+    val activeSince: Int?,
+    val favourites: Int?,
+    val credits: Map<CreditGroup, List<PersonCredit>>,
+) {
+    val creditCount: Int get() = credits.filterKeys { it != CreditGroup.KnownFor }.values.sumOf { it.size }
+}
+
+/** Cast and crew pages from TMDB, voice actor and staff pages from AniList. */
+@Singleton
+class PersonRepository @Inject constructor(
+    private val tmdb: TmdbApi,
+    private val aniList: AniListApi,
+) {
+    suspend fun person(source: PersonSource, id: Long, includeAdult: Boolean, today: LocalDate): PersonDetails =
+        when (source) {
+            PersonSource.Tmdb -> tmdb.person(id).toDetails(today)
+            PersonSource.AniList -> {
+                val response = aniList.staff(GraphQlRequest(AniListQueries.STAFF, buildJsonObject { put("id", id) }))
+                response.errors.firstOrNull()?.let { throw IOException(it.message) }
+                val staff = response.data?.staff ?: throw IOException("Staff $id not found")
+                staff.toDetails(includeAdult)
+            }
+        }
+}
+
+private const val KNOWN_FOR = 12
+private const val YEAR_LENGTH = 4
+
+internal fun TmdbPersonDto.toDetails(today: LocalDate): PersonDetails {
+    val born = birthday?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val died = deathday?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val cast = combinedCredits?.cast.orEmpty().filter { it.mediaType == "movie" || it.mediaType == "tv" }
+    val crew = combinedCredits?.crew.orEmpty().filter { it.mediaType == "movie" || it.mediaType == "tv" }
+    // Talk shows and award nights rack up hundreds of "Self" credits; keep them out of Known for.
+    val knownFor = cast.filterNot { it.character.orEmpty().contains("Self", ignoreCase = true) }
+        .distinctBy { it.mediaType to it.id }
+        .sortedByDescending { it.voteCount * (1 + it.popularity / 100) }
+        .take(KNOWN_FOR)
+    val byDate = compareByDescending<TmdbPersonCredit> { it.date() ?: "9999" }
+    return PersonDetails(
+        name = name,
+        nativeName = null,
+        imageUrl = TmdbApi.poster(profilePath, size = "h632"),
+        occupation = knownForDepartment,
+        bio = biography?.trim()?.takeIf { it.isNotEmpty() },
+        born = born,
+        bornYear = born?.year,
+        died = died,
+        age = born?.let { Period.between(it, died ?: today).years },
+        from = placeOfBirth,
+        activeSince = null,
+        favourites = null,
+        credits = buildMap {
+            put(CreditGroup.KnownFor, knownFor.map { it.toCredit(it.character) })
+            put(
+                CreditGroup.Movies,
+                cast.filter { it.mediaType == "movie" }.distinctBy { it.id }.sortedWith(byDate)
+                    .map { it.toCredit(it.character) },
+            )
+            put(
+                CreditGroup.Tv,
+                cast.filter { it.mediaType == "tv" }.distinctBy { it.id }.sortedWith(byDate)
+                    .map { it.toCredit(it.character) },
+            )
+            put(
+                CreditGroup.Crew,
+                crew.groupBy { it.mediaType to it.id }.values.map { jobs ->
+                    jobs.first().toCredit(jobs.mapNotNull { it.job }.distinct().joinToString(", "))
+                }.sortedWith(compareByDescending { it.year ?: Int.MAX_VALUE }),
+            )
+        }.filterValues { it.isNotEmpty() },
+    )
+}
+
+private fun TmdbPersonCredit.date(): String? = (releaseDate ?: firstAirDate)?.takeIf { it.length >= YEAR_LENGTH }
+
+private fun TmdbPersonCredit.toCredit(role: String?): PersonCredit {
+    val type = if (mediaType == "tv") MediaType.Tv else MediaType.Movie
+    return PersonCredit(
+        key = "$mediaType-$id",
+        title = title ?: name.orEmpty(),
+        posterUrl = TmdbApi.poster(posterPath),
+        role = role?.takeIf { it.isNotBlank() },
+        year = date()?.take(YEAR_LENGTH)?.toIntOrNull(),
+        score = voteAverage.takeIf { voteCount > 0 && it > 0 }?.let { "%.1f".format(java.util.Locale.ROOT, it) },
+        target = CreditTarget.Title(id, type),
+    )
+}
+
+internal fun AniStaffDto.toDetails(includeAdult: Boolean): PersonDetails {
+    fun AniMediaDto.allowed() = includeAdult || !isAdult
+    val voice = characterMedia?.edges.orEmpty().filter { it.node.allowed() && it.node.type != "MANGA" }
+    val voiceRoles = voice.flatMap { edge ->
+        edge.characters.filterNotNull().ifEmpty { listOf(null) }.map { character ->
+            edge.node.toCredit(
+                key = "voice-${edge.node.id}-${character?.id}",
+                role = character?.name?.userPreferred,
+                characterImageUrl = character?.image?.large,
+                isMain = edge.characterRole == "MAIN",
+            )
+        }
+    }.distinctBy { it.key }
+    val staffWork = staffMedia?.edges.orEmpty().filter { it.node.allowed() }
+        .groupBy { it.node.id }.values.map { edges ->
+            edges.first().node.toCredit(
+                key = "staff-${edges.first().node.id}",
+                role = edges.mapNotNull { it.staffRole }.distinct().joinToString(", "),
+            )
+        }
+    return PersonDetails(
+        name = name.userPreferred ?: name.full.orEmpty(),
+        nativeName = name.native?.takeIf { it != name.userPreferred },
+        imageUrl = image?.large,
+        occupation = primaryOccupations.joinToString(", ").ifEmpty { null },
+        bio = cleanDescription(description)?.let(::stripAniMarkdown),
+        born = dateOfBirth?.toLocalDate(),
+        bornYear = dateOfBirth?.year,
+        died = dateOfDeath?.toLocalDate(),
+        age = age,
+        from = homeTown,
+        activeSince = yearsActive.firstOrNull(),
+        favourites = favourites,
+        credits = buildMap {
+            put(CreditGroup.KnownFor, voiceRoles.filter { it.isMain }.distinctBy { it.target }.take(KNOWN_FOR))
+            put(CreditGroup.VoiceRoles, voiceRoles.sortedWith(compareByDescending { it.year ?: Int.MAX_VALUE }))
+            put(CreditGroup.StaffWork, staffWork)
+        }.filterValues { it.isNotEmpty() },
+    )
+}
+
+private fun AniMediaDto.toCredit(
+    key: String,
+    role: String?,
+    characterImageUrl: String? = null,
+    isMain: Boolean = false,
+) = PersonCredit(
+    key = key,
+    title = title.display,
+    posterUrl = coverImage?.extraLarge ?: coverImage?.large,
+    role = role?.takeIf { it.isNotBlank() },
+    year = seasonYear,
+    score = averageScore?.let { "$it%" },
+    target = CreditTarget.Anime(id),
+    characterImageUrl = characterImageUrl,
+    isMain = isMain,
+)
+
+private fun AniFuzzyDate.toLocalDate(): LocalDate? {
+    val y = year ?: return null
+    val m = month ?: return null
+    val d = day ?: return null
+    return runCatching { LocalDate.of(y, m, d) }.getOrNull()
+}
+
+private val SPOILER = Regex("~!(.*?)!~", RegexOption.DOT_MATCHES_ALL)
+private val LINK = Regex("""\[([^\]]+)]\([^)]*\)""")
+private val EMPHASIS = Regex("""(__|\*\*)(.+?)\1""")
+
+private val LINK_ROW_LEFTOVER = Regex("""[\s|,/·•-]*""")
+
+/**
+ * AniList staff bios use markdown: links, bold and `~! spoilers !~`. Keep the words, drop the marks,
+ * and drop rows that are only links ("Website | Twitter | Instagram").
+ */
+internal fun stripAniMarkdown(text: String): String = text
+    .replace(SPOILER, "")
+    .lines()
+    .filterNot { line -> LINK.containsMatchIn(line) && LINK.replace(line, "").matches(LINK_ROW_LEFTOVER) }
+    .joinToString("\n")
+    .replace(LINK, "$1")
+    .replace(EMPHASIS, "$2")
+    .trim()

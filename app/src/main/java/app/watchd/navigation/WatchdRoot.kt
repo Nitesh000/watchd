@@ -50,6 +50,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.watchd.R
+import app.watchd.core.data.person.CreditTarget
+import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.StartTab
 import app.watchd.core.designsystem.component.FloatingNavBar
 import app.watchd.core.designsystem.component.FloatingNavItem
@@ -70,6 +72,7 @@ import app.watchd.feature.episodes.SeasonScreen
 import app.watchd.feature.movies.MediaBrowseScreen
 import app.watchd.feature.movies.MediaShelfScreen
 import app.watchd.feature.movies.MoviesTvScreen
+import app.watchd.feature.person.PersonScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.AboutScreen
@@ -245,6 +248,8 @@ private fun NavGraphBuilder.graph(navController: NavController) {
     tabs(navController)
     browsePages(navController)
     detailPages(navController)
+    personPage(navController)
+    animePage(navController)
 }
 
 private fun NavGraphBuilder.tabs(navController: NavController) {
@@ -292,7 +297,25 @@ private fun NavGraphBuilder.browsePages(navController: NavController) {
     }
 }
 
-private fun NavGraphBuilder.detailPages(navController: NavController) {
+private fun NavGraphBuilder.personPage(navController: NavController) {
+    destination<PersonRoute> {
+        PersonScreen(
+            onBack = navController::navigateUp,
+            onOpenCredit = { credit ->
+                when (val target = credit.target) {
+                    is CreditTarget.Title ->
+                        navController.navigate(
+                            TitleRoute(target.type.name, target.tmdbId, credit.title, credit.posterUrl),
+                        )
+                    is CreditTarget.Anime ->
+                        navController.navigate(AnimeDetailRoute(target.aniListId, credit.title, credit.posterUrl))
+                }
+            },
+        )
+    }
+}
+
+private fun NavGraphBuilder.animePage(navController: NavController) {
     destination<AnimeDetailRoute> {
         AnimeDetailScreen(
             onOpenAnime = { navController.navigate(AnimeDetailRoute(it.id, it.title, it.coverUrl)) },
@@ -305,8 +328,23 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onBack = navController::navigateUp,
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
             onOpenGenre = { navController.navigate(AnimeBrowseRoute(genre = it)) },
+            onOpenVoiceActor = { character ->
+                character.voiceActorId?.let { id ->
+                    navController.navigate(
+                        PersonRoute(
+                            PersonSource.AniList.name,
+                            id,
+                            character.voiceActor.orEmpty(),
+                            character.voiceActorImageUrl,
+                        ),
+                    )
+                }
+            },
         )
     }
+}
+
+private fun NavGraphBuilder.detailPages(navController: NavController) {
     destination<SettingsRoute> {
         SettingsScreen(
             onOpenStats = { navController.navigate(StatsRoute) },
@@ -333,6 +371,9 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onBack = navController::navigateUp,
             onShare = { type, id ->
                 navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, id, type.name))
+            },
+            onOpenPerson = { person ->
+                navController.navigate(PersonRoute(PersonSource.Tmdb.name, person.id, person.name, person.profileUrl))
             },
         )
     }

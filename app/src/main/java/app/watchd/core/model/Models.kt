@@ -98,6 +98,7 @@ data class AnimeCharacter(
     val imageUrl: String?,
     val voiceActor: String?,
     val voiceActorImageUrl: String?,
+    val voiceActorId: Long? = null,
 )
 
 data class AnimeRef(val id: Long, val title: String, val coverUrl: String?, val format: String?, val relation: String?)
