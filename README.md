@@ -43,9 +43,13 @@ Requirements: JDK 21 and the Android SDK (compile SDK 37.2).
    # Sign-in uses PKCE, so only the client ID is needed.
    TRAKT_CLIENT_ID=...
    # TRAKT_CLIENT_SECRET=...   (optional: only for Trakt apps that were issued a secret)
+
+   # https://anilist.co/settings/developer  (redirect URL: watchd://auth/anilist)
+   # Only for AniList sign-in and list sync; browsing AniList needs no key.
+   ANILIST_CLIENT_ID=...
    ```
 
-   All keys are optional for a debug build. Screens that need a missing key say so. AniList needs no key.
+   All keys are optional for a debug build. Screens that need a missing key say so.
 
 3. Build and check:
 

@@ -23,6 +23,7 @@ Read `docs/PLAN.md` for the product plan and `docs/ARCHITECTURE.md` for the stru
 - Composables read the locale with `currentLocale()`, never `Locale.getDefault()` (Compose lint).
 - Full-bleed screens use `contentWindowInsets = WindowInsets(0)` and still apply the Scaffold padding.
 - Trakt sign-in uses PKCE: only `TRAKT_CLIENT_ID` is required; a client secret is optional.
+- AniList sign-in uses the implicit grant: only `ANILIST_CLIENT_ID`. The token lives in its own `anilist_auth` DataStore (excluded from backups) and is sent on every AniList request when present; a 401 retries signed out.
 - Background work goes through `SyncWorker`. Add post-sync work as a `SyncHook` multibinding.
 
 ## Progress (build order from the plan)
