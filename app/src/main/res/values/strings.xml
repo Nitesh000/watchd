@@ -55,7 +55,8 @@
     <string name="continue_empty_body">Follow shows or add titles to your Trakt watchlist and they will show up here.</string>
     <string name="sign_in_failed">Couldn\'t sign in to Trakt: %1$s</string>
     <string name="sign_in_success">Signed in to Trakt</string>
-    <string name="trakt_not_configured">Trakt isn\'t configured in this build. Add TRAKT_CLIENT_ID and TRAKT_CLIENT_SECRET to local.properties.</string>
+    <string name="sign_in_expired">That Trakt sign-in has expired. Please sign in again.</string>
+    <string name="trakt_not_configured">Trakt isn\'t configured in this build. Add TRAKT_CLIENT_ID to local.properties.</string>
 
     <!-- Movies & TV -->
     <string name="movies_trending">Trending this week</string>

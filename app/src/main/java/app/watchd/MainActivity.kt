@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
             val message = when (val result = traktAuth.completeSignIn(uri)) {
                 SignInResult.Success -> getString(R.string.sign_in_success)
                 SignInResult.Cancelled -> null
+                SignInResult.Expired -> getString(R.string.sign_in_expired)
                 is SignInResult.Failed -> getString(R.string.sign_in_failed, result.message.orEmpty())
             }
             message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show() }

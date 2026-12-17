@@ -8,11 +8,9 @@ import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktRevokeRequest
 import app.watchd.core.network.trakt.TraktToken
 import app.watchd.core.network.trakt.TraktTokenRequest
-import java.security.SecureRandom
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.io.encoding.Base64
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,12 +18,17 @@ import kotlinx.coroutines.sync.withLock
 sealed interface SignInResult {
     data object Success : SignInResult
     data object Cancelled : SignInResult
+
+    /** The redirect came back with no matching sign-in started on this device. */
+    data object Expired : SignInResult
     data class Failed(val message: String?) : SignInResult
 }
 
 /**
- * Trakt OAuth (authorization-code flow through a Custom Tab). The redirect `watchd://auth/trakt`
- * comes back to MainActivity, which hands the URI to [completeSignIn].
+ * Trakt OAuth: the authorization-code flow with PKCE, through a Custom Tab. The redirect
+ * `watchd://auth/trakt` comes back to MainActivity, which hands the URI to [completeSignIn].
+ * Only a client ID is needed. A client secret is sent too if the build has one, for Trakt apps
+ * created before PKCE.
  */
 @Singleton
 class TraktAuthRepository @Inject constructor(
@@ -36,20 +39,28 @@ class TraktAuthRepository @Inject constructor(
     private val clock: Clock,
 ) {
     val session: StateFlow<TraktSession?> = store.session
-    val isConfigured: Boolean get() = BuildConfig.TRAKT_CLIENT_ID.isNotBlank() &&
-        BuildConfig.TRAKT_CLIENT_SECRET.isNotBlank()
+    val isConfigured: Boolean get() = BuildConfig.TRAKT_CLIENT_ID.isNotBlank()
+
+    private val clientSecret: String? get() = BuildConfig.TRAKT_CLIENT_SECRET.ifBlank { null }
 
     private val refreshMutex = Mutex()
-    private var pendingState: String? = null
+    private var pending: PendingSignIn? = null
 
-    /** Builds the authorize URL and remembers the anti-CSRF state to check on return. */
+    /**
+     * Builds the authorize URL with a fresh anti-CSRF state and PKCE challenge. Both are kept in
+     * memory and in the auth store, to check and use when the redirect comes back.
+     */
     fun authorizeUrl(): Uri {
-        val state = randomState().also { pendingState = it }
+        val sign = PendingSignIn(state = Pkce.randomToken(STATE_BYTES), codeVerifier = Pkce.newVerifier())
+        pending = sign
+        store.savePending(sign)
         return Uri.parse(TraktApi.AUTHORIZE_URL).buildUpon()
             .appendQueryParameter("response_type", "code")
             .appendQueryParameter("client_id", BuildConfig.TRAKT_CLIENT_ID)
             .appendQueryParameter("redirect_uri", BuildConfig.TRAKT_REDIRECT_URI)
-            .appendQueryParameter("state", state)
+            .appendQueryParameter("state", sign.state)
+            .appendQueryParameter("code_challenge", Pkce.challenge(sign.codeVerifier))
+            .appendQueryParameter("code_challenge_method", Pkce.METHOD)
             .build()
     }
 
@@ -59,14 +70,18 @@ class TraktAuthRepository @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     suspend fun completeSignIn(uri: Uri): SignInResult {
         val code = uri.getQueryParameter("code") ?: return SignInResult.Cancelled
-        val expected = pendingState
-        // State is only kept in memory; if the process died during sign-in we accept the code.
-        if (expected != null && uri.getQueryParameter("state") != expected) {
+        // From memory, or from the store if the process was killed while the Custom Tab was open.
+        val expected = pending ?: store.pending()
+            ?: return SignInResult.Expired
+        if (uri.getQueryParameter("state") != expected.state) {
             return SignInResult.Failed("State mismatch")
         }
-        pendingState = null
+        pending = null
+        store.clearPending()
         return try {
-            val token = api.exchangeCode(tokenRequest(code = code, grantType = "authorization_code"))
+            val token = api.exchangeCode(
+                tokenRequest(code = code, codeVerifier = expected.codeVerifier, grantType = "authorization_code"),
+            )
             store.save(token.toSession(username = null))
             val username = runCatching { api.userSettings().user.username }.getOrNull()
             store.save(token.toSession(username))
@@ -108,9 +123,9 @@ class TraktAuthRepository @Inject constructor(
             runCatching {
                 api.revoke(
                     TraktRevokeRequest(
-                        session.accessToken,
-                        BuildConfig.TRAKT_CLIENT_ID,
-                        BuildConfig.TRAKT_CLIENT_SECRET,
+                        token = session.accessToken,
+                        clientId = BuildConfig.TRAKT_CLIENT_ID,
+                        clientSecret = clientSecret,
                     ),
                 )
             }
@@ -124,11 +139,17 @@ class TraktAuthRepository @Inject constructor(
         historyDao.clear()
     }
 
-    private fun tokenRequest(code: String? = null, refreshToken: String? = null, grantType: String) = TraktTokenRequest(
+    private fun tokenRequest(
+        code: String? = null,
+        codeVerifier: String? = null,
+        refreshToken: String? = null,
+        grantType: String,
+    ) = TraktTokenRequest(
         code = code,
         refreshToken = refreshToken,
         clientId = BuildConfig.TRAKT_CLIENT_ID,
-        clientSecret = BuildConfig.TRAKT_CLIENT_SECRET,
+        clientSecret = clientSecret,
+        codeVerifier = codeVerifier,
         redirectUri = BuildConfig.TRAKT_REDIRECT_URI,
         grantType = grantType,
     )
@@ -139,11 +160,6 @@ class TraktAuthRepository @Inject constructor(
         expiresAt = createdAt + expiresIn,
         username = username,
     )
-
-    private fun randomState(): String {
-        val bytes = ByteArray(STATE_BYTES).also { SecureRandom().nextBytes(it) }
-        return Base64.UrlSafe.encode(bytes).trimEnd('=')
-    }
 
     private companion object {
         const val STATE_BYTES = 24

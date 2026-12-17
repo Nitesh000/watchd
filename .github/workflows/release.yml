@@ -1,20 +1,31 @@
 name: Release
 
-# Builds a signed App Bundle and uploads it to the Play Store internal track.
-# Required repository secrets:
-#   WATCHD_KEYSTORE_BASE64, WATCHD_KEYSTORE_PASSWORD, WATCHD_KEY_ALIAS, WATCHD_KEY_PASSWORD
-#   TMDB_READ_TOKEN, TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET
-#   PLAY_SERVICE_ACCOUNT_JSON (a Google Play service account with release permissions)
+# Builds a signed APK and App Bundle and publishes a GitHub Release with the APK attached.
+# The release tag is v<versionName> from app/build.gradle.kts; the workflow creates it if needed.
+# Uploading to Google Play happens only when PLAY_SERVICE_ACCOUNT_JSON is set.
+#
+# Secrets (repository or `play-store` environment):
+#   Required: WATCHD_KEYSTORE_BASE64, WATCHD_KEYSTORE_PASSWORD, WATCHD_KEY_ALIAS, WATCHD_KEY_PASSWORD
+#   For a working app: TMDB_READ_TOKEN, TRAKT_CLIENT_ID
+#   Optional: TRAKT_CLIENT_SECRET (only for Trakt apps that were issued one; PKCE apps have none)
+#   Optional: PLAY_SERVICE_ACCOUNT_JSON (a Google Play service account with release permissions)
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       track:
-        description: Play track
+        description: Play track (used only when PLAY_SERVICE_ACCOUNT_JSON is set)
         default: internal
         type: choice
         options: [internal, alpha, beta, production]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -28,9 +39,42 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read version
+        id: version
+        run: |
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
+          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
+          tag="v$name"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName $name in app/build.gradle.kts."
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check secrets
+        id: secrets
+        env:
+          HAS_KEYSTORE: ${{ secrets.WATCHD_KEYSTORE_BASE64 != '' && secrets.WATCHD_KEYSTORE_PASSWORD != '' && secrets.WATCHD_KEY_ALIAS != '' && secrets.WATCHD_KEY_PASSWORD != '' }}
+          HAS_TMDB: ${{ secrets.TMDB_READ_TOKEN != '' }}
+          HAS_TRAKT: ${{ secrets.TRAKT_CLIENT_ID != '' }}
+          HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          if [ "$HAS_KEYSTORE" != true ]; then
+            echo "::error::The four WATCHD_KEYSTORE_* / WATCHD_KEY_* signing secrets are required. See docs/RELEASE.md."
+            exit 1
+          fi
+          [ "$HAS_TMDB" = true ] || echo "::warning::TMDB_READ_TOKEN isn't set: movie and TV screens won't load in this build."
+          [ "$HAS_TRAKT" = true ] || echo "::warning::TRAKT_CLIENT_ID isn't set: Trakt sign-in is disabled in this build."
+          [ "$HAS_PLAY" = true ] || echo "::notice::PLAY_SERVICE_ACCOUNT_JSON isn't set, so the Play upload is skipped."
+          echo "play=$HAS_PLAY" >> "$GITHUB_OUTPUT"
+
       - name: Decode keystore
         run: echo "${{ secrets.WATCHD_KEYSTORE_BASE64 }}" | base64 -d > release.jks
-      - name: Build signed bundle
+
+      - name: Build signed APK and bundle
         env:
           WATCHD_KEYSTORE_FILE: release.jks
           WATCHD_KEYSTORE_PASSWORD: ${{ secrets.WATCHD_KEYSTORE_PASSWORD }}
@@ -39,16 +83,44 @@ jobs:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
-        run: ./gradlew bundleRelease
-      # Kept so the first bundle can be uploaded by hand: Play rejects API uploads until one exists.
-      - name: Save bundle
+        run: |
+          ./gradlew assembleRelease bundleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/watchd-${{ steps.version.outputs.name }}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/watchd-${{ steps.version.outputs.name }}.aab"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f release.jks
+
+      - name: Save build outputs
         uses: actions/upload-artifact@v4
         with:
-          name: watchd-${{ github.ref_name }}
+          name: watchd-${{ steps.version.outputs.name }}
           path: |
-            app/build/outputs/bundle/release/app-release.aab
+            dist/
             app/build/outputs/mapping/release/mapping.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          [ -f "$notes" ] || { echo "Watchd $NAME" > /tmp/notes.txt; notes=/tmp/notes.txt; }
+          prerelease=""
+          case "$NAME" in 0.*) prerelease="--prerelease" ;; esac
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "dist/watchd-$NAME.apk" --clobber
+          else
+            gh release create "$TAG" "dist/watchd-$NAME.apk" --target "$GITHUB_SHA" \
+              --title "Watchd $NAME" --notes-file "$notes" $prerelease
+          fi
+
       - name: Upload to Play Store
+        if: steps.secrets.outputs.play == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -57,6 +129,3 @@ jobs:
           track: ${{ inputs.track || 'internal' }}
           status: ${{ (inputs.track || 'internal') == 'internal' && 'completed' || 'draft' }}
           mappingFile: app/build/outputs/mapping/release/mapping.txt
-      - name: Remove keystore
-        if: always()
-        run: rm -f release.jks

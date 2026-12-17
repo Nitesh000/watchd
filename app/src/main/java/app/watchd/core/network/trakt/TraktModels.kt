@@ -8,7 +8,9 @@ data class TraktTokenRequest(
     val code: String? = null,
     @SerialName("refresh_token") val refreshToken: String? = null,
     @SerialName("client_id") val clientId: String,
-    @SerialName("client_secret") val clientSecret: String,
+    /** Only for Trakt apps that were issued a secret; PKCE apps send [codeVerifier] instead. */
+    @SerialName("client_secret") val clientSecret: String? = null,
+    @SerialName("code_verifier") val codeVerifier: String? = null,
     @SerialName("redirect_uri") val redirectUri: String,
     @SerialName("grant_type") val grantType: String,
 )
@@ -26,7 +28,7 @@ data class TraktToken(
 data class TraktRevokeRequest(
     val token: String,
     @SerialName("client_id") val clientId: String,
-    @SerialName("client_secret") val clientSecret: String,
+    @SerialName("client_secret") val clientSecret: String? = null,
 )
 
 @Serializable
