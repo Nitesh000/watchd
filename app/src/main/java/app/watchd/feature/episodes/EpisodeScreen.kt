@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import app.watchd.R
 import app.watchd.core.common.episodeCode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SpoilerImage
+import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
@@ -74,7 +74,7 @@ fun EpisodeScreen(
     }
 
     Scaffold(modifier = modifier, snackbarHost = {
-        SnackbarHost(snackbar)
+        WatchdSnackbarHost(snackbar)
     }, contentWindowInsets = WindowInsets(0)) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(

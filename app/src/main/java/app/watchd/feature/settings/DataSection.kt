@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferStage
+import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 
 /** Opens the system file pickers and passes the chosen file to [DataViewModel]. */
@@ -89,7 +91,11 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: SnackbarHostState): 
                     }
                 }
             }
-            snackbar.showSnackbar(text)
+            val tone = when (event) {
+                is DataEvent.Failed, DataEvent.NeedsSignIn -> SnackbarTone.Error
+                else -> SnackbarTone.Success
+            }
+            snackbar.show(text, tone)
         }
     }
     return remember(createLauncher, openLauncher) {

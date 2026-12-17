@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +34,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -74,14 +76,14 @@ fun TitleScreen(
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event ->
             when (event) {
-                is TitleEvent.Message -> snackbar.showSnackbar(messages.getValue(event.text))
-                is TitleEvent.Error -> snackbar.showSnackbar(event.message ?: errorFallback)
+                is TitleEvent.Message -> snackbar.show(messages.getValue(event.text), SnackbarTone.Success)
+                is TitleEvent.Error -> snackbar.show(event.message ?: errorFallback, SnackbarTone.Error)
             }
         }
     }
 
     Scaffold(modifier = modifier, snackbarHost = {
-        SnackbarHost(snackbar)
+        WatchdSnackbarHost(snackbar)
     }, contentWindowInsets = WindowInsets(0)) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             val details = state.details

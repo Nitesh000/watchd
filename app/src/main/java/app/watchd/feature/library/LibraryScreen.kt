@@ -22,7 +22,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +54,10 @@ import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.RatingPill
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
@@ -70,7 +72,7 @@ fun LibraryScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.error, state.all.isEmpty()) {
         val error = state.error
-        if (error != null && state.all.isNotEmpty()) snackbar.showSnackbar(error)
+        if (error != null && state.all.isNotEmpty()) snackbar.show(error, SnackbarTone.Error)
     }
     LibraryContent(
         state = state,
@@ -108,7 +110,7 @@ internal fun LibraryContent(
         modifier = modifier,
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { WatchdSnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(
