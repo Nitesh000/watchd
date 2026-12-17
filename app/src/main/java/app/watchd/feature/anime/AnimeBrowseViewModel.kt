@@ -44,9 +44,9 @@ class AnimeBrowseViewModel @Inject constructor(
     private val repository: AnimeRepository,
     settings: SettingsRepository,
     clock: Clock,
-) : ViewModel() {
+) : ViewModel(), AnimeFilterActions {
     private val route = savedStateHandle.toRoute<AnimeBrowseRoute>()
-    val currentYear: Int = LocalDate.now(clock).year
+    override val currentYear: Int = LocalDate.now(clock).year
     private val season = AnimeSeason.of(LocalDate.now(clock))
 
     /** The shelf this screen opened from, for its title. Cleared once the user changes filters. */
@@ -74,20 +74,20 @@ class AnimeBrowseViewModel @Inject constructor(
         .cachedIn(viewModelScope)
 
     fun setSearch(value: String) = update { it.copy(search = value) }
-    fun setSort(sort: AnimeSort) = update { it.copy(sort = sort) }
-    fun toggleFormat(format: AnimeFormat) = update { it.copy(formats = it.formats.toggle(format)) }
-    fun setStatus(status: AnimeStatus?) = update { it.copy(status = status) }
-    fun setSeason(season: Season?) = update {
+    override fun setSort(sort: AnimeSort) = update { it.copy(sort = sort) }
+    override fun toggleFormat(format: AnimeFormat) = update { it.copy(formats = it.formats.toggle(format)) }
+    override fun setStatus(status: AnimeStatus?) = update { it.copy(status = status) }
+    override fun setSeason(season: Season?) = update {
         it.copy(
             season = season,
             year =
             it.year ?: currentYear.takeIf { season != null },
         )
     }
-    fun setYear(year: Int?) = update { it.copy(year = year, season = it.season.takeIf { year != null }) }
-    fun toggleGenre(genre: String) = update { it.copy(genres = it.genres.toggle(genre)) }
-    fun setMinScore(score: Int?) = update { it.copy(minScore = score) }
-    fun setCountry(country: AnimeCountry?) = update { it.copy(country = country) }
+    override fun setYear(year: Int?) = update { it.copy(year = year, season = it.season.takeIf { year != null }) }
+    override fun toggleGenre(genre: String) = update { it.copy(genres = it.genres.toggle(genre)) }
+    override fun setMinScore(score: Int?) = update { it.copy(minScore = score) }
+    override fun setCountry(country: AnimeCountry?) = update { it.copy(country = country) }
     fun clearFilters() = update { it.cleared() }
 
     private fun update(block: (AnimeQuery) -> AnimeQuery) = _query.update(block)

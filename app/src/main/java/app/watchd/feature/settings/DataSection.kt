@@ -100,6 +100,11 @@ internal fun LazyListScope.dataItems(actions: DataActions, busy: Boolean) {
             actions.import(ImportKind.Mal)
         }
     }
+    item(key = "import-bingers") {
+        DataRow(R.string.data_import_bingers, R.string.data_import_bingers_summary, Icons.Rounded.Upload, busy) {
+            actions.import(ImportKind.Bingers)
+        }
+    }
     item(key = "backup") {
         DataRow(R.string.data_backup, null, Icons.Rounded.Download, busy) { actions.export(ExportKind.Settings) }
     }

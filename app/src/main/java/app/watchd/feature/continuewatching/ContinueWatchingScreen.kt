@@ -149,7 +149,7 @@ fun ContinueWatchingScreen(
 }
 
 @Composable
-private fun ContinueContent(
+internal fun ContinueContent(
     state: ContinueUiState,
     now: Instant,
     onTick: (app.watchd.core.database.UpNextEntity) -> Unit,

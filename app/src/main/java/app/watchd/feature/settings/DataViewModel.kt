@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.data.comments.BlockedUsersStore
 import app.watchd.core.data.settings.SettingsBackup
+import app.watchd.core.data.transfer.Bingers
 import app.watchd.core.data.transfer.DocumentIo
 import app.watchd.core.data.transfer.ImportResult
 import app.watchd.core.data.transfer.Letterboxd
@@ -36,6 +37,7 @@ enum class ExportKind(val mime: String, val fileName: String) {
 enum class ImportKind(val mimes: Array<String>) {
     Letterboxd(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")),
     Mal(arrayOf("text/xml", "application/xml", "application/octet-stream")),
+    Bingers(arrayOf("application/zip", "application/x-zip-compressed", "text/csv", "application/octet-stream")),
     Settings(arrayOf("application/json", "application/octet-stream")),
 }
 
@@ -79,10 +81,16 @@ class DataViewModel @Inject constructor(
     }
 
     fun import(kind: ImportKind, uri: Uri) = run(needsTrakt = kind != ImportKind.Settings) {
+        if (kind == ImportKind.Bingers) {
+            val export = Bingers.read(documents.readBytes(uri))
+            require(!export.isEmpty) { "Not a Bingers export" }
+            return@run DataEvent.Imported(transfer.importBingers(export))
+        }
         val text = documents.read(uri)
         when (kind) {
             ImportKind.Letterboxd -> DataEvent.Imported(transfer.importLetterboxd(Letterboxd.read(text)))
             ImportKind.Mal -> DataEvent.Imported(transfer.importMal(MalXml.read(text)))
+            ImportKind.Bingers -> error("handled above")
             ImportKind.Settings -> {
                 backup.restore(text)
                 DataEvent.Restored

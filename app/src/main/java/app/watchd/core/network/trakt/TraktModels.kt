@@ -153,13 +153,22 @@ data class TraktSyncMovie(val ids: TraktIds, @SerialName("watched_at") val watch
 data class TraktSyncEpisode(val ids: TraktIds, @SerialName("watched_at") val watchedAt: String? = null)
 
 @Serializable
-data class TraktSyncShow(val ids: TraktIds, val seasons: List<TraktSyncSeason>? = null)
+data class TraktSyncShow(
+    val ids: TraktIds,
+    val seasons: List<TraktSyncSeason>? = null,
+    val rating: Int? = null,
+    @SerialName("watched_at") val watchedAt: String? = null,
+)
 
 @Serializable
 data class TraktSyncSeason(val number: Int, val episodes: List<TraktSyncEpisodeNumber>? = null)
 
 @Serializable
-data class TraktSyncEpisodeNumber(val number: Int)
+data class TraktSyncEpisodeNumber(
+    val number: Int,
+    @SerialName("watched_at") val watchedAt: String? = null,
+    val rating: Int? = null,
+)
 
 @Serializable
 data class TraktSyncResponse(
@@ -236,7 +245,10 @@ data class TraktRatingItem(
 )
 
 @Serializable
-data class TraktRatingsBody(val movies: List<TraktRatedMovie> = emptyList())
+data class TraktRatingsBody(
+    val movies: List<TraktRatedMovie> = emptyList(),
+    val shows: List<TraktSyncShow> = emptyList(),
+)
 
 @Serializable
 data class TraktRatedMovie(val ids: TraktIds, val rating: Int, @SerialName("rated_at") val ratedAt: String? = null)

@@ -19,4 +19,9 @@ class DocumentIo @Inject constructor(@ApplicationContext private val context: Co
         val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("Can't open $uri")
         stream.bufferedReader().use { it.readText() }
     }
+
+    suspend fun readBytes(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
+        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("Can't open $uri")
+        stream.use { it.readBytes() }
+    }
 }

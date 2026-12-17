@@ -142,10 +142,41 @@ class TransferRepository @Inject constructor(
         return ImportResult(shows.size + movies.size, notFound)
     }
 
+    /** Sends a Bingers export to Trakt: history, ratings, watchlist and favourites. */
+    suspend fun importBingers(export: BingersExport): ImportResult {
+        val plan = Bingers.plan(export)
+        plan.historyShows.chunkedByEpisodes(EPISODE_CHUNK).forEach { trakt.addToHistory(TraktSyncItems(shows = it)) }
+        plan.historyMovies.chunked(SYNC_CHUNK).forEach { trakt.addToHistory(TraktSyncItems(movies = it)) }
+        if (plan.ratings.movies.isNotEmpty() || plan.ratings.shows.isNotEmpty()) trakt.addRatings(plan.ratings)
+        plan.watchlist.movies.chunked(SYNC_CHUNK).forEach { trakt.addToWatchlist(TraktSyncItems(movies = it)) }
+        plan.watchlist.shows.chunked(SYNC_CHUNK).forEach { trakt.addToWatchlist(TraktSyncItems(shows = it)) }
+        if (plan.favorites.movies.isNotEmpty() || plan.favorites.shows.isNotEmpty()) {
+            runCatching { trakt.addToFavorites(plan.favorites) }
+        }
+        history.sync()
+        return ImportResult(plan.titleCount, plan.skipped)
+    }
+
+    private fun List<TraktSyncShow>.chunkedByEpisodes(max: Int): List<List<TraktSyncShow>> {
+        val out = mutableListOf<MutableList<TraktSyncShow>>()
+        var size = 0
+        forEach { show ->
+            val n = show.seasons.orEmpty().sumOf { it.episodes.orEmpty().size }.coerceAtLeast(1)
+            if (out.isEmpty() || size + n > max) {
+                out += mutableListOf<TraktSyncShow>()
+                size = 0
+            }
+            out.last() += show
+            size += n
+        }
+        return out
+    }
+
     private fun java.time.LocalDate.toNoonUtc(): String = atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC).toString()
 
     private companion object {
         const val SYNC_CHUNK = 100
+        const val EPISODE_CHUNK = 1_000
         const val SQL_CHUNK = 500
         const val MAX_RATING = 10
     }

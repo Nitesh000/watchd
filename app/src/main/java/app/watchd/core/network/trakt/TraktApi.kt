@@ -54,6 +54,9 @@ interface TraktApi {
     @POST("sync/watchlist")
     suspend fun addToWatchlist(@Body body: TraktSyncItems): TraktSyncResponse
 
+    @POST("sync/favorites")
+    suspend fun addToFavorites(@Body body: TraktSyncItems): TraktSyncResponse
+
     @POST("sync/watchlist/remove")
     suspend fun removeFromWatchlist(@Body body: TraktSyncItems): TraktSyncResponse
 

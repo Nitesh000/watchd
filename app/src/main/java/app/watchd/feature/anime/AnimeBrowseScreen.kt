@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -183,7 +184,7 @@ private fun AnimeCatalogItem(item: AnimeItem, now: Instant, onOpen: (AnimeItem) 
 }
 
 @Composable
-private fun activeFilters(query: AnimeQuery, vm: AnimeBrowseViewModel): List<ActiveFilter> = buildList {
+private fun activeFilters(query: AnimeQuery, vm: AnimeFilterActions): List<ActiveFilter> = buildList {
     query.formats.forEach { add(ActiveFilter(stringResource(it.label())) { vm.toggleFormat(it) }) }
     query.status?.let { add(ActiveFilter(stringResource(it.label())) { vm.setStatus(null) }) }
     query.season?.let { add(ActiveFilter(seasonName(it)) { vm.setSeason(null) }) }
@@ -196,7 +197,7 @@ private fun activeFilters(query: AnimeQuery, vm: AnimeBrowseViewModel): List<Act
 }
 
 @Composable
-private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeBrowseViewModel, hideAdult: Boolean) {
+private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeFilterActions, hideAdult: Boolean) {
     FilterSection(stringResource(R.string.filter_sort)) {
         AnimeSort.entries.forEach { sort ->
             ChoiceChip(stringResource(sort.label()), query.sort == sort, { vm.setSort(sort) })
@@ -243,6 +244,70 @@ private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeBrowseViewModel, hid
         AnimeCountry.entries.forEach { country ->
             ChoiceChip(stringResource(country.label()), query.country == country, { vm.setCountry(country) })
         }
+    }
+}
+
+/** What the filter sheet can change; the view model implements it. */
+internal interface AnimeFilterActions {
+    val currentYear: Int
+    fun setSort(sort: AnimeSort)
+    fun toggleFormat(format: AnimeFormat)
+    fun setStatus(status: AnimeStatus?)
+    fun setSeason(season: Season?)
+    fun setYear(year: Int?)
+    fun toggleGenre(genre: String)
+    fun setMinScore(score: Int?)
+    fun setCountry(country: AnimeCountry?)
+}
+
+/** The filter sheet's sections with sample selections, for screenshot tests. */
+@Composable
+internal fun AnimeFilterPreview(modifier: Modifier = Modifier) {
+    val query = AnimeQuery(
+        sort = AnimeSort.Score,
+        formats = setOf(AnimeFormat.Tv, AnimeFormat.Movie),
+        status = AnimeStatus.Airing,
+        genres = setOf("Action", "Fantasy"),
+        minScore = 80,
+        year = 2026,
+        season = Season.FALL,
+    )
+    val actions = object : AnimeFilterActions {
+        override val currentYear = 2026
+        override fun setSort(sort: AnimeSort) = Unit
+        override fun toggleFormat(format: AnimeFormat) = Unit
+        override fun setStatus(status: AnimeStatus?) = Unit
+        override fun setSeason(season: Season?) = Unit
+        override fun setYear(year: Int?) = Unit
+        override fun toggleGenre(genre: String) = Unit
+        override fun setMinScore(score: Int?) = Unit
+        override fun setCountry(country: AnimeCountry?) = Unit
+    }
+    androidx.compose.foundation.layout.Column(
+        modifier.padding(horizontal = ScreenGutter, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        androidx.compose.material3.Text(
+            stringResource(R.string.browse_filters),
+            style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        )
+        ActiveFilters(stringResource(query.sort.label()), activeFilters(query, actions), {}, {})
+        AnimeFilterSections(query, actions, hideAdult = true)
+    }
+}
+
+/** A results grid from a fixed list, for screenshot tests. */
+@Composable
+internal fun AnimeGridPreview(items: List<AnimeItem>, modifier: Modifier = Modifier) {
+    LazyVerticalGrid(
+        columns = catalogCells(),
+        contentPadding = PaddingValues(ScreenGutter - 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        items(items.size, key = { items[it].aniListId }) { AnimeCatalogItem(items[it], Instant.EPOCH) {} }
     }
 }
 
