@@ -50,6 +50,7 @@ data class AniTag(
     val rank: Int = 0,
     val isMediaSpoiler: Boolean = false,
     val isGeneralSpoiler: Boolean = false,
+    val category: String? = null,
 )
 
 @Serializable

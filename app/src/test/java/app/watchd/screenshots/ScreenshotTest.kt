@@ -2,7 +2,9 @@ package app.watchd.screenshots
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +32,9 @@ import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.DisplayPrefs
+import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.PosterTitle
+import app.watchd.core.designsystem.component.TagMeter
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
@@ -138,6 +142,32 @@ class ScreenshotTest {
             }
         }
         capture("profile_header")
+    }
+
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    @Test
+    fun tags() {
+        compose.setContent {
+            AppFrame {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    GenrePills(
+                        listOf("Action", "Comedy", "Drama", "Sci-Fi", "Horror", "Slice of Life", "Mecha", "Unknown"),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TagMeter("Isekai", 92, spoiler = false, category = "Setting-Universe")
+                        TagMeter("Male Protagonist", 88, spoiler = false, category = "Cast-Main Cast")
+                        TagMeter("Super Robot", 70, spoiler = false, category = "Theme-Sci-Fi-Mecha")
+                        TagMeter("Urban", 61, spoiler = false, category = "Setting-Scene")
+                        TagMeter("Band", 55, spoiler = false, category = "Theme-Arts-Music")
+                        TagMeter("Tragedy", 40, spoiler = true, category = "Theme-Drama")
+                    }
+                }
+            }
+        }
+        capture("tags")
     }
 
     @Test

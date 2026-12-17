@@ -240,7 +240,7 @@ internal fun AniMediaDetailDto.toDetails() = AnimeDetails(
     genres = genres,
     tags = tags.sortedByDescending {
         it.rank
-    }.map { AnimeTag(it.name, it.rank, it.isMediaSpoiler || it.isGeneralSpoiler) },
+    }.map { AnimeTag(it.name, it.rank, it.isMediaSpoiler || it.isGeneralSpoiler, it.category) },
     studio = studios?.nodes?.firstOrNull()?.name,
     nextEpisode = nextAiringEpisode?.episode,
     nextAiringAt = nextAiringEpisode?.airingAt?.let(Instant::ofEpochSecond),

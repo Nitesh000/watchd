@@ -427,7 +427,7 @@ private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: 
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(horizontal = 16.dp).animateContentSize(),
         ) {
-            visible.forEach { tag -> TagMeter(tag.name, tag.rank, tag.spoiler) }
+            visible.forEach { tag -> TagMeter(tag.name, tag.rank, tag.spoiler, category = tag.category) }
         }
         if (tags.any { it.spoiler }) {
             FilterChip(
