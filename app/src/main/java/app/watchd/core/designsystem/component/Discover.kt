@@ -61,12 +61,12 @@ private const val HERO_SCRIM_ALPHA = 0.88f
 private const val GLASS_ALPHA = 0.72f
 
 /**
- * The header on each main tab: a small coloured line, a big title and round glass buttons. It
+ * The header on each main tab: a big title with a quiet line under it and round glass buttons. It
  * scrolls with the content instead of being a fixed app bar.
  */
 @Composable
 fun EditorialHeader(
-    eyebrow: String,
+    subtitle: String,
     title: String,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
@@ -80,18 +80,16 @@ fun EditorialHeader(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                eyebrow.uppercase(currentLocale()),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
+                title,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                title,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Black,
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

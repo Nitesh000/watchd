@@ -197,7 +197,18 @@ internal fun ContinueContent(
                 }
                 if (state.upNext.isNotEmpty()) {
                     header(R.string.continue_up_next)
-                    items(state.upNext, key = { it.showTraktId }) { item ->
+                    val hero = state.upNext.first()
+                    item(key = "hero-${hero.showTraktId}") {
+                        UpNextHero(
+                            item = hero,
+                            spoilerSafe = state.spoilerSafe,
+                            marking = hero.showTraktId in state.marking,
+                            onTick = { onTick(hero) },
+                            onClick = { hero.toMediaItem()?.let(onOpenTitle) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                    items(state.upNext.drop(1), key = { it.showTraktId }) { item ->
                         UpNextRow(
                             item = item,
                             spoilerSafe = state.spoilerSafe,
@@ -234,7 +245,7 @@ internal fun ContinueContent(
 
 @Composable
 private fun ContinueHeader(now: Instant, modifier: Modifier = Modifier) {
-    EditorialHeader(eyebrow = greeting(now), title = stringResource(R.string.continue_title), modifier = modifier)
+    EditorialHeader(subtitle = greeting(now), title = stringResource(R.string.continue_title), modifier = modifier)
 }
 
 /** "Good evening" and friends, from the local time. */

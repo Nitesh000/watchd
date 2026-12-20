@@ -157,7 +157,6 @@ private fun PersonList(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
-    val locale = currentLocale()
     Box(Modifier.fillMaxWidth()) {
         // The portrait, blown up and faded out downwards, as the page's backdrop. The fade is an
         // alpha mask, so the app's background glow shows through instead of a hard edge.
@@ -198,15 +197,6 @@ private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
                     )
                 }
                 Column(Modifier.weight(1f).padding(bottom = 4.dp)) {
-                    details.occupation?.let {
-                        Text(
-                            it.uppercase(locale),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                        )
-                    }
                     Text(
                         details.name,
                         style = MaterialTheme.typography.headlineMedium,
@@ -219,6 +209,14 @@ private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
                             it,
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    details.occupation?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
                         )
                     }
                     Text(

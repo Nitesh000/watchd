@@ -1,5 +1,6 @@
 package app.watchd.feature.continuewatching
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,11 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
@@ -44,6 +49,7 @@ import app.watchd.core.common.episodeCode
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
+import app.watchd.core.designsystem.component.SlimProgress
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.network.tmdb.TmdbApi
@@ -167,13 +173,7 @@ internal fun UpNextRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (item.aired > 0) {
-                        LinearProgressIndicator(
-                            progress = { item.completed.toFloat() / item.aired },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp),
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            gapSize = 0.dp,
-                            drawStopIndicator = {},
-                        )
+                        SlimProgress(item.completed.toFloat() / item.aired, Modifier.padding(top = 4.dp))
                         Text(
                             text = stringResource(R.string.continue_progress, item.completed, item.aired),
                             style = MaterialTheme.typography.labelSmall,
@@ -225,3 +225,99 @@ private fun Poster(path: String?, title: String, modifier: Modifier = Modifier) 
 @Composable
 private fun episodeLine(season: Int, number: Int, title: String?): String =
     if (title.isNullOrBlank()) episodeCode(season, number) else "${episodeCode(season, number)} · $title"
+
+/**
+ * The one show to watch next, set larger than the rest of Up next: its poster light behind it, the
+ * episode, progress and a single filled action.
+ */
+@Composable
+internal fun UpNextHero(
+    item: UpNextEntity,
+    spoilerSafe: Boolean,
+    marking: Boolean,
+    onTick: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val surface = MaterialTheme.colorScheme.surfaceContainer
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = surface),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).height(UP_NEXT_HERO_HEIGHT),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            if (item.posterPath != null) {
+                AsyncImage(
+                    model = TmdbApi.poster(item.posterPath, size = "w342"),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = HERO_ART_ALPHA,
+                    modifier = Modifier.fillMaxSize().blur(HERO_BLUR),
+                )
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(listOf(surface.copy(alpha = HERO_SCRIM_START), surface)),
+                ),
+            )
+            Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Poster(item.posterPath, item.showTitle, Modifier.fillMaxHeight().clip(MaterialTheme.shapes.medium))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Text(
+                        item.showTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = episodeLine(item.season, item.number, item.episodeTitle.takeUnless { spoilerSafe }),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (item.aired > 0) {
+                        Text(
+                            text = stringResource(R.string.continue_progress, item.completed, item.aired),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SlimProgress(
+                            item.completed.toFloat() / item.aired,
+                            Modifier.padding(top = 4.dp, bottom = 12.dp),
+                        )
+                    }
+                    Box(Modifier.height(40.dp), contentAlignment = Alignment.CenterStart) {
+                        if (marking) {
+                            LoadingIndicator(Modifier.size(40.dp))
+                        } else {
+                            Button(
+                                shapes = ButtonDefaults.shapes(),
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    onTick()
+                                },
+                            ) {
+                                Icon(Symbols.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(
+                                    stringResource(R.string.continue_mark_watched),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal val UP_NEXT_HERO_HEIGHT = 216.dp
+private val HERO_BLUR = 28.dp
+private const val HERO_ART_ALPHA = 0.55f
+private const val HERO_SCRIM_START = 0.55f

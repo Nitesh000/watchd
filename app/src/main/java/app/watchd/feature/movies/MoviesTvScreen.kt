@@ -90,7 +90,7 @@ internal fun MoviesTvHome(
     ) {
         item(key = "header") {
             EditorialHeader(
-                eyebrow = stringResource(R.string.discover_eyebrow),
+                subtitle = stringResource(R.string.discover_eyebrow),
                 title = stringResource(
                     if (type ==
                         MediaType.Movie
