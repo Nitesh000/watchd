@@ -95,7 +95,7 @@ internal fun AnimeHome(
     ) {
         item(key = "header") {
             EditorialHeader(
-                eyebrow = stringResource(
+                subtitle = stringResource(
                     R.string.anime_season_format,
                     seasonName(state.season.season),
                     state.season.year,

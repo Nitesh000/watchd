@@ -1,0 +1,3 @@
+• Continue: your next show is a big card with one clear Mark watched button
+• Cleaner headers: big title first, quiet line under it
+• Calmer background and matching slim progress bars

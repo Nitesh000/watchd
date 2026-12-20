@@ -4,6 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.2] - versionCode 7
+
+A design pass guided by the taste-skill rules: one focal point per screen, no shouty labels, a quiet background.
+
+### Changed
+
+- Continue: the show you're most likely to watch next is a larger card with its poster light behind it and one clear Mark watched button. The rest of Up next stays compact.
+- Tab headers put the big title first with a quiet line under it, instead of a small uppercase orange label above it. The same goes for Your lists and person pages.
+- The background behind the main tabs is a single faint ember light instead of two coloured glows.
+- AniList list progress uses the same slim straight bar as Up next.
+
 ## [0.5.1] - versionCode 6
 
 Calmer colours and fewer interruptions.
