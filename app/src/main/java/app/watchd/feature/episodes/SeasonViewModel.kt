@@ -32,6 +32,7 @@ data class SeasonUiState(
     val watched: WatchedEpisodes = WatchedEpisodes.Empty,
     val spoilerSafe: Boolean = false,
     val pending: Set<Int> = emptySet(),
+    val earlierPrompt: EarlierPrompt? = null,
 ) {
     fun isWatched(episode: Int) = (route.season to episode) in watched
     val canTrack: Boolean get() = signedIn && showTraktId != null
@@ -77,33 +78,50 @@ class SeasonViewModel @Inject constructor(
         }
     }
 
-    fun toggle(episode: Int) = setWatched(listOf(episode), !local.value.isWatched(episode))
+    /** Ticking an episode with unwatched ones before it asks first (see [answerEarlier]). */
+    fun toggle(episode: Int) {
+        val s = local.value
+        val key = route.season to episode
+        if (s.isWatched(episode)) {
+            setWatched(setOf(key), watched = false)
+            return
+        }
+        val earlier = s.watched.earlierUnwatched(route.season, episode)
+        if (earlier.isEmpty()) {
+            setWatched(setOf(key), watched = true)
+        } else {
+            local.update { it.copy(earlierPrompt = EarlierPrompt(key, earlier)) }
+        }
+    }
+
+    /** Marks the prompted episode, and the earlier ones too when [includeEarlier]. */
+    fun answerEarlier(includeEarlier: Boolean) {
+        val prompt = local.value.earlierPrompt ?: return
+        local.update { it.copy(earlierPrompt = null) }
+        setWatched(
+            if (includeEarlier) (prompt.earlier + prompt.target).toSet() else setOf(prompt.target),
+            watched = true,
+        )
+    }
+
+    fun dismissEarlier() = local.update { it.copy(earlierPrompt = null) }
 
     fun markAll() {
         val episodes = local.value.season?.episodes?.map { it.number }.orEmpty()
-        setWatched(episodes.filterNot { local.value.isWatched(it) }, watched = true)
+        setWatched(episodes.filterNot { local.value.isWatched(it) }.map { route.season to it }.toSet(), watched = true)
     }
 
-    private fun setWatched(episodes: List<Int>, watched: Boolean) {
+    private fun setWatched(keys: Set<Pair<Int, Int>>, watched: Boolean) {
         val traktId = local.value.showTraktId ?: return
-        if (episodes.isEmpty()) return
-        val keys = episodes.map { route.season to it }.toSet()
+        if (keys.isEmpty()) return
+        val here = keys.filter { it.first == route.season }.map { it.second }.toSet()
         // Optimistic: flip immediately, roll back on failure.
-        local.update { s ->
-            s.copy(
-                watched = WatchedEpisodes(if (watched) s.watched.watched + keys else s.watched.watched - keys),
-                pending = s.pending + episodes,
-            )
-        }
+        local.update { s -> s.copy(watched = s.watched.with(keys, watched), pending = s.pending + here) }
         viewModelScope.launch {
-            val result = runCatching { repository.setWatched(traktId, route.season, episodes, watched) }
+            val result = runCatching { repository.setWatched(traktId, keys, watched) }
             local.update { s ->
-                val rolledBack = if (result.isFailure) {
-                    WatchedEpisodes(if (watched) s.watched.watched - keys else s.watched.watched + keys)
-                } else {
-                    s.watched
-                }
-                s.copy(watched = rolledBack, pending = s.pending - episodes.toSet())
+                val rolledBack = if (result.isFailure) s.watched.with(keys, !watched) else s.watched
+                s.copy(watched = rolledBack, pending = s.pending - here)
             }
         }
     }

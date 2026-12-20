@@ -1,8 +1,6 @@
 package app.watchd.feature.comments
 
 import android.content.Intent
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import app.watchd.R
 import app.watchd.core.data.comments.Comment
+import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.show
 
@@ -24,7 +23,7 @@ import app.watchd.core.designsystem.component.show
 @Composable
 fun rememberCommentActions(
     viewModel: CommentsViewModel,
-    snackbar: SnackbarHostState,
+    snackbar: LatestSnackbar,
     posting: Boolean,
 ): CommentActions {
     val context = LocalContext.current
@@ -43,8 +42,9 @@ fun rememberCommentActions(
                     snackbar.show(postedText, SnackbarTone.Success)
                 }
                 is CommentsEvent.Blocked -> {
-                    val result = snackbar.show(blockedFormat.format(event.username), SnackbarTone.Info, undo)
-                    if (result == SnackbarResult.ActionPerformed) viewModel.unblock(event.username)
+                    snackbar.show(blockedFormat.format(event.username), SnackbarTone.Info, undo) {
+                        viewModel.unblock(event.username)
+                    }
                 }
                 is CommentsEvent.Error -> snackbar.show(event.message ?: errorFallback, SnackbarTone.Error)
             }

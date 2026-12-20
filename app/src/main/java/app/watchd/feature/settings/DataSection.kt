@@ -30,7 +30,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferStage
+import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
@@ -63,7 +63,7 @@ import app.watchd.core.designsystem.icon.Symbols
 class DataActions(val export: (ExportKind) -> Unit, val import: (ImportKind) -> Unit)
 
 @Composable
-fun rememberDataActions(viewModel: DataViewModel, snackbar: SnackbarHostState): DataActions {
+fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): DataActions {
     var pendingExport by remember { mutableStateOf<ExportKind?>(null) }
     var pendingImport by remember { mutableStateOf<ImportKind?>(null) }
     val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->

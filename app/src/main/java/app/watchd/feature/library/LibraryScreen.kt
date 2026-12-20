@@ -57,6 +57,7 @@ import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
@@ -69,7 +70,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberLatestSnackbar()
     LaunchedEffect(state.error, state.all.isEmpty()) {
         val error = state.error
         if (error != null && state.all.isNotEmpty()) snackbar.show(error, SnackbarTone.Error)
@@ -84,7 +85,7 @@ fun LibraryScreen(
             onIncrement = viewModel::increment,
             onRetry = viewModel::load,
         ),
-        snackbar = snackbar,
+        snackbar = snackbar.state,
         modifier = modifier,
     )
 }

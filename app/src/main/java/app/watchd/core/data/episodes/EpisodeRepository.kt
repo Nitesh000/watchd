@@ -35,8 +35,20 @@ data class SeasonDetails(
 )
 
 /** Trakt watched state for a show, keyed by (season, episode). */
-data class WatchedEpisodes(val watched: Set<Pair<Int, Int>>) {
+/** Watched episodes as (season, number), plus every aired episode Trakt knows about. */
+data class WatchedEpisodes(val watched: Set<Pair<Int, Int>>, val aired: Set<Pair<Int, Int>> = emptySet()) {
     operator fun contains(key: Pair<Int, Int>) = key in watched
+
+    /** Aired episodes before [season]x[number] that aren't watched, oldest first. Specials never count. */
+    fun earlierUnwatched(season: Int, number: Int): List<Pair<Int, Int>> {
+        if (season <= 0) return emptyList()
+        return aired
+            .filter { (s, e) -> s > 0 && (s < season || (s == season && e < number)) && (s to e) !in watched }
+            .sortedWith(compareBy({ it.first }, { it.second }))
+    }
+
+    fun with(keys: Collection<Pair<Int, Int>>, watched: Boolean) =
+        copy(watched = if (watched) this.watched + keys else this.watched - keys.toSet())
 
     companion object {
         val Empty = WatchedEpisodes(emptySet())
@@ -69,15 +81,15 @@ class EpisodeRepository @Inject constructor(
         return RatingDistribution(r.rating, r.votes, (1..MAX_RATING).map { r.distribution[it.toString()] ?: 0 })
     }
 
-    suspend fun setWatched(showTraktId: Long, season: Int, numbers: List<Int>, watched: Boolean) {
-        val body = TraktSyncItems(
-            shows = listOf(
-                TraktSyncShow(
-                    ids = TraktIds(trakt = showTraktId),
-                    seasons = listOf(TraktSyncSeason(season, numbers.map { TraktSyncEpisodeNumber(it) })),
-                ),
-            ),
-        )
+    suspend fun setWatched(showTraktId: Long, season: Int, numbers: List<Int>, watched: Boolean) =
+        setWatched(showTraktId, numbers.map { season to it }, watched)
+
+    /** Marks (season, number) episodes watched or not, across seasons, in one request. */
+    suspend fun setWatched(showTraktId: Long, episodes: Collection<Pair<Int, Int>>, watched: Boolean) {
+        val seasons = episodes.groupBy({ it.first }, { it.second }).toSortedMap().map { (season, numbers) ->
+            TraktSyncSeason(season, numbers.sorted().map { TraktSyncEpisodeNumber(it) })
+        }
+        val body = TraktSyncItems(shows = listOf(TraktSyncShow(ids = TraktIds(trakt = showTraktId), seasons = seasons)))
         if (watched) trakt.addToHistory(body) else trakt.removeFromHistory(body)
     }
 
@@ -87,7 +99,8 @@ class EpisodeRepository @Inject constructor(
 }
 
 internal fun TraktShowProgress.toWatched() = WatchedEpisodes(
-    seasons.flatMap { s -> s.episodes.filter { it.completed }.map { s.number to it.number } }.toSet(),
+    watched = seasons.flatMap { s -> s.episodes.filter { it.completed }.map { s.number to it.number } }.toSet(),
+    aired = seasons.flatMap { s -> s.episodes.map { s.number to it.number } }.toSet(),
 )
 
 private fun TmdbEpisodeDto.toEpisode() = Episode(
