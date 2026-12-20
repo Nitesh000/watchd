@@ -18,7 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -167,9 +167,12 @@ internal fun UpNextRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (item.aired > 0) {
-                        LinearWavyProgressIndicator(
+                        LinearProgressIndicator(
                             progress = { item.completed.toFloat() / item.aired },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp),
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
                         )
                         Text(
                             text = stringResource(R.string.continue_progress, item.completed, item.aired),
@@ -182,7 +185,14 @@ internal fun UpNextRow(
                     if (marking) {
                         LoadingIndicator(Modifier.size(40.dp))
                     } else {
-                        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = markWatched) {
+                        FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            onClick = markWatched,
+                        ) {
                             Icon(
                                 Symbols.Check,
                                 contentDescription = stringResource(R.string.continue_mark_watched),

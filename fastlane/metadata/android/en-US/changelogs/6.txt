@@ -1,0 +1,4 @@
+• Marking an episode asks whether to mark the earlier unwatched ones too
+• Only one "marked as watched" message at a time, no more queues
+• Calmer colours: one warm accent throughout
+• Cleaner Up next with slim progress bars and matching section titles

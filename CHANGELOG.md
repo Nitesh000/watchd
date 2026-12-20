@@ -4,6 +4,21 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.1] - versionCode 6
+
+Calmer colours and fewer interruptions.
+
+### Added
+
+- Marking episode 5 when 1 to 4 are unwatched now asks whether to mark the earlier ones too, or just this one.
+
+### Changed
+
+- Only one "marked as watched" message shows at a time. Marking 20 episodes no longer queues 20 messages; the newest replaces the last.
+- One accent colour: the purple secondary colours are now a warm neutral and the pink tertiary a soft amber, so ember is the only highlight.
+- Up next uses neutral check buttons and slim straight progress bars, and its section titles match the other tabs.
+- Profile stat tiles: watch time is highlighted and the rest are neutral.
+
 ## [0.5.0] - versionCode 5
 
 Material 3 Expressive, a better Profile and fixed stats.
