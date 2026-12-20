@@ -1,0 +1,2 @@
+• Marking something watched also adds it to your Trakt watchlist (can be turned off in Settings)
+• Continue's watchlist row skips shows already in Up next

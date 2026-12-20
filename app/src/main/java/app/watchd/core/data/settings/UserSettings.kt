@@ -36,6 +36,8 @@ data class UserSettings(
     val hideAdult: Boolean = true,
     val spoilerSafe: Boolean = false,
     val showSpecials: Boolean = false,
+    /** After marking something watched, add the show or movie to the Trakt watchlist. */
+    val watchedToWatchlist: Boolean = true,
     val crashReportsOptIn: Boolean = false,
     /** Poster grid columns; 0 picks a count from the screen width. */
     val gridColumns: Int = 0,
