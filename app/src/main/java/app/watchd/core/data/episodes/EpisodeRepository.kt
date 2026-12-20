@@ -1,5 +1,7 @@
 package app.watchd.core.data.episodes
 
+import app.watchd.core.data.progress.WatchedTitle
+import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.RatingDistribution
@@ -60,6 +62,7 @@ class EpisodeRepository @Inject constructor(
     private val tmdb: TmdbApi,
     private val trakt: TraktApi,
     private val titles: TitleRepository,
+    private val watchlist: WatchlistKeeper,
 ) {
     suspend fun season(showTmdbId: Long, season: Int): SeasonDetails {
         val dto = tmdb.season(showTmdbId, season)
@@ -84,13 +87,26 @@ class EpisodeRepository @Inject constructor(
     suspend fun setWatched(showTraktId: Long, season: Int, numbers: List<Int>, watched: Boolean) =
         setWatched(showTraktId, numbers.map { season to it }, watched)
 
-    /** Marks (season, number) episodes watched or not, across seasons, in one request. */
-    suspend fun setWatched(showTraktId: Long, episodes: Collection<Pair<Int, Int>>, watched: Boolean) {
+    /**
+     * Marks (season, number) episodes watched or not, across seasons, in one request. [show] names
+     * the show for the watchlist when marking watched.
+     */
+    suspend fun setWatched(
+        showTraktId: Long,
+        episodes: Collection<Pair<Int, Int>>,
+        watched: Boolean,
+        show: WatchedTitle? = null,
+    ) {
         val seasons = episodes.groupBy({ it.first }, { it.second }).toSortedMap().map { (season, numbers) ->
             TraktSyncSeason(season, numbers.sorted().map { TraktSyncEpisodeNumber(it) })
         }
         val body = TraktSyncItems(shows = listOf(TraktSyncShow(ids = TraktIds(trakt = showTraktId), seasons = seasons)))
-        if (watched) trakt.addToHistory(body) else trakt.removeFromHistory(body)
+        if (watched) {
+            trakt.addToHistory(body)
+            watchlist.keep(show ?: WatchedTitle("show", showTraktId))
+        } else {
+            trakt.removeFromHistory(body)
+        }
     }
 
     private companion object {

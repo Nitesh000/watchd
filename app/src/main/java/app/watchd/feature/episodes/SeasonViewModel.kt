@@ -8,6 +8,7 @@ import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.episodes.EpisodeRepository
 import app.watchd.core.data.episodes.SeasonDetails
 import app.watchd.core.data.episodes.WatchedEpisodes
+import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.navigation.SeasonRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -118,7 +119,14 @@ class SeasonViewModel @Inject constructor(
         // Optimistic: flip immediately, roll back on failure.
         local.update { s -> s.copy(watched = s.watched.with(keys, watched), pending = s.pending + here) }
         viewModelScope.launch {
-            val result = runCatching { repository.setWatched(traktId, keys, watched) }
+            val result = runCatching {
+                repository.setWatched(
+                    traktId,
+                    keys,
+                    watched,
+                    WatchedTitle("show", traktId, route.showTmdbId, route.showTitle),
+                )
+            }
             local.update { s ->
                 val rolledBack = if (result.isFailure) s.watched.with(keys, !watched) else s.watched
                 s.copy(watched = rolledBack, pending = s.pending - here)

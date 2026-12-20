@@ -87,7 +87,7 @@
     <string name="continue_sign_in_title">Track what you watch</string>
     <string name="continue_sign_in_body">Sign in with Trakt to see your next episodes, upcoming airings and watchlist. Browsing works without an account.</string>
     <string name="continue_sign_in_action">Sign in with Trakt</string>
-    <string name="continue_planned">Planned</string>
+    <string name="continue_planned">Watchlist</string>
     <string name="continue_mark_watched">Mark watched</string>
     <string name="continue_marked_watched">%1$s %2$s marked watched</string>
     <string name="continue_progress">%1$d of %2$d watched</string>
@@ -450,6 +450,8 @@
     <string name="settings_spoiler_safe">Hide episode spoilers</string>
     <string name="settings_spoiler_safe_summary">Blur images and hide titles and synopses for episodes you haven\'t watched</string>
     <string name="settings_specials">Show specials</string>
+    <string name="settings_watched_to_watchlist">Add what you watch to your watchlist</string>
+    <string name="settings_watched_to_watchlist_summary">Marking an episode or movie watched also puts it on your Trakt watchlist</string>
     <string name="settings_hide_adult">Hide adult titles</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_crash_reports">Send crash reports</string>

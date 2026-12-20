@@ -4,6 +4,16 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.3] - versionCode 8
+
+### Added
+
+- Marking an episode, a movie or a whole series watched also puts it on your Trakt watchlist. Trakt takes a title off the watchlist when you watch it, so Watchd adds it back after every watch. Turn it off in Settings → Content and spoilers.
+
+### Changed
+
+- Continue's "Planned" row is now called Watchlist, and skips shows that already have an Up next row.
+
 ## [0.5.2] - versionCode 7
 
 A design pass guided by the taste-skill rules: one focal point per screen, no shouty labels, a quiet background.

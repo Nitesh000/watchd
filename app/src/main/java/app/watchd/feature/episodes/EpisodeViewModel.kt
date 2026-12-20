@@ -9,6 +9,7 @@ import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.episodes.Episode
 import app.watchd.core.data.episodes.EpisodeRepository
 import app.watchd.core.data.episodes.WatchedEpisodes
+import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.model.RatingDistribution
 import app.watchd.navigation.EpisodeRoute
@@ -130,7 +131,14 @@ class EpisodeViewModel @Inject constructor(
         val traktId = local.value.showTraktId ?: return
         local.update { it.copy(watched = watched, pending = true, progress = it.progress.with(keys, watched)) }
         viewModelScope.launch {
-            val ok = runCatching { repository.setWatched(traktId, keys, watched) }.isSuccess
+            val ok = runCatching {
+                repository.setWatched(
+                    traktId,
+                    keys,
+                    watched,
+                    WatchedTitle("show", traktId, route.showTmdbId, route.showTitle),
+                )
+            }.isSuccess
             local.update {
                 if (ok) {
                     it.copy(pending = false)

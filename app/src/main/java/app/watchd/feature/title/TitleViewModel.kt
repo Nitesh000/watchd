@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.comments.CommentTarget
+import app.watchd.core.data.progress.WatchedTitle
+import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
 import app.watchd.core.database.ProgressDao
@@ -65,6 +67,7 @@ class TitleViewModel @Inject constructor(
     private val dao: ProgressDao,
     private val clock: Clock,
     private val sync: SyncScheduler,
+    private val watchlist: WatchlistKeeper,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<TitleRoute>()
     private val type = MediaType.valueOf(route.type)
@@ -143,15 +146,32 @@ class TitleViewModel @Inject constructor(
     fun markWatched() = action {
         repository.markMovieWatched(route.tmdbId)
         local.update { it.copy(watched = true) }
+        keepOnWatchlist()
         TitleMessage.MarkedWatched
     }
 
     fun markSeriesWatched() = action {
         repository.markShowWatched(route.tmdbId)
         local.update { it.copy(watched = true) }
+        keepOnWatchlist()
         // Continue watching and history catch up in the background.
         sync.syncNow()
         TitleMessage.MarkedSeriesWatched
+    }
+
+    private suspend fun keepOnWatchlist() {
+        val traktId = local.value.traktId ?: repository.traktId(type, route.tmdbId) ?: return
+        val details = local.value.details
+        watchlist.keep(
+            WatchedTitle(
+                type = type.traktType,
+                traktId = traktId,
+                tmdbId = route.tmdbId,
+                title = details?.title ?: route.title,
+                year = details?.year?.toIntOrNull(),
+                posterPath = details?.posterUrl?.substringAfterLast("/")?.let { "/$it" },
+            ),
+        )
     }
 
     private fun action(block: suspend () -> TitleMessage) {

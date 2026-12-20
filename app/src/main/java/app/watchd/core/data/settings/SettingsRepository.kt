@@ -13,6 +13,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+// One small setter per setting keeps call sites obvious, so the function count grows with the settings.
+@Suppress("TooManyFunctions")
 @Singleton
 class SettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -28,6 +30,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setHideAdult(enabled: Boolean) = dataStore.edit { it[Keys.HideAdult] = enabled }
     suspend fun setSpoilerSafe(enabled: Boolean) = dataStore.edit { it[Keys.SpoilerSafe] = enabled }
     suspend fun setShowSpecials(enabled: Boolean) = dataStore.edit { it[Keys.Specials] = enabled }
+    suspend fun setWatchedToWatchlist(enabled: Boolean) = dataStore.edit { it[Keys.WatchedToWatchlist] = enabled }
     suspend fun setCrashReportsOptIn(enabled: Boolean) = dataStore.edit { it[Keys.CrashReports] = enabled }
 
     suspend fun setGridColumns(columns: Int) = dataStore.edit { it[Keys.GridColumns] = columns }
@@ -48,56 +51,60 @@ class SettingsRepository @Inject constructor(
     suspend fun setContinueFilter(filter: ContinueFilter) = dataStore.edit { it[Keys.ContinueFilter] = filter.name }
     suspend fun setProfileIdentity(identity: ProfileIdentity) =
         dataStore.edit { it[Keys.ProfileIdentity] = identity.name }
-
-    private fun Preferences.toSettings(): UserSettings {
-        val defaults = UserSettings()
-        return UserSettings(
-            themeMode = enumOr(this[Keys.ThemeMode], defaults.themeMode),
-            amoledBlack = this[Keys.Amoled] ?: defaults.amoledBlack,
-            dynamicColor = this[Keys.DynamicColor] ?: defaults.dynamicColor,
-            fetchInterval = enumOr(this[Keys.FetchInterval], defaults.fetchInterval),
-            wifiOnly = this[Keys.WifiOnly] ?: defaults.wifiOnly,
-            newEpisodeAlerts = this[Keys.Alerts] ?: defaults.newEpisodeAlerts,
-            hideAdult = this[Keys.HideAdult] ?: defaults.hideAdult,
-            spoilerSafe = this[Keys.SpoilerSafe] ?: defaults.spoilerSafe,
-            showSpecials = this[Keys.Specials] ?: defaults.showSpecials,
-            crashReportsOptIn = this[Keys.CrashReports] ?: defaults.crashReportsOptIn,
-            gridColumns = this[Keys.GridColumns] ?: defaults.gridColumns,
-            posterTitle = enumOr(this[Keys.PosterTitle], defaults.posterTitle),
-            catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
-            showRatings = this[Keys.ShowRatings] ?: defaults.showRatings,
-            syncAniListProgress = this[Keys.SyncAniList] ?: defaults.syncAniListProgress,
-            startTab = enumOr(this[Keys.StartTab], defaults.startTab),
-            showMoviesTvTab = this[Keys.ShowMoviesTv] ?: defaults.showMoviesTvTab,
-            showAnimeTab = this[Keys.ShowAnime] ?: defaults.showAnimeTab,
-            continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
-            profileIdentity = enumOr(this[Keys.ProfileIdentity], defaults.profileIdentity),
-        )
-    }
-
-    private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
-        name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: fallback
-
-    private object Keys {
-        val ThemeMode = stringPreferencesKey("theme_mode")
-        val Amoled = booleanPreferencesKey("amoled_black")
-        val DynamicColor = booleanPreferencesKey("dynamic_color")
-        val FetchInterval = stringPreferencesKey("fetch_interval")
-        val WifiOnly = booleanPreferencesKey("wifi_only")
-        val Alerts = booleanPreferencesKey("new_episode_alerts")
-        val HideAdult = booleanPreferencesKey("hide_adult")
-        val SpoilerSafe = booleanPreferencesKey("spoiler_safe")
-        val Specials = booleanPreferencesKey("show_specials")
-        val CrashReports = booleanPreferencesKey("crash_reports_opt_in")
-        val GridColumns = intPreferencesKey("grid_columns")
-        val PosterTitle = stringPreferencesKey("poster_title")
-        val CatalogLayout = stringPreferencesKey("catalog_layout")
-        val ShowRatings = booleanPreferencesKey("show_ratings")
-        val SyncAniList = booleanPreferencesKey("sync_anilist_progress")
-        val StartTab = stringPreferencesKey("start_tab")
-        val ShowMoviesTv = booleanPreferencesKey("show_movies_tv_tab")
-        val ShowAnime = booleanPreferencesKey("show_anime_tab")
-        val ContinueFilter = stringPreferencesKey("continue_filter")
-        val ProfileIdentity = stringPreferencesKey("profile_identity")
-    }
 }
+
+private fun Preferences.toSettings(): UserSettings {
+    val defaults = UserSettings()
+    return UserSettings(
+        themeMode = enumOr(this[Keys.ThemeMode], defaults.themeMode),
+        amoledBlack = getOr(Keys.Amoled, defaults.amoledBlack),
+        dynamicColor = getOr(Keys.DynamicColor, defaults.dynamicColor),
+        fetchInterval = enumOr(this[Keys.FetchInterval], defaults.fetchInterval),
+        wifiOnly = getOr(Keys.WifiOnly, defaults.wifiOnly),
+        newEpisodeAlerts = getOr(Keys.Alerts, defaults.newEpisodeAlerts),
+        hideAdult = getOr(Keys.HideAdult, defaults.hideAdult),
+        spoilerSafe = getOr(Keys.SpoilerSafe, defaults.spoilerSafe),
+        showSpecials = getOr(Keys.Specials, defaults.showSpecials),
+        watchedToWatchlist = getOr(Keys.WatchedToWatchlist, defaults.watchedToWatchlist),
+        crashReportsOptIn = getOr(Keys.CrashReports, defaults.crashReportsOptIn),
+        gridColumns = getOr(Keys.GridColumns, defaults.gridColumns),
+        posterTitle = enumOr(this[Keys.PosterTitle], defaults.posterTitle),
+        catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
+        showRatings = getOr(Keys.ShowRatings, defaults.showRatings),
+        syncAniListProgress = getOr(Keys.SyncAniList, defaults.syncAniListProgress),
+        startTab = enumOr(this[Keys.StartTab], defaults.startTab),
+        showMoviesTvTab = getOr(Keys.ShowMoviesTv, defaults.showMoviesTvTab),
+        showAnimeTab = getOr(Keys.ShowAnime, defaults.showAnimeTab),
+        continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
+        profileIdentity = enumOr(this[Keys.ProfileIdentity], defaults.profileIdentity),
+    )
+}
+
+private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
+    name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: fallback
+
+private object Keys {
+    val ThemeMode = stringPreferencesKey("theme_mode")
+    val Amoled = booleanPreferencesKey("amoled_black")
+    val DynamicColor = booleanPreferencesKey("dynamic_color")
+    val FetchInterval = stringPreferencesKey("fetch_interval")
+    val WifiOnly = booleanPreferencesKey("wifi_only")
+    val Alerts = booleanPreferencesKey("new_episode_alerts")
+    val HideAdult = booleanPreferencesKey("hide_adult")
+    val SpoilerSafe = booleanPreferencesKey("spoiler_safe")
+    val Specials = booleanPreferencesKey("show_specials")
+    val WatchedToWatchlist = booleanPreferencesKey("watched_to_watchlist")
+    val CrashReports = booleanPreferencesKey("crash_reports_opt_in")
+    val GridColumns = intPreferencesKey("grid_columns")
+    val PosterTitle = stringPreferencesKey("poster_title")
+    val CatalogLayout = stringPreferencesKey("catalog_layout")
+    val ShowRatings = booleanPreferencesKey("show_ratings")
+    val SyncAniList = booleanPreferencesKey("sync_anilist_progress")
+    val StartTab = stringPreferencesKey("start_tab")
+    val ShowMoviesTv = booleanPreferencesKey("show_movies_tv_tab")
+    val ShowAnime = booleanPreferencesKey("show_anime_tab")
+    val ContinueFilter = stringPreferencesKey("continue_filter")
+    val ProfileIdentity = stringPreferencesKey("profile_identity")
+}
+
+private fun <T> Preferences.getOr(key: Preferences.Key<T>, default: T): T = this[key] ?: default

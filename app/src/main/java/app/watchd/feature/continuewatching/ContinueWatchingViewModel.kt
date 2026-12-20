@@ -77,6 +77,7 @@ class ContinueWatchingViewModel @Inject constructor(
         combine(settings.settings, transient, animeIds, ::Triple),
     ) { signedIn, upNext, upcoming, watchlist, (userSettings, t, anime) ->
         val filter = userSettings.continueFilter
+        val watchingIds = upNext.mapTo(HashSet()) { it.showTraktId }
         fun keepShow(tmdbId: Long?) = when (filter) {
             ContinueFilter.All -> true
             ContinueFilter.Anime -> tmdbId in anime.shows
@@ -97,7 +98,8 @@ class ContinueWatchingViewModel @Inject constructor(
             firstLoad = t.firstLoad,
             upcoming = upcoming.filter { keepShow(it.showTmdbId) },
             upNext = upNext.filter { keepShow(it.showTmdbId) },
-            watchlist = watchlist.filter(::keepListed),
+            // A show you're watching already has its Up next row; don't list it twice.
+            watchlist = watchlist.filter { keepListed(it) && !(it.type == "show" && it.traktId in watchingIds) },
             spoilerSafe = userSettings.spoilerSafe,
             marking = t.marking,
             filter = filter,

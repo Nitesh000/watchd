@@ -33,6 +33,7 @@ class ProgressRepository @Inject constructor(
     private val dao: ProgressDao,
     private val posters: PosterResolver,
     private val clock: Clock,
+    private val watchlist: WatchlistKeeper,
 ) {
     fun upNext(): Flow<List<UpNextEntity>> = dao.upNext()
 
@@ -53,6 +54,9 @@ class ProgressRepository @Inject constructor(
     /** Marks an episode watched, then re-reads that show's progress so the row advances. */
     suspend fun markWatched(item: UpNextEntity, showSpecials: Boolean) {
         trakt.addToHistory(TraktSyncItems(episodes = listOf(TraktSyncEpisode(TraktIds(trakt = item.episodeTraktId)))))
+        watchlist.keep(
+            WatchedTitle("show", item.showTraktId, item.showTmdbId, item.showTitle, posterPath = item.posterPath),
+        )
         val progress = trakt.showProgress(item.showTraktId, specials = showSpecials, countSpecials = showSpecials)
         val show =
             TraktShow(

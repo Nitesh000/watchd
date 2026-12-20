@@ -30,6 +30,9 @@ interface ProgressDao {
     @Query("SELECT EXISTS(SELECT 1 FROM watchlist WHERE type = :type AND tmdbId = :tmdbId)")
     fun isOnWatchlist(type: String, tmdbId: Long): Flow<Boolean>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM watchlist WHERE type = :type AND traktId = :traktId)")
+    suspend fun isOnWatchlistOnce(type: String, traktId: Long): Boolean
+
     @Query("DELETE FROM watchlist WHERE type = :type AND tmdbId = :tmdbId")
     suspend fun removeFromWatchlist(type: String, tmdbId: Long)
 
