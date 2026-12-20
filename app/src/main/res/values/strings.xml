@@ -126,6 +126,16 @@
     <string name="title_removed_watchlist">Removed from your watchlist</string>
     <string name="title_marked_watched">Marked as watched</string>
     <string name="action_cancel">Cancel</string>
+    <string name="earlier_title">Mark earlier episodes too?</string>
+    <plurals name="earlier_body">
+        <item quantity="one">%1$d earlier episode (%2$s) isn\'t marked as watched yet.</item>
+        <item quantity="other">%1$d earlier episodes, from %2$s, aren\'t marked as watched yet.</item>
+    </plurals>
+    <plurals name="earlier_mark_all">
+        <item quantity="one">Mark %1$d watched</item>
+        <item quantity="other">Mark all %1$d watched</item>
+    </plurals>
+    <string name="earlier_just_this">Just this one</string>
     <string name="title_mark_series">Mark series watched</string>
     <string name="title_series_watched">Series watched</string>
     <string name="title_mark_series_confirm_title">Mark the whole series watched?</string>

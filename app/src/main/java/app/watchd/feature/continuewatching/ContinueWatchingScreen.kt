@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -50,6 +48,7 @@ import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
@@ -70,7 +69,7 @@ fun ContinueWatchingScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberLatestSnackbar()
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -86,15 +85,14 @@ fun ContinueWatchingScreen(
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is ContinueEvent.MarkedWatched -> {
-                    val result = snackbar.show(
+                    snackbar.show(
                         message = markedFormat.format(
                             event.item.showTitle,
                             episodeCode(event.item.season, event.item.number),
                         ),
                         tone = SnackbarTone.Success,
                         actionLabel = undo,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoMarkWatched(event.item)
+                    ) { viewModel.undoMarkWatched(event.item) }
                 }
                 is ContinueEvent.Error -> snackbar.show(event.message ?: errorFallback, SnackbarTone.Error)
             }
@@ -106,7 +104,7 @@ fun ContinueWatchingScreen(
         containerColor = Color.Transparent,
         // The header scrolls with the content and handles the status bar itself.
         contentWindowInsets = WindowInsets(bottom = LocalFloatingNavInset.current),
-        snackbarHost = { WatchdSnackbarHost(snackbar) },
+        snackbarHost = { WatchdSnackbarHost(snackbar.state) },
     ) { padding ->
         when {
             !state.configured -> Column(Modifier.fillMaxSize().padding(padding)) {

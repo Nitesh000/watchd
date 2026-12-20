@@ -55,6 +55,14 @@ fun SeasonScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    state.earlierPrompt?.let { prompt ->
+        EarlierEpisodesDialog(
+            prompt = prompt,
+            onMarkAll = { viewModel.answerEarlier(includeEarlier = true) },
+            onJustThis = { viewModel.answerEarlier(includeEarlier = false) },
+            onDismiss = viewModel::dismissEarlier,
+        )
+    }
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {

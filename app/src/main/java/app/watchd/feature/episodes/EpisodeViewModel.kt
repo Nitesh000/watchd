@@ -8,6 +8,7 @@ import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.episodes.Episode
 import app.watchd.core.data.episodes.EpisodeRepository
+import app.watchd.core.data.episodes.WatchedEpisodes
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.model.RatingDistribution
 import app.watchd.navigation.EpisodeRoute
@@ -35,6 +36,8 @@ data class EpisodeUiState(
     val ratings: RatingDistribution? = null,
     val spoilerSafe: Boolean = false,
     val pending: Boolean = false,
+    val progress: WatchedEpisodes = WatchedEpisodes.Empty,
+    val earlierPrompt: EarlierPrompt? = null,
 ) {
     val commentTarget: CommentTarget? get() = showTraktId?.let {
         CommentTarget.Episode(it, route.season, route.episode)
@@ -85,27 +88,56 @@ class EpisodeViewModel @Inject constructor(
             }
             if (auth.session.value != null) {
                 val specials = settings.settings.first().showSpecials
-                val watched = runCatching {
-                    (route.season to route.episode) in repository.watched(traktId, specials)
-                }.getOrNull()
-                local.update { it.copy(watched = watched == true, watchStateKnown = watched != null) }
+                val progress = runCatching { repository.watched(traktId, specials) }.getOrNull()
+                local.update {
+                    it.copy(
+                        watched = progress?.contains(route.season to route.episode) == true,
+                        watchStateKnown = progress != null,
+                        progress = progress ?: WatchedEpisodes.Empty,
+                    )
+                }
             } else {
                 local.update { it.copy(watchStateKnown = true) }
             }
         }
     }
 
+    /** Unticks, or ticks; with unwatched aired episodes before this one it asks first ([answerEarlier]). */
     fun toggleWatched() {
         val s = local.value
-        val traktId = s.showTraktId ?: return
-        if (s.pending) return
-        val target = !s.watched
-        local.update { it.copy(watched = target, pending = true) }
+        if (s.showTraktId == null || s.pending) return
+        val key = route.season to route.episode
+        val earlier = if (s.watched) emptyList() else s.progress.earlierUnwatched(route.season, route.episode)
+        if (earlier.isEmpty()) {
+            setWatched(setOf(key), !s.watched)
+        } else {
+            local.update { it.copy(earlierPrompt = EarlierPrompt(key, earlier)) }
+        }
+    }
+
+    fun answerEarlier(includeEarlier: Boolean) {
+        val prompt = local.value.earlierPrompt ?: return
+        local.update { it.copy(earlierPrompt = null) }
+        setWatched(
+            if (includeEarlier) (prompt.earlier + prompt.target).toSet() else setOf(prompt.target),
+            watched = true,
+        )
+    }
+
+    fun dismissEarlier() = local.update { it.copy(earlierPrompt = null) }
+
+    private fun setWatched(keys: Set<Pair<Int, Int>>, watched: Boolean) {
+        val traktId = local.value.showTraktId ?: return
+        local.update { it.copy(watched = watched, pending = true, progress = it.progress.with(keys, watched)) }
         viewModelScope.launch {
-            val ok = runCatching {
-                repository.setWatched(traktId, route.season, listOf(route.episode), target)
-            }.isSuccess
-            local.update { it.copy(watched = if (ok) target else !target, pending = false) }
+            val ok = runCatching { repository.setWatched(traktId, keys, watched) }.isSuccess
+            local.update {
+                if (ok) {
+                    it.copy(pending = false)
+                } else {
+                    it.copy(watched = !watched, pending = false, progress = it.progress.with(keys, !watched))
+                }
+            }
         }
     }
 

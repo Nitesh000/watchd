@@ -34,7 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +47,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.core.designsystem.icon.Symbols
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** What a snackbar is about; it picks the badge icon and colours. */
 enum class SnackbarTone { Success, Info, Error }
@@ -63,6 +68,35 @@ suspend fun SnackbarHostState.show(
     tone: SnackbarTone = SnackbarTone.Info,
     actionLabel: String? = null,
 ): SnackbarResult = showSnackbar(WatchdSnackbarVisuals(message, tone, actionLabel))
+
+/**
+ * One snackbar at a time. A new message replaces the one on screen (or waiting) instead of
+ * queueing behind it, so ticking twenty episodes in a row shows one toast, not twenty.
+ */
+@Stable
+class LatestSnackbar(val state: SnackbarHostState, private val scope: CoroutineScope) {
+    private var job: Job? = null
+
+    fun show(
+        message: String,
+        tone: SnackbarTone = SnackbarTone.Info,
+        actionLabel: String? = null,
+        onAction: () -> Unit = {
+        },
+    ) {
+        // Cancelling the previous call takes its snackbar off screen, or out of the queue.
+        job?.cancel()
+        job = scope.launch {
+            if (state.show(message, tone, actionLabel) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+}
+
+@Composable
+fun rememberLatestSnackbar(): LatestSnackbar {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { LatestSnackbar(SnackbarHostState(), scope) }
+}
 
 /** A [SnackbarHost] that draws [WatchdSnackbar]. */
 @Composable

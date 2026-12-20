@@ -29,7 +29,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +59,7 @@ import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.icon.Symbols
 
 /** The Settings home: a list of categories. Each one opens [SettingsCategoryScreen]. */
@@ -92,7 +92,7 @@ fun SettingsCategoryScreen(
     displayViewModel: DisplaySettingsViewModel = hiltViewModel(),
     aniListViewModel: AniListAccountViewModel = hiltViewModel(),
 ) {
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberLatestSnackbar()
     val dataActions = rememberDataActions(dataViewModel, snackbar)
     val job by dataViewModel.job.collectAsStateWithLifecycle()
     val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
@@ -104,7 +104,7 @@ fun SettingsCategoryScreen(
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
-        snackbarHost = { WatchdSnackbarHost(snackbar) },
+        snackbarHost = { WatchdSnackbarHost(snackbar.state) },
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(category.title)) },

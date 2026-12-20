@@ -25,12 +25,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,6 +43,7 @@ import app.watchd.core.common.episodeCode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SpoilerImage
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
@@ -64,7 +63,15 @@ fun EpisodeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val comments by commentsViewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberLatestSnackbar()
+    state.earlierPrompt?.let { prompt ->
+        EarlierEpisodesDialog(
+            prompt = prompt,
+            onMarkAll = { viewModel.answerEarlier(includeEarlier = true) },
+            onJustThis = { viewModel.answerEarlier(includeEarlier = false) },
+            onDismiss = viewModel::dismissEarlier,
+        )
+    }
     val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting)
     val haptics = LocalHapticFeedback.current
 
@@ -74,7 +81,7 @@ fun EpisodeScreen(
     }
 
     Scaffold(modifier = modifier, snackbarHost = {
-        WatchdSnackbarHost(snackbar)
+        WatchdSnackbarHost(snackbar.state)
     }, contentWindowInsets = WindowInsets(0)) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
