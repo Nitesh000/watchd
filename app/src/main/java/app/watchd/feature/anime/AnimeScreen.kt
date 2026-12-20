@@ -36,7 +36,10 @@ import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.RankedItem
 import app.watchd.core.designsystem.component.ShelfHeader
+import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.headerKey
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeItem
@@ -95,7 +98,7 @@ internal fun AnimeHome(
     ) {
         item(key = "header") {
             EditorialHeader(
-                subtitle = stringResource(
+                eyebrow = stringResource(
                     R.string.anime_season_format,
                     seasonName(state.season.season),
                     state.season.year,
@@ -152,7 +155,7 @@ internal fun AnimeHome(
                 )
             },
         ) { index, item, _ ->
-            RankedItem(rank = index + 1) { AnimeCard(item, now, open, it) }
+            RankedItem(rank = index + 1) { AnimeCard(item, now, open, it, origin = "top") }
         }
         shelf(
             key = "airing",
@@ -163,11 +166,13 @@ internal fun AnimeHome(
             itemKey = { "airing-${it.scheduleId}" },
             onSeeAll = onOpenSchedule,
         ) { _, entry, itemModifier ->
+            val shared = sharedPoster(animeCoverKey(entry.anime.id), "airing")
             PosterCard(
                 title = entry.anime.title,
                 posterUrl = entry.anime.coverUrl,
                 subtitle = stringResource(R.string.anime_episode_short, entry.episode),
-                onClick = { onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl) },
+                onClick = { shared.click { onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl) } },
+                imageModifier = shared.modifier,
                 badge = { CountdownBadge(countdownLabel(Countdown.between(now, entry.airingAt))) },
                 modifier = itemModifier,
             )
@@ -179,7 +184,7 @@ internal fun AnimeHome(
             items = state.recommended.items,
             loading = state.recommended.loading,
             itemKey = { "for-you-${it.aniListId}" },
-        ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier) }
+        ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier, origin = "for-you") }
         AnimeShelf.entries.filter { it != AnimeShelf.TrendingNow }.forEach { shelf ->
             val rail = shelves.getValue(shelf)
             shelf(
@@ -189,7 +194,7 @@ internal fun AnimeHome(
                 loading = rail.loading,
                 itemKey = { "${shelf.name}-${it.aniListId}" },
                 onSeeAll = { onOpenBrowse(shelf, null, false) },
-            ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier) }
+            ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier, origin = shelf.name) }
         }
         item(key = "genres-header") {
             ShelfHeader(stringResource(R.string.discover_genres), Modifier.padding(top = 24.dp, bottom = 10.dp))
@@ -207,19 +212,29 @@ private fun AnimeItem.toHero(open: (AnimeItem) -> Unit) = HeroItem(
     caption = listOfNotNull(studio, genres.take(2).joinToString(" · ").ifEmpty { null }).joinToString(" · "),
     rating = score?.let { "$it%" },
     onClick = { open(this) },
+    sharedKey = headerKey("anime", aniListId),
 )
 
 /** An anime poster: studio underneath, AniList score, and a countdown when an episode is coming. */
 @Composable
-internal fun AnimeCard(item: AnimeItem, now: Instant, onOpen: (AnimeItem) -> Unit, modifier: Modifier = Modifier) {
+internal fun AnimeCard(
+    item: AnimeItem,
+    now: Instant,
+    onOpen: (AnimeItem) -> Unit,
+    modifier: Modifier = Modifier,
+    origin: String = "",
+) {
     val airing = item.nextAiringAt
     val episode = item.nextEpisode
+    // Each rail passes its own origin: the same anime can sit in several rails at once.
+    val shared = sharedPoster(animeCoverKey(item.aniListId), origin)
     PosterCard(
         title = item.title,
         posterUrl = item.coverUrl,
         subtitle = item.studio ?: item.genres.firstOrNull(),
         rating = item.score?.let { "$it%" },
-        onClick = { onOpen(item) },
+        onClick = { shared.click { onOpen(item) } },
+        imageModifier = shared.modifier,
         badge = if (airing != null && episode != null) {
             {
                 CountdownBadge(

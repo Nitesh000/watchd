@@ -88,16 +88,25 @@ fun transparentTopBarColors(): TopAppBarColors = TopAppBarDefaults.topAppBarColo
     scrolledContainerColor = MaterialTheme.colorScheme.background.copy(alpha = TOP_BAR_SCRIM_ALPHA),
 )
 
-/** One faint ember light at the top right behind the main tabs; the rest of the ground stays near black. */
+/** Two soft radial glows (ember at the top right, plum at the top left) behind the main tabs. */
 @Composable
 fun Modifier.emberGlow(): Modifier {
     val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
     return drawBehind {
+        val radius = size.maxDimension * 0.75f
         drawRect(
             Brush.radialGradient(
-                colors = listOf(primary.copy(alpha = 0.12f), Color.Transparent),
+                colors = listOf(primary.copy(alpha = 0.20f), Color.Transparent),
                 center = Offset(size.width * 0.9f, 0f),
-                radius = size.maxDimension * 0.7f,
+                radius = radius,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(secondary.copy(alpha = 0.10f), Color.Transparent),
+                center = Offset(0f, size.height * 0.08f),
+                radius = radius * 0.7f,
             ),
         )
     }

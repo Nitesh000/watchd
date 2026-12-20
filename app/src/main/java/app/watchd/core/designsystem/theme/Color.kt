@@ -6,25 +6,25 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 // "Ember": the brand palette, used unless the user turns on wallpaper colors (Android 12+).
-// Near-black surfaces with one warm ember accent; secondary is a warm neutral and tertiary a
-// muted amber, so nothing competes with the accent and posters carry the color.
+// Near-black surfaces with a warm ember accent, so posters and backdrops carry the color.
 
 internal val Ember = Color(0xFFFF6A3D)
 internal val EmberDeep = Color(0xFFE2441B)
+internal val Plum = Color(0xFF8B5CF6)
 
 internal val WatchdLightColors = lightColorScheme(
     primary = Color(0xFFB4380F),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFDBD0),
     onPrimaryContainer = Color(0xFF8A2900),
-    secondary = Color(0xFF77574C),
+    secondary = Color(0xFF6D4FB8),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFF3E4DE),
-    onSecondaryContainer = Color(0xFF3A2419),
-    tertiary = Color(0xFF7A5900),
+    secondaryContainer = Color(0xFFE9DDFF),
+    onSecondaryContainer = Color(0xFF4F3594),
+    tertiary = Color(0xFF9C3F63),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFE08F),
-    onTertiaryContainer = Color(0xFF261A00),
+    tertiaryContainer = Color(0xFFFFD9E3),
+    onTertiaryContainer = Color(0xFF7E284B),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
@@ -49,14 +49,14 @@ internal val WatchdDarkColors = darkColorScheme(
     onPrimary = Color(0xFF2B0C02),
     primaryContainer = Color(0xFF5C2412),
     onPrimaryContainer = Color(0xFFFFDBD0),
-    secondary = Color(0xFFE7BDB1),
-    onSecondary = Color(0xFF442A22),
-    secondaryContainer = Color(0xFF332926),
-    onSecondaryContainer = Color(0xFFF5DDD4),
-    tertiary = Color(0xFFF2C46B),
-    onTertiary = Color(0xFF3F2E00),
-    tertiaryContainer = Color(0xFF473811),
-    onTertiaryContainer = Color(0xFFFFE08F),
+    secondary = Color(0xFFC9B6FF),
+    onSecondary = Color(0xFF2E1A66),
+    secondaryContainer = Color(0xFF3F2D80),
+    onSecondaryContainer = Color(0xFFE9DDFF),
+    tertiary = Color(0xFFFF8FB3),
+    onTertiary = Color(0xFF4A0E25),
+    tertiaryContainer = Color(0xFF6B2440),
+    onTertiaryContainer = Color(0xFFFFD9E3),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),

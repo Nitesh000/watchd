@@ -28,6 +28,8 @@ import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.catalogCells
+import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.model.MediaItem
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -79,10 +81,12 @@ fun ProfileListScreen(
                     )
                 }
                 else -> items(all, key = { posterKey(it.item) }) { entry ->
+                    val shared = sharedPoster(posterKey(entry.item.type.name, entry.item.tmdbId), "list")
                     CatalogItem(
                         title = entry.item.title,
                         posterUrl = entry.item.posterUrl,
-                        onClick = { onOpenTitle(entry.item) },
+                        onClick = { shared.click { onOpenTitle(entry.item) } },
+                        imageModifier = shared.modifier,
                         subtitle = if (entry.count > 0) {
                             pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)
                         } else {

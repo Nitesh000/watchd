@@ -26,7 +26,9 @@ import app.watchd.R
 import app.watchd.core.common.Countdown
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.model.AiringEntry
 import coil3.compose.AsyncImage
 import java.time.Instant
@@ -76,8 +78,9 @@ private fun DayHeader(day: LocalDate, today: LocalDate) {
 
 @Composable
 private fun AiringRow(entry: AiringEntry, now: Instant, zone: ZoneId, onOpen: (AiringEntry) -> Unit) {
+    val shared = sharedPoster(animeCoverKey(entry.anime.id), "schedule-${entry.scheduleId}")
     Card(
-        onClick = { onOpen(entry) },
+        onClick = { shared.click { onOpen(entry) } },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -90,7 +93,7 @@ private fun AiringRow(entry: AiringEntry, now: Instant, zone: ZoneId, onOpen: (A
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.width(52.dp).aspectRatio(POSTER_ASPECT_RATIO),
+                modifier = shared.modifier.width(52.dp).aspectRatio(POSTER_ASPECT_RATIO),
             ) {
                 AsyncImage(model = entry.anime.coverUrl, contentDescription = null, contentScale = ContentScale.Crop)
             }

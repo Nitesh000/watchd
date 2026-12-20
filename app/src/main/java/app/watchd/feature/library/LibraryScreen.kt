@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,10 +54,12 @@ import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.RatingPill
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
-import app.watchd.core.designsystem.component.SlimProgress
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.animeCoverKey
+import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
@@ -149,6 +153,7 @@ internal fun LibraryContent(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LibraryHeader(state: LibraryUiState, actions: LibraryActions) {
+    val locale = currentLocale()
     Column(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 8.dp)) {
         GlassIconButton(
             Symbols.ArrowBack,
@@ -157,15 +162,16 @@ private fun LibraryHeader(state: LibraryUiState, actions: LibraryActions) {
             Modifier.padding(start = 12.dp),
         )
         Text(
+            stringResource(R.string.anilist_account).uppercase(locale),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = ScreenGutter, top = 12.dp),
+        )
+        Text(
             stringResource(R.string.library_title),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
-            modifier = Modifier.padding(horizontal = ScreenGutter).padding(top = 12.dp),
-        )
-        Text(
-            stringResource(R.string.anilist_account),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = ScreenGutter),
         )
         PillToggle(
@@ -211,8 +217,9 @@ private fun LibraryRow(
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shared = sharedPoster(animeCoverKey(item.mediaId), "library")
     Surface(
-        onClick = onOpen,
+        onClick = { shared.click(onOpen) },
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = ROW_ALPHA),
         modifier = modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 5.dp),
@@ -227,7 +234,7 @@ private fun LibraryRow(
                     item.coverUrl,
                     item.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = shared.modifier.fillMaxSize(),
                 )
             }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -244,7 +251,11 @@ private fun LibraryRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 item.total?.takeIf { it > 0 }?.let { total ->
-                    SlimProgress(item.progress.toFloat() / total, Modifier.padding(top = 4.dp))
+                    LinearProgressIndicator(
+                        progress = { (item.progress.toFloat() / total).coerceIn(0f, 1f) },
+                        strokeCap = StrokeCap.Round,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    )
                 }
                 if (item.score > 0) RatingPill(stringResource(R.string.library_score, item.score))
             }

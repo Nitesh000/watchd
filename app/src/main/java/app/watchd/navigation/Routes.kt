@@ -30,6 +30,8 @@ data class TitleRoute(
     val tmdbId: Long,
     val title: String = "",
     val posterUrl: String? = null,
+    /** Shown in the header until details load, so a banner can grow straight into it. */
+    val backdropUrl: String? = null,
 )
 
 @Serializable

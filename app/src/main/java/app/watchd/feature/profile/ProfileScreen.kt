@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,6 +47,8 @@ import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.feature.settings.AniListAccountViewModel
@@ -157,12 +160,14 @@ internal fun StatTiles(summary: StatsSummary) {
         stringResource(R.string.profile_this_month) to formatWatchTime(summary.thisMonthMinutes),
     )
     val colors = MaterialTheme.colorScheme
-    // The headline tile carries the accent; the rest stay neutral so the row reads calmly.
-    val accent = colors.primaryContainer to colors.onPrimaryContainer
-    val neutral = colors.surfaceContainerHigh to colors.onSurface
+    val tints = listOf(
+        colors.primaryContainer to colors.onPrimaryContainer,
+        colors.secondaryContainer to colors.onSecondaryContainer,
+        colors.tertiaryContainer to colors.onTertiaryContainer,
+    )
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(tiles, key = { _, tile -> tile.first }) { index, (label, value) ->
-            val (container, content) = if (index == 0) accent else neutral
+            val (container, content) = tints[index % tints.size]
             // Tiles size to their value so long watch times never get cut off.
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -239,10 +244,12 @@ private fun LazyListScope.posterRow(list: ProfileList, count: Int, titles: List<
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(titles, key = { "${it.item.type}:${it.item.tmdbId}" }) { entry ->
+                    val shared = sharedPoster(posterKey(entry.item.type.name, entry.item.tmdbId), list.name)
                     PosterCard(
                         title = entry.item.title,
                         posterUrl = entry.item.posterUrl,
-                        onClick = { rows.onOpenTitle(entry.item) },
+                        onClick = { shared.click { rows.onOpenTitle(entry.item) } },
+                        imageModifier = shared.modifier,
                         subtitle = if (entry.count > 0) {
                             pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)
                         } else {

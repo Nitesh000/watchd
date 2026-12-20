@@ -538,5 +538,13 @@ private fun NavController.openAnime(id: Long, title: String, coverUrl: String?) 
 }
 
 private fun NavController.openTitle(item: MediaItem) {
-    navigate(TitleRoute(type = item.type.name, tmdbId = item.tmdbId, title = item.title, posterUrl = item.posterUrl))
+    navigate(
+        TitleRoute(
+            type = item.type.name,
+            tmdbId = item.tmdbId,
+            title = item.title,
+            posterUrl = item.posterUrl,
+            backdropUrl = item.backdropUrl,
+        ),
+    )
 }

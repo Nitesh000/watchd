@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +38,7 @@ import app.watchd.R
 import app.watchd.core.common.episodeCode
 import app.watchd.core.data.settings.ContinueFilter
 import app.watchd.core.database.UpNextEntity
+import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.designsystem.component.EditorialHeader
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
@@ -44,11 +46,12 @@ import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.ScreenGutter
-import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
@@ -191,24 +194,20 @@ internal fun ContinueContent(
                         ) {
                             items(state.upcoming, key = {
                                 it.episodeTraktId
-                            }) { UpcomingCard(it, now, state.spoilerSafe) }
+                            }) { upcoming ->
+                                UpcomingCard(
+                                    upcoming,
+                                    now,
+                                    state.spoilerSafe,
+                                    onClick = { upcoming.toMediaItem()?.let(onOpenTitle) },
+                                )
+                            }
                         }
                     }
                 }
                 if (state.upNext.isNotEmpty()) {
                     header(R.string.continue_up_next)
-                    val hero = state.upNext.first()
-                    item(key = "hero-${hero.showTraktId}") {
-                        UpNextHero(
-                            item = hero,
-                            spoilerSafe = state.spoilerSafe,
-                            marking = hero.showTraktId in state.marking,
-                            onTick = { onTick(hero) },
-                            onClick = { hero.toMediaItem()?.let(onOpenTitle) },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                    items(state.upNext.drop(1), key = { it.showTraktId }) { item ->
+                    items(state.upNext, key = { it.showTraktId }) { item ->
                         UpNextRow(
                             item = item,
                             spoilerSafe = state.spoilerSafe,
@@ -227,11 +226,14 @@ internal fun ContinueContent(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             items(state.watchlist, key = { "${it.type}-${it.traktId}" }) { item ->
+                                val media = item.toMediaItem()
+                                val shared = media?.let { sharedPoster(posterKey(it.type.name, it.tmdbId), "planned") }
                                 PosterCard(
                                     title = item.title,
                                     posterUrl = TmdbApi.poster(item.posterPath),
                                     subtitle = item.year?.toString(),
-                                    onClick = { item.toMediaItem()?.let(onOpenTitle) },
+                                    onClick = { media?.let { shared?.click { onOpenTitle(it) } } },
+                                    imageModifier = shared?.modifier ?: Modifier,
                                     modifier = Modifier.width(112.dp),
                                 )
                             }
@@ -245,7 +247,7 @@ internal fun ContinueContent(
 
 @Composable
 private fun ContinueHeader(now: Instant, modifier: Modifier = Modifier) {
-    EditorialHeader(subtitle = greeting(now), title = stringResource(R.string.continue_title), modifier = modifier)
+    EditorialHeader(eyebrow = greeting(now), title = stringResource(R.string.continue_title), modifier = modifier)
 }
 
 /** "Good evening" and friends, from the local time. */
@@ -276,7 +278,11 @@ private fun ContinueFilter.label(): Int = when (this) {
 
 private fun LazyListScope.header(title: Int) {
     item(key = "header-$title") {
-        ShelfHeader(stringResource(title), Modifier.padding(top = 20.dp, bottom = 4.dp))
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = ScreenGutter, end = ScreenGutter, top = 16.dp, bottom = 4.dp),
+        )
     }
 }
 
@@ -305,6 +311,10 @@ private fun LazyListScope.skeletons() {
 
 private fun openCustomTab(context: Context, uri: Uri) {
     CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
+}
+
+private fun UpcomingEntity.toMediaItem(): MediaItem? = showTmdbId?.let {
+    MediaItem(it, MediaType.Tv, showTitle, TmdbApi.poster(posterPath), null, null, null)
 }
 
 private fun UpNextEntity.toMediaItem(): MediaItem? = showTmdbId?.let {

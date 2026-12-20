@@ -101,7 +101,7 @@ fun TitleScreen(
                         tmdbId = state.route.tmdbId,
                         title = details?.title ?: state.route.title,
                         posterUrl = details?.posterUrl ?: state.route.posterUrl,
-                        backdropUrl = details?.backdropUrl,
+                        backdropUrl = details?.backdropUrl ?: state.route.backdropUrl,
                         details = details,
                     )
                 }

@@ -61,12 +61,12 @@ private const val HERO_SCRIM_ALPHA = 0.88f
 private const val GLASS_ALPHA = 0.72f
 
 /**
- * The header on each main tab: a big title with a quiet line under it and round glass buttons. It
+ * The header on each main tab: a small coloured line, a big title and round glass buttons. It
  * scrolls with the content instead of being a fixed app bar.
  */
 @Composable
 fun EditorialHeader(
-    subtitle: String,
+    eyebrow: String,
     title: String,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
@@ -80,16 +80,18 @@ fun EditorialHeader(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                title,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Black,
+                eyebrow.uppercase(currentLocale()),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                title,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -242,6 +244,8 @@ data class HeroItem(
     val caption: String?,
     val rating: String?,
     val onClick: () -> Unit,
+    /** [headerKey] of the page it opens, so the banner grows into that page's header. */
+    val sharedKey: String? = null,
 )
 
 /** The big swipeable banner at the top of the discover tabs (Material 3 hero carousel). */
@@ -265,11 +269,15 @@ fun HeroCarousel(items: List<HeroItem>, loading: Boolean, modifier: Modifier = M
     ) { index ->
         val item = items[index]
         val drawInfo = carouselItemDrawInfo
+        val shared = item.sharedKey?.let { sharedPoster(it, origin = "hero", bounds = true) }
         Surface(
-            onClick = item.onClick,
+            onClick = { shared?.click?.invoke(item.onClick) ?: item.onClick() },
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge),
+            modifier = Modifier
+                .fillMaxSize()
+                .maskClip(MaterialTheme.shapes.extraLarge)
+                .then(shared?.modifier ?: Modifier),
         ) {
             Box {
                 AsyncImage(

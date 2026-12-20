@@ -62,9 +62,13 @@ import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.TagMeter
 import app.watchd.core.designsystem.component.animeCoverKey
+import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.headerKey
+import app.watchd.core.designsystem.component.sharedBoundsModifier
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeDetails
@@ -102,7 +106,9 @@ internal fun humanize(value: String): String = value.lowercase().replace('_', ' 
 internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, details: AnimeDetails?) {
     val background = MaterialTheme.colorScheme.surface
     Column {
-        Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
+        Box(
+            sharedBoundsModifier(claimedSharedKey(headerKey("anime", aniListId))).fillMaxWidth().height(HERO_HEIGHT),
+        ) {
             val banner = details?.bannerUrl
             if (banner != null) {
                 AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -126,7 +132,7 @@ internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, detail
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
                     modifier = sharedElementModifier(
-                        animeCoverKey(aniListId),
+                        claimedSharedKey(animeCoverKey(aniListId)),
                     ).fillMaxSize().clip(MaterialTheme.shapes.large),
                 )
             }
@@ -513,11 +519,13 @@ private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(refs, key = { it.id }) { ref ->
+                val shared = sharedPoster(animeCoverKey(ref.id), title)
                 PosterCard(
                     title = ref.title,
                     posterUrl = ref.coverUrl,
                     subtitle = ref.relation?.let(::humanize) ?: ref.format?.let(::humanize),
-                    onClick = { onOpen(ref) },
+                    onClick = { shared.click { onOpen(ref) } },
+                    imageModifier = shared.modifier,
                     modifier = Modifier.width(REF_WIDTH),
                 )
             }
