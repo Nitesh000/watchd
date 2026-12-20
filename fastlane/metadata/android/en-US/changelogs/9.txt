@@ -1,0 +1,3 @@
+• Back to the Material 3 Expressive look: wavy progress lines and the original colours
+• Posters fly into the page they open (and back) from every list and rail
+• Banners grow into the title page header

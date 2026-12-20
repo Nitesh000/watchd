@@ -52,6 +52,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.person.CreditGroup
+import app.watchd.core.data.person.CreditTarget
 import app.watchd.core.data.person.PersonCredit
 import app.watchd.core.data.person.PersonDetails
 import app.watchd.core.designsystem.component.CatalogItem
@@ -63,7 +64,10 @@ import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
@@ -157,6 +161,7 @@ private fun PersonList(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
+    val locale = currentLocale()
     Box(Modifier.fillMaxWidth()) {
         // The portrait, blown up and faded out downwards, as the page's backdrop. The fade is an
         // alpha mask, so the app's background glow shows through instead of a hard edge.
@@ -197,6 +202,15 @@ private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
                     )
                 }
                 Column(Modifier.weight(1f).padding(bottom = 4.dp)) {
+                    details.occupation?.let {
+                        Text(
+                            it.uppercase(locale),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                        )
+                    }
                     Text(
                         details.name,
                         style = MaterialTheme.typography.headlineMedium,
@@ -209,14 +223,6 @@ private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
                             it,
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    details.occupation?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
                         )
                     }
                     Text(
@@ -362,10 +368,17 @@ private fun LazyListScope.creditGrid(credits: List<PersonCredit>, columns: Int, 
 @Composable
 private fun CreditCard(credit: PersonCredit, onOpen: (PersonCredit) -> Unit, modifier: Modifier = Modifier) {
     val subtitle = listOfNotNull(credit.role, credit.year?.toString()).joinToString(" · ")
+    val base = when (val target = credit.target) {
+        is CreditTarget.Title -> posterKey(target.type.name, target.tmdbId)
+        is CreditTarget.Anime -> animeCoverKey(target.aniListId)
+    }
+    // The same title can sit in two groups (Known for and Movies), so the card's own key is the origin.
+    val shared = sharedPoster(base, credit.key)
     CatalogItem(
         title = credit.title,
         posterUrl = credit.posterUrl,
-        onClick = { onOpen(credit) },
+        onClick = { shared.click { onOpen(credit) } },
+        imageModifier = shared.modifier,
         subtitle = subtitle.ifEmpty { null },
         rating = credit.score,
         badge = credit.characterImageUrl?.let { url -> { CharacterFace(url, credit.role) } },

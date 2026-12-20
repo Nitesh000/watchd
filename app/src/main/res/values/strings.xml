@@ -471,7 +471,7 @@
 
     <!-- Discover (Movies & TV, Anime) -->
     <string name="see_all">See all</string>
-    <string name="discover_eyebrow">Find your next watch</string>
+    <string name="discover_eyebrow">Discover</string>
     <string name="discover_for_you">Picked for you</string>
     <string name="discover_for_you_body">Because of what you watched</string>
     <string name="discover_genres">Explore by genre</string>

@@ -4,6 +4,20 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.4] - versionCode 9
+
+Back to the Material 3 Expressive look, with posters that carry you from screen to screen.
+
+### Changed
+
+- Restored the 0.5.0 look: wavy progress lines, the multi-tone palette, tonal check buttons, coloured stat tiles and the original tab headers. The 0.5.1 and 0.5.2 style changes are undone; their behaviour fixes (one toast at a time, the earlier-episodes question, the watchlist) stay.
+- Posters now fly into the page they open, and back again, from everywhere: every Movies & TV and Anime rail, Top 10, the airing schedule, Continue (Up next, Upcoming and Watchlist), Profile rows and lists, your AniList lists, person pages, More like this and anime relations. When the same title sits in two rails, the one you tapped is the one that moves.
+- The big banner at the top of Movies & TV and Anime grows into the header of the page it opens.
+
+### Added
+
+- Upcoming cards on Continue open their show.
+
 ## [0.5.3] - versionCode 8
 
 ### Added

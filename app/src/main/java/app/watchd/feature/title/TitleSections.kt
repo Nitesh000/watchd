@@ -52,9 +52,13 @@ import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.headerKey
 import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.sharedBoundsModifier
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -83,7 +87,9 @@ internal fun TitleHero(
 ) {
     val background = MaterialTheme.colorScheme.surface
     Column {
-        Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
+        Box(
+            sharedBoundsModifier(claimedSharedKey(headerKey(type.name, tmdbId))).fillMaxWidth().height(HERO_HEIGHT),
+        ) {
             if (backdropUrl != null) {
                 AsyncImage(
                     model = backdropUrl,
@@ -114,7 +120,7 @@ internal fun TitleHero(
                     model = posterUrl,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
-                    modifier = sharedElementModifier(posterKey(type.name, tmdbId))
+                    modifier = sharedElementModifier(claimedSharedKey(posterKey(type.name, tmdbId)))
                         .fillMaxSize()
                         .clip(MaterialTheme.shapes.large),
                 )
@@ -519,11 +525,13 @@ private fun Similar(items: List<MediaItem>, onOpenTitle: (MediaItem) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items, key = { "${it.type}-${it.tmdbId}" }) { item ->
+                val shared = sharedPoster(posterKey(item.type.name, item.tmdbId), "similar")
                 PosterCard(
                     title = item.title,
                     posterUrl = item.posterUrl,
                     subtitle = item.year,
-                    onClick = { onOpenTitle(item) },
+                    onClick = { shared.click { onOpenTitle(item) } },
+                    imageModifier = shared.modifier,
                     modifier = Modifier.width(SIMILAR_WIDTH),
                 )
             }

@@ -37,8 +37,9 @@ import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.RankedItem
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.ShelfHeader
+import app.watchd.core.designsystem.component.headerKey
 import app.watchd.core.designsystem.component.posterKey
-import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
@@ -90,7 +91,7 @@ internal fun MoviesTvHome(
     ) {
         item(key = "header") {
             EditorialHeader(
-                subtitle = stringResource(R.string.discover_eyebrow),
+                eyebrow = stringResource(R.string.discover_eyebrow),
                 title = stringResource(
                     if (type ==
                         MediaType.Movie
@@ -148,7 +149,7 @@ internal fun MoviesTvHome(
             items = state.recommended.items,
             loading = state.recommended.loading,
             itemKey = { "for-you-${it.tmdbId}" },
-        ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, sharedKeySuffix = "-rail") }
+        ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, origin = "for-you") }
         MediaShelf.forType(type).filter {
             it != MediaShelf.TrendingToday && it != MediaShelf.TrendingWeek
         }.forEach { s ->
@@ -160,7 +161,7 @@ internal fun MoviesTvHome(
                 loading = rail.loading,
                 itemKey = { "${s.name}-${it.tmdbId}" },
                 onSeeAll = { onOpenShelf(type, s) },
-            ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, sharedKeySuffix = "-rail") }
+            ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, origin = s.name) }
         }
         if (state.genres.isNotEmpty()) {
             item(key = "genres-header") {
@@ -205,7 +206,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.heroAndTop(
         itemKey = { "top-${it.tmdbId}" },
         onSeeAll = { onOpenShelf(type, MediaShelf.TrendingToday) },
     ) { index, item, _ ->
-        RankedItem(rank = index + 1) { MediaPoster(item, onOpenTitle, it, sharedKeySuffix = "-top") }
+        RankedItem(rank = index + 1) { MediaPoster(item, onOpenTitle, it, origin = "top") }
     }
 }
 
@@ -238,31 +239,29 @@ private fun MediaItem.toHero(open: (MediaItem) -> Unit) = HeroItem(
     caption = year,
     rating = ratingLabel(),
     onClick = { open(this) },
+    sharedKey = headerKey(type.name, tmdbId),
 )
 
 /**
- * A poster for a [MediaItem]. The same title can appear in several rails at once, so rails pass
- * a key suffix and skip the shared-element transition, which needs one key per screen.
+ * A poster for a [MediaItem] that morphs into its title page. The same title can sit in several
+ * rails at once, so each rail passes its own [origin] to keep the shared-element keys unique.
  */
 @Composable
 internal fun MediaPoster(
     item: MediaItem,
     onOpenTitle: (MediaItem) -> Unit,
     modifier: Modifier = Modifier,
-    sharedKeySuffix: String = "",
+    origin: String = "",
 ) {
     val type = stringResource(if (item.type == MediaType.Movie) R.string.media_movie else R.string.media_tv)
+    val shared = sharedPoster(posterKey(item.type.name, item.tmdbId), origin)
     PosterCard(
         title = item.title,
         posterUrl = item.posterUrl,
         subtitle = listOfNotNull(item.year, type).joinToString(" · "),
         rating = item.ratingLabel(),
-        onClick = { onOpenTitle(item) },
-        imageModifier = if (sharedKeySuffix.isEmpty()) {
-            sharedElementModifier(posterKey(item.type.name, item.tmdbId))
-        } else {
-            Modifier
-        },
+        onClick = { shared.click { onOpenTitle(item) } },
+        imageModifier = shared.modifier,
         modifier = modifier,
     )
 }
