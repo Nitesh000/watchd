@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -158,14 +157,12 @@ internal fun StatTiles(summary: StatsSummary) {
         stringResource(R.string.profile_this_month) to formatWatchTime(summary.thisMonthMinutes),
     )
     val colors = MaterialTheme.colorScheme
-    val tints = listOf(
-        colors.primaryContainer to colors.onPrimaryContainer,
-        colors.secondaryContainer to colors.onSecondaryContainer,
-        colors.tertiaryContainer to colors.onTertiaryContainer,
-    )
+    // The headline tile carries the accent; the rest stay neutral so the row reads calmly.
+    val accent = colors.primaryContainer to colors.onPrimaryContainer
+    val neutral = colors.surfaceContainerHigh to colors.onSurface
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(tiles, key = { _, tile -> tile.first }) { index, (label, value) ->
-            val (container, content) = tints[index % tints.size]
+            val (container, content) = if (index == 0) accent else neutral
             // Tiles size to their value so long watch times never get cut off.
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
