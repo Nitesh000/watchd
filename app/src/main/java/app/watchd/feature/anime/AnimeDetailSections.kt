@@ -66,8 +66,8 @@ import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.headerKey
-import app.watchd.core.designsystem.component.sharedBoundsModifier
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.sharedHeader
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeCharacter
@@ -105,9 +105,10 @@ internal fun humanize(value: String): String = value.lowercase().replace('_', ' 
 @Composable
 internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, details: AnimeDetails?) {
     val background = MaterialTheme.colorScheme.surface
+    val header = sharedHeader(claimedSharedKey(headerKey("anime", aniListId)))
     Column {
         Box(
-            sharedBoundsModifier(claimedSharedKey(headerKey("anime", aniListId))).fillMaxWidth().height(HERO_HEIGHT),
+            header.bounds.fillMaxWidth().height(HERO_HEIGHT),
         ) {
             val banner = details?.bannerUrl
             if (banner != null) {
@@ -125,7 +126,7 @@ internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, detail
             Surface(
                 shape = MaterialTheme.shapes.large,
                 shadowElevation = 6.dp,
-                modifier = Modifier.width(COVER_WIDTH).aspectRatio(POSTER_ASPECT_RATIO),
+                modifier = header.above.width(COVER_WIDTH).aspectRatio(POSTER_ASPECT_RATIO),
             ) {
                 AsyncImage(
                     model = coverUrl,

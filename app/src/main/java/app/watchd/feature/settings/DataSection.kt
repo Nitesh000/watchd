@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.data.settings.BackupFrequency
 import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferStage
 import app.watchd.core.designsystem.component.LatestSnackbar
@@ -60,7 +61,13 @@ import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 
 /** Opens the system file pickers and passes the chosen file to [DataViewModel]. */
-class DataActions(val export: (ExportKind) -> Unit, val import: (ImportKind) -> Unit)
+class DataActions(
+    val export: (ExportKind) -> Unit,
+    val import: (ImportKind) -> Unit,
+    val chooseBackupFolder: () -> Unit = {},
+    val setBackupFrequency: (BackupFrequency) -> Unit = {},
+    val backupNow: () -> Unit = {},
+)
 
 @Composable
 fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): DataActions {
@@ -73,6 +80,9 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): Dat
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val kind = pendingImport
         if (uri != null && kind != null) viewModel.import(kind, uri)
+    }
+    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.setBackupFolder(uri)
     }
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
@@ -98,7 +108,7 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): Dat
             snackbar.show(text, tone)
         }
     }
-    return remember(createLauncher, openLauncher) {
+    return remember(createLauncher, openLauncher, folderLauncher) {
         DataActions(
             export = { kind ->
                 pendingExport = kind
@@ -108,11 +118,18 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): Dat
                 pendingImport = kind
                 openLauncher.launch(kind.mimes)
             },
+            chooseBackupFolder = { folderLauncher.launch(null) },
+            setBackupFrequency = viewModel::setBackupFrequency,
+            backupNow = viewModel::backupNow,
         )
     }
 }
 
-internal fun LazyListScope.dataItems(actions: DataActions, job: DataJob?) {
+internal fun LazyListScope.dataItems(
+    actions: DataActions,
+    job: DataJob?,
+    autoBackup: AutoBackupUi = AutoBackupUi(),
+) {
     item(key = "job") { DataJobCard(job) }
     section(R.string.data_group_export)
     ExportKind.entries.filter { it != ExportKind.Settings }.forEach { kind ->
@@ -132,6 +149,15 @@ internal fun LazyListScope.dataItems(actions: DataActions, job: DataJob?) {
     }
     item(key = "restore") {
         DataRow(R.string.data_restore, null, Symbols.Upload, job) { actions.import(ImportKind.Settings) }
+    }
+    section(R.string.backup_auto)
+    item(key = "auto-backup") {
+        AutoBackupCard(
+            ui = autoBackup,
+            onFrequency = actions.setBackupFrequency,
+            onChooseFolder = actions.chooseBackupFolder,
+            onBackupNow = actions.backupNow,
+        )
     }
 }
 

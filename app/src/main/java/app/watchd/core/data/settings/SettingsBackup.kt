@@ -86,6 +86,6 @@ class SettingsBackup @Inject constructor(private val dataStore: DataStore<Prefer
         const val VERSION = 1
 
         /** Internal bookkeeping that shouldn't move between devices. */
-        val EXCLUDED = setOf("anime_mapping_refreshed_at")
+        val EXCLUDED = setOf("anime_mapping_refreshed_at", BACKUP_FOLDER_KEY, LAST_BACKUP_KEY)
     }
 }

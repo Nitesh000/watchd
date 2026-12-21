@@ -87,7 +87,7 @@ class SearchViewModel @Inject constructor(
     fun submit(value: String = _query.value) {
         _query.value = value
         viewModelScope.launch {
-            recentStore.add(value)
+            if (settings.settings.first().saveSearchHistory) recentStore.add(value)
             search(value.trim())
         }
     }

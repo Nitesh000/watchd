@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.PosterTitle
@@ -46,7 +47,14 @@ class SettingsRepository @Inject constructor(
         it[Keys.ShowMoviesTv] = enabled || it[Keys.ShowAnime] == false
     }
     suspend fun setShowManga(enabled: Boolean) = dataStore.edit { it[Keys.ShowManga] = enabled }
+    suspend fun setSaveSearchHistory(enabled: Boolean) = dataStore.edit { it[Keys.SaveSearchHistory] = enabled }
+    suspend fun setSecureScreen(enabled: Boolean) = dataStore.edit { it[Keys.SecureScreen] = enabled }
     suspend fun setShowTimeLeft(enabled: Boolean) = dataStore.edit { it[Keys.ShowTimeLeft] = enabled }
+    suspend fun setBackupFrequency(value: BackupFrequency) = dataStore.edit { it[Keys.BackupFrequency] = value.name }
+    suspend fun setBackupFolder(uri: String?) = dataStore.edit {
+        if (uri == null) it.remove(Keys.BackupFolder) else it[Keys.BackupFolder] = uri
+    }
+    suspend fun setLastBackupAt(millis: Long) = dataStore.edit { it[Keys.LastBackupAt] = millis }
     suspend fun setShowAnimeTab(enabled: Boolean) = dataStore.edit {
         it[Keys.ShowAnime] = enabled || it[Keys.ShowMoviesTv] == false
     }
@@ -79,6 +87,11 @@ private fun Preferences.toSettings(): UserSettings {
         showAnimeTab = getOr(Keys.ShowAnime, defaults.showAnimeTab),
         showManga = getOr(Keys.ShowManga, defaults.showManga),
         showTimeLeft = getOr(Keys.ShowTimeLeft, defaults.showTimeLeft),
+        saveSearchHistory = getOr(Keys.SaveSearchHistory, defaults.saveSearchHistory),
+        secureScreen = getOr(Keys.SecureScreen, defaults.secureScreen),
+        backupFrequency = enumOr(this[Keys.BackupFrequency], defaults.backupFrequency),
+        backupFolder = this[Keys.BackupFolder],
+        lastBackupAt = this[Keys.LastBackupAt],
         continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
         profileIdentity = enumOr(this[Keys.ProfileIdentity], defaults.profileIdentity),
     )
@@ -109,8 +122,17 @@ private object Keys {
     val ShowAnime = booleanPreferencesKey("show_anime_tab")
     val ShowManga = booleanPreferencesKey("show_manga")
     val ShowTimeLeft = booleanPreferencesKey("show_time_left")
+    val BackupFrequency = stringPreferencesKey("backup_frequency")
+    val SaveSearchHistory = booleanPreferencesKey("save_search_history")
+    val SecureScreen = booleanPreferencesKey("secure_screen")
+    val BackupFolder = stringPreferencesKey(BACKUP_FOLDER_KEY)
+    val LastBackupAt = longPreferencesKey(LAST_BACKUP_KEY)
     val ContinueFilter = stringPreferencesKey("continue_filter")
     val ProfileIdentity = stringPreferencesKey("profile_identity")
 }
 
 private fun <T> Preferences.getOr(key: Preferences.Key<T>, default: T): T = this[key] ?: default
+
+/** Device-specific backup state; left out of settings backups. */
+internal const val BACKUP_FOLDER_KEY = "backup_folder"
+internal const val LAST_BACKUP_KEY = "last_backup_at"

@@ -7,6 +7,7 @@ import app.watchd.core.alerts.AlertScheduler
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.auth.TraktSession
 import app.watchd.core.data.settings.FetchInterval
+import app.watchd.core.data.settings.PrivacyActions
 import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.settings.ThemeMode
@@ -25,7 +26,11 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val auth: TraktAuthRepository,
     private val alerts: AlertScheduler,
+    private val privacy: PrivacyActions,
 ) : ViewModel() {
+    /** Runs one of the privacy screen's actions. */
+    fun privacy(action: suspend PrivacyActions.() -> Unit) = launch { privacy.action() }
+
     fun canScheduleExactAlerts(): Boolean = alerts.canScheduleExact()
     fun rescheduleAlerts() = launch { alerts.reschedule() }
 
