@@ -75,6 +75,8 @@ import app.watchd.feature.anime.AnimeScheduleScreen
 import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.calendar.CalendarScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
+import app.watchd.feature.discussion.DiscussionsScreen
+import app.watchd.feature.discussion.ThreadScreen
 import app.watchd.feature.episodes.EpisodeScreen
 import app.watchd.feature.episodes.SeasonScreen
 import app.watchd.feature.history.HistoryScreen
@@ -439,6 +441,7 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             onBack = navController::navigateUp,
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
             onOpenGenre = { genre, manga -> navController.navigate(AnimeBrowseRoute(genre = genre, manga = manga)) },
+            onOpenDiscussions = { id, title -> navController.navigate(DiscussionsRoute(id, title)) },
             onOpenVoiceActor = { character ->
                 character.voiceActorId?.let { id ->
                     navController.navigate(
@@ -667,6 +670,13 @@ private fun NavGraphBuilder.socialPages(navController: NavController) {
     destination<TraktListRoute> {
         TraktListScreen(onBack = navController::navigateUp, onOpenTitle = navController::openTitle)
     }
+    destination<DiscussionsRoute> {
+        DiscussionsScreen(
+            onBack = navController::navigateUp,
+            onOpenThread = { id, title -> navController.navigate(ThreadRoute(id, title)) },
+        )
+    }
+    destination<ThreadRoute> { ThreadScreen(onBack = navController::navigateUp, onOpenUser = navController::openUser) }
     destination<ActivityRoute> {
         val context = LocalContext.current
         ActivityScreen(

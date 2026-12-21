@@ -270,6 +270,43 @@ object AniListQueries {
     """
 
     /** The people you follow ([following] true) or one user ([userId]), newest first. */
+    private const val THREAD_FIELDS = """
+        id title replyCount viewCount likeCount isLiked isSticky isLocked createdAt repliedAt
+        user { id name avatar { large medium } }
+    """
+
+    /** Forum threads about one anime or manga, pinned first, then the most recently active. */
+    val THREADS = """
+        query (${'$'}mediaId: Int, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 20) {
+            pageInfo { hasNextPage currentPage }
+            threads(mediaCategoryId: ${'$'}mediaId, sort: [IS_STICKY, REPLIED_AT_DESC]) { $THREAD_FIELDS }
+          }
+        }
+    """.trimIndent()
+
+    val THREAD = """
+        query (${'$'}id: Int) { thread: Thread(id: ${'$'}id) { $THREAD_FIELDS body(asHtml: false) } }
+    """.trimIndent()
+
+    val THREAD_COMMENTS = """
+        query (${'$'}id: Int, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 25) {
+            pageInfo { hasNextPage currentPage }
+            threadComments(threadId: ${'$'}id, sort: [ID]) {
+              id comment(asHtml: false) likeCount isLiked createdAt childComments
+              user { id name avatar { large medium } }
+            }
+          }
+        }
+    """.trimIndent()
+
+    val POST_THREAD_COMMENT = """
+        mutation (${'$'}threadId: Int, ${'$'}parentId: Int, ${'$'}text: String) {
+          saved: SaveThreadComment(threadId: ${'$'}threadId, parentCommentId: ${'$'}parentId, comment: ${'$'}text) { id }
+        }
+    """.trimIndent()
+
     val ACTIVITIES = """
         query (${'$'}page: Int, ${'$'}userId: Int, ${'$'}following: Boolean) {
           page: Page(page: ${'$'}page, perPage: 25) {
@@ -308,6 +345,8 @@ object AniListQueries {
             ... on TextActivity { id likeCount isLiked }
             ... on ListActivity { id likeCount isLiked }
             ... on ActivityReply { id likeCount isLiked }
+            ... on Thread { id likeCount isLiked }
+            ... on ThreadComment { id likeCount isLiked }
           }
         }
     """.trimIndent()

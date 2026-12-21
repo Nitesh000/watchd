@@ -7,6 +7,15 @@ import retrofit2.http.POST
 /** AniList's single GraphQL endpoint. Public queries need no key. */
 interface AniListApi {
     @POST(".")
+    suspend fun threads(@Body body: GraphQlRequest): GraphQlResponse<ThreadPageData>
+
+    @POST(".")
+    suspend fun thread(@Body body: GraphQlRequest): GraphQlResponse<ThreadData>
+
+    @POST(".")
+    suspend fun threadComments(@Body body: GraphQlRequest): GraphQlResponse<CommentPageData>
+
+    @POST(".")
     suspend fun viewerStats(@Body body: GraphQlRequest): GraphQlResponse<StatsViewerData>
 
     @POST(".")
