@@ -20,6 +20,8 @@ data class UpNextEntity(
     val lastWatchedAt: String?,
     val aired: Int,
     val completed: Int,
+    /** Typical episode length in minutes (Trakt's show runtime), for "time left". */
+    val runtime: Int? = null,
 )
 
 /** An upcoming airing from the user's Trakt calendar. */

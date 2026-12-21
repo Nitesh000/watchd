@@ -9,6 +9,7 @@ data class MediaDetailData(val media: AniMediaDetailDto? = null)
 data class AniMediaDetailDto(
     val id: Long,
     val idMal: Long? = null,
+    val type: String? = null,
     val title: AniTitleFull = AniTitleFull(),
     val coverImage: AniCoverImage? = null,
     val bannerImage: String? = null,
@@ -16,6 +17,10 @@ data class AniMediaDetailDto(
     val format: String? = null,
     val status: String? = null,
     val episodes: Int? = null,
+    val chapters: Int? = null,
+    val volumes: Int? = null,
+    val startDate: AniFuzzyDate? = null,
+    val staff: AniStaffConnection? = null,
     val duration: Int? = null,
     val season: String? = null,
     val seasonYear: Int? = null,
@@ -198,3 +203,12 @@ data class AniStaffMedia(val edges: List<AniStaffMediaEdge> = emptyList())
 
 @Serializable
 data class AniStaffMediaEdge(val staffRole: String? = null, val node: AniMediaDto)
+
+@Serializable
+data class AniStaffConnection(val edges: List<AniStaffEdge> = emptyList())
+
+@Serializable
+data class AniStaffEdge(val role: String? = null, val node: AniStaffRef)
+
+@Serializable
+data class AniStaffRef(val id: Long, val name: AniName = AniName())

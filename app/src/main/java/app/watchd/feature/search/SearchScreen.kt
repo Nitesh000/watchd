@@ -80,6 +80,7 @@ fun SearchScreen(
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
+    val showManga by viewModel.showManga.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
@@ -148,8 +149,11 @@ fun SearchScreen(
                 val anime = r.anime.takeIf {
                     filters.scope == SearchScope.All || filters.scope == SearchScope.Anime
                 }.orEmpty().sortedFor(filters.sort)
-                SearchFilterChips(filters, viewModel::setScope, viewModel::setSort)
-                if (titles.isEmpty() && anime.isEmpty()) {
+                val manga = r.manga.takeIf {
+                    showManga && (filters.scope == SearchScope.All || filters.scope == SearchScope.Manga)
+                }.orEmpty().sortedFor(filters.sort)
+                SearchFilterChips(filters, showManga, viewModel::setScope, viewModel::setSort)
+                if (titles.isEmpty() && anime.isEmpty() && manga.isEmpty()) {
                     MessageState(
                         title = stringResource(R.string.search_no_results_title),
                         body = stringResource(R.string.search_no_results_body, r.query),
@@ -157,20 +161,29 @@ fun SearchScreen(
                     )
                 } else {
                     val now = Instant.now()
+                    // Section titles only when more than one kind of result is showing.
+                    val titled = listOf(titles, anime, manga).count { it.isNotEmpty() } > 1
                     ResultGrid {
-                        if (titles.isNotEmpty() && anime.isNotEmpty()) sectionTitle(R.string.tab_movies_tv)
+                        if (titled && titles.isNotEmpty()) sectionTitle(R.string.tab_movies_tv)
                         items(titles, key = { "${it.type}-${it.tmdbId}" }) { item ->
                             MediaPoster(item, onOpenTitle = {
                                 viewModel.submit(query)
                                 onOpenTitle(it)
                             })
                         }
-                        if (titles.isNotEmpty() && anime.isNotEmpty()) sectionTitle(R.string.tab_anime)
+                        if (titled && anime.isNotEmpty()) sectionTitle(R.string.tab_anime)
                         items(anime, key = { "anime-${it.aniListId}" }) { item ->
                             AnimeCard(item, now, onOpen = {
                                 viewModel.submit(query)
                                 onOpenAnime(it.aniListId, it.title, it.coverUrl)
                             })
+                        }
+                        if (titled && manga.isNotEmpty()) sectionTitle(R.string.tab_manga)
+                        items(manga, key = { "manga-${it.aniListId}" }) { item ->
+                            AnimeCard(item, now, onOpen = {
+                                viewModel.submit(query)
+                                onOpenAnime(it.aniListId, it.title, it.coverUrl)
+                            }, origin = "search-manga")
                         }
                     }
                 }
@@ -195,7 +208,7 @@ private fun List<MediaItem>.filtered(filters: SearchFilters): List<MediaItem> {
         SearchScope.All -> this
         SearchScope.Movies -> filter { it.type == MediaType.Movie }
         SearchScope.Tv -> filter { it.type == MediaType.Tv }
-        SearchScope.Anime -> emptyList()
+        SearchScope.Anime, SearchScope.Manga -> emptyList()
     }
     return when (filters.sort) {
         SearchSort.Relevance -> scoped
@@ -216,6 +229,7 @@ private fun List<AnimeItem>.sortedFor(sort: SearchSort): List<AnimeItem> = when 
 @Composable
 private fun SearchFilterChips(
     filters: SearchFilters,
+    showManga: Boolean,
     onScope: (SearchScope) -> Unit,
     onSort: (SearchSort) -> Unit,
 ) {
@@ -224,7 +238,7 @@ private fun SearchFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        SearchScope.entries.forEach { scope ->
+        SearchScope.entries.filter { showManga || it != SearchScope.Manga }.forEach { scope ->
             ChoiceChip(stringResource(scope.label()), filters.scope == scope, { onScope(scope) })
         }
         Box(Modifier.width(4.dp))
@@ -240,6 +254,7 @@ private fun SearchScope.label(): Int = when (this) {
     SearchScope.Movies -> R.string.movies_type_movies
     SearchScope.Tv -> R.string.movies_type_tv
     SearchScope.Anime -> R.string.tab_anime
+    SearchScope.Manga -> R.string.tab_manga
 }
 
 @StringRes

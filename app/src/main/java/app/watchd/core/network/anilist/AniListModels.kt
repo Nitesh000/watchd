@@ -32,6 +32,8 @@ data class AniMediaDto(
     val bannerImage: String? = null,
     val averageScore: Int? = null,
     val episodes: Int? = null,
+    val chapters: Int? = null,
+    val volumes: Int? = null,
     val format: String? = null,
     val status: String? = null,
     val season: String? = null,

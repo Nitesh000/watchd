@@ -2,7 +2,9 @@ package app.watchd.feature.anime
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,6 +27,7 @@ import app.watchd.core.common.Countdown
 import app.watchd.core.common.Season
 import app.watchd.core.data.anime.ANIME_GENRES
 import app.watchd.core.data.anime.AnimeShelf
+import app.watchd.core.data.anime.MangaShelf
 import app.watchd.core.data.anime.TrendWindow
 import app.watchd.core.designsystem.component.EditorialHeader
 import app.watchd.core.designsystem.component.ErrorState
@@ -35,6 +39,7 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.RankedItem
+import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.countdownLabel
@@ -42,6 +47,7 @@ import app.watchd.core.designsystem.component.headerKey
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.AnimeItem
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -53,11 +59,41 @@ private const val TICK_MS = 60_000L
 fun AnimeScreen(
     onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
     onOpenBrowse: (shelf: AnimeShelf?, genre: String?, search: Boolean) -> Unit,
+    onOpenMangaBrowse: (shelf: MangaShelf?, genre: String?, search: Boolean) -> Unit,
     onOpenSchedule: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AnimeViewModel = hiltViewModel(),
+    mangaViewModel: MangaViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showManga by viewModel.showManga.collectAsStateWithLifecycle()
+    var mangaSelected by rememberSaveable { mutableStateOf(false) }
+    val manga = showManga && mangaSelected
+    val kindToggle: @Composable () -> Unit = {
+        if (showManga) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
+                PillToggle(
+                    options = listOf(stringResource(R.string.tab_anime), stringResource(R.string.tab_manga)),
+                    selectedIndex = if (manga) 1 else 0,
+                    onSelect = { mangaSelected = it == 1 },
+                    icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
+                )
+            }
+        }
+    }
+    if (manga) {
+        val mangaState by mangaViewModel.state.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { mangaViewModel.start() }
+        MangaHome(
+            state = mangaState,
+            onOpenManga = onOpenAnime,
+            onOpenBrowse = onOpenMangaBrowse,
+            onRetry = mangaViewModel::refresh,
+            modifier = modifier,
+            kindToggle = kindToggle,
+        )
+        return
+    }
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -74,6 +110,7 @@ fun AnimeScreen(
         onTopWindow = viewModel::setTopWindow,
         onRetry = viewModel::refresh,
         modifier = modifier,
+        kindToggle = kindToggle,
     )
 }
 
@@ -88,6 +125,7 @@ internal fun AnimeHome(
     onTopWindow: (TrendWindow) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    kindToggle: @Composable () -> Unit = {},
 ) {
     val open: (AnimeItem) -> Unit = { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
     val shelves = state.shelves
@@ -122,6 +160,7 @@ internal fun AnimeHome(
                 )
             }
         }
+        item(key = "kind") { kindToggle() }
         if (state.allFailed) {
             item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
             return@LazyColumn
@@ -205,7 +244,7 @@ internal fun AnimeHome(
     }
 }
 
-private fun AnimeItem.toHero(open: (AnimeItem) -> Unit) = HeroItem(
+internal fun AnimeItem.toHero(open: (AnimeItem) -> Unit) = HeroItem(
     key = aniListId,
     title = title,
     imageUrl = bannerUrl ?: coverUrl,

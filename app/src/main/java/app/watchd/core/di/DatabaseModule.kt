@@ -20,6 +20,7 @@ object DatabaseModule {
     @Singleton
     fun database(@ApplicationContext context: Context): WatchdDatabase =
         Room.databaseBuilder(context, WatchdDatabase::class.java, "watchd.db")
+            .addMigrations(WatchdDatabase.MIGRATION_3_4)
             // Everything in the database is a cache of Trakt/TMDB/AniList data, so it is safe to rebuild.
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()

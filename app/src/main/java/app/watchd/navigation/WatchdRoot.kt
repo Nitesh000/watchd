@@ -207,6 +207,7 @@ fun WatchdRoot(
         deepLinks.collect { link ->
             when (link) {
                 is DeepLink.Title -> navController.navigate(TitleRoute(link.type.name, link.tmdbId, link.title))
+                is DeepLink.Anime -> navController.navigate(AnimeDetailRoute(link.aniListId, link.title))
                 DeepLink.Continue -> {
                     navController.popBackStack(MainRoute, inclusive = false)
                     openContinue = true
@@ -348,6 +349,9 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenBrowse = { shelf, genre, search ->
                 navController.navigate(AnimeBrowseRoute(shelf?.name, genre, search))
             },
+            onOpenMangaBrowse = { shelf, genre, search ->
+                navController.navigate(AnimeBrowseRoute(shelf?.name, genre, search, manga = true))
+            },
             onOpenSchedule = { navController.navigate(AnimeScheduleRoute) },
         )
     }
@@ -407,7 +411,7 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             },
             onBack = navController::navigateUp,
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
-            onOpenGenre = { navController.navigate(AnimeBrowseRoute(genre = it)) },
+            onOpenGenre = { genre, manga -> navController.navigate(AnimeBrowseRoute(genre = genre, manga = manga)) },
             onOpenVoiceActor = { character ->
                 character.voiceActorId?.let { id ->
                     navController.navigate(

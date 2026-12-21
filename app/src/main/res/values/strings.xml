@@ -91,6 +91,18 @@
     <string name="continue_mark_watched">Mark watched</string>
     <string name="continue_marked_watched">%1$s %2$s marked watched</string>
     <string name="continue_progress">%1$d of %2$d watched</string>
+    <string name="continue_progress_left">%1$d of %2$d · %3$d left</string>
+    <string name="continue_progress_time_left">%1$d of %2$d · %3$s left</string>
+    <string name="continue_total_time">%1$s · about %2$s</string>
+    <plurals name="continue_episodes_left">
+        <item quantity="one">%d episode left</item>
+        <item quantity="other">%d episodes left</item>
+    </plurals>
+    <string name="time_left_m">%1$d min</string>
+    <string name="time_left_hm">%1$d h %2$d min</string>
+    <string name="time_left_dh">%1$d d %2$d h</string>
+    <string name="settings_time_left">Show what\'s left to watch</string>
+    <string name="settings_time_left_summary">Episodes and hours left on each show in Up next, and the total</string>
     <string name="continue_empty_title">All caught up</string>
     <string name="continue_empty_body">Follow shows or add titles to your Trakt watchlist and they will show up here.</string>
     <string name="sign_in_failed">Couldn\'t sign in to Trakt: %1$s</string>
@@ -251,6 +263,14 @@
     <string name="anime_list_dropped">Dropped</string>
     <string name="anime_list_paused">Paused</string>
     <string name="anime_attribution">Anime data from AniList. Episode mapping from Fribb\'s anime-lists.</string>
+    <plurals name="manga_chapter_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+    <plurals name="manga_volume_count">
+        <item quantity="one">%d volume</item>
+        <item quantity="other">%d volumes</item>
+    </plurals>
     <plurals name="anime_episode_count">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
@@ -350,6 +370,7 @@
 
     <!-- Alerts -->
     <string name="alert_title">New episode of %1$s</string>
+    <string name="alert_anime_episode">Episode %1$d</string>
     <string name="alert_episode_code">S%1$02dE%2$02d</string>
     <string name="alert_channel">New episodes</string>
     <string name="alert_channel_description">When an episode of a show you follow airs</string>
@@ -448,7 +469,7 @@
     <string name="settings_dynamic_color_summary">Match your wallpaper colors</string>
     <string name="settings_sync">Sync and alerts</string>
     <string name="settings_alerts">New-episode alerts</string>
-    <string name="settings_alerts_summary">Notify when an episode airs, at its exact air time</string>
+    <string name="settings_alerts_summary">Notify at the exact air time for shows on Trakt and anime on your AniList list</string>
     <string name="settings_fetch_interval">Fetch interval</string>
     <string name="settings_wifi_only">Wi-Fi only</string>
     <string name="settings_content">Content</string>
@@ -504,6 +525,25 @@
     <string name="browse_empty_title">Nothing matches</string>
     <string name="browse_empty_body">Try removing a filter or two.</string>
     <string name="anime_browse_title">Browse anime</string>
+    <string name="display_manga">Manga in the Anime tab and search</string>
+    <string name="display_manga_on">Show manga</string>
+    <string name="display_manga_off">Anime only</string>
+    <string name="manga_browse_title">Browse manga</string>
+    <string name="manga_search_hint">Search manga</string>
+    <string name="tab_manga">Manga</string>
+    <string name="manga_shelf_trending">Trending manga</string>
+    <string name="manga_shelf_publishing">Publishing now</string>
+    <string name="manga_shelf_manhwa">Popular manhwa</string>
+    <string name="manga_shelf_novels">Light novels</string>
+    <string name="manga_eyebrow">Read</string>
+    <string name="format_manga">Manga</string>
+    <string name="format_novel">Light novel</string>
+    <string name="format_one_shot">One shot</string>
+    <string name="status_publishing">Publishing</string>
+    <string name="origin_manga">Manga (Japan)</string>
+    <string name="origin_manhwa">Manhwa (Korea)</string>
+    <string name="origin_manhua">Manhua (China)</string>
+    <string name="anime_kind_label">Anime or manga</string>
     <string name="anime_search_hint">Search anime</string>
     <string name="anime_schedule">Airing schedule</string>
     <string name="anime_schedule_empty_title">Nothing airs this day</string>
@@ -582,7 +622,7 @@
     <string name="about_entry">About Watchd</string>
     <string name="about_tagline">Track every movie, show and anime you watch, all in one place.</string>
     <string name="about_developed_by">Developed by %1$s</string>
-    <string name="about_developer_name">Nitesh Kumar Tudu</string>
+    <string name="about_developer_name">Nitesh000</string>
     <string name="about_kofi_title">Enjoying Watchd?</string>
     <string name="about_kofi_body">Watchd is free, open source and has no ads. If you like it, you can buy me a coffee on Ko-fi. It keeps the app going.</string>
     <string name="about_kofi_button">Support on Ko-fi</string>

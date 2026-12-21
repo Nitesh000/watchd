@@ -31,12 +31,16 @@ sealed interface SearchResults {
     data object Idle : SearchResults
     data object Loading : SearchResults
     data class Error(val message: String?) : SearchResults
-    data class Success(val query: String, val items: List<MediaItem>, val anime: List<AnimeItem> = emptyList()) :
-        SearchResults
+    data class Success(
+        val query: String,
+        val items: List<MediaItem>,
+        val anime: List<AnimeItem> = emptyList(),
+        val manga: List<AnimeItem> = emptyList(),
+    ) : SearchResults
 }
 
 /** What the results show: everything, or one kind. */
-enum class SearchScope { All, Movies, Tv, Anime }
+enum class SearchScope { All, Movies, Tv, Anime, Manga }
 
 /** How results are ordered. Relevance keeps each source's own order. */
 enum class SearchSort { Relevance, TopRated, Newest }
@@ -61,6 +65,9 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val configured: Boolean get() = media.isConfigured
+
+    val showManga: StateFlow<Boolean> = settings.settings.map { it.showManga }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
     private val _filters = MutableStateFlow(SearchFilters())
     val filters: StateFlow<SearchFilters> = _filters.asStateFlow()
@@ -96,7 +103,8 @@ class SearchViewModel @Inject constructor(
         val current = _results.value
         if (current is SearchResults.Success && current.query == q) return
         _results.value = SearchResults.Loading
-        val hideAdult = settings.settings.first().hideAdult
+        val prefs = settings.settings.first()
+        val hideAdult = prefs.hideAdult
         _results.value = coroutineScope {
             // TMDB and AniList in parallel; one failing still shows the other's results.
             val titles = async {
@@ -111,14 +119,25 @@ class SearchViewModel @Inject constructor(
                     ).items
                 }
             }
+            val mangaResults = async {
+                if (!prefs.showManga) return@async null
+                runCatching {
+                    anime.browse(
+                        AnimeQuery(search = q, manga = true, includeAdult = !hideAdult),
+                        page = 1,
+                        perPage = ANIME_RESULTS,
+                    ).items
+                }
+            }
             val t = titles.await()
             val a = animeResults.await()
+            val m = mangaResults.await()
             val failure = listOfNotNull(t?.exceptionOrNull(), a.exceptionOrNull())
             failure.firstOrNull { it is CancellationException }?.let { throw it }
             if (t?.isSuccess != true && a.isFailure) {
                 SearchResults.Error(failure.firstOrNull()?.message)
             } else {
-                SearchResults.Success(q, t?.getOrNull().orEmpty(), a.getOrNull().orEmpty())
+                SearchResults.Success(q, t?.getOrNull().orEmpty(), a.getOrNull().orEmpty(), m?.getOrNull().orEmpty())
             }
         }
     }

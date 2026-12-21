@@ -222,6 +222,14 @@ private fun LazyListScope.contentItems(s: UserSettings, viewModel: SettingsViewM
             viewModel::setWatchedToWatchlist,
         )
     }
+    item {
+        SwitchRow(
+            R.string.settings_time_left,
+            R.string.settings_time_left_summary,
+            s.showTimeLeft,
+            viewModel::setShowTimeLeft,
+        )
+    }
     item { SwitchRow(R.string.settings_hide_adult, null, s.hideAdult, viewModel::setHideAdult) }
 }
 

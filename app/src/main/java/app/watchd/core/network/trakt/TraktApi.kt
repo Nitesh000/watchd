@@ -22,7 +22,7 @@ interface TraktApi {
 
     // --- Continue watching ---
     @GET("sync/watched/shows")
-    suspend fun watchedShows(@Query("extended") extended: String = "noseasons"): List<TraktWatchedShow>
+    suspend fun watchedShows(@Query("extended") extended: String = "full,noseasons"): List<TraktWatchedShow>
 
     @GET("shows/{id}/progress/watched")
     suspend fun showProgress(

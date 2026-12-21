@@ -48,7 +48,7 @@ fun AnimeDetailScreen(
     onBack: () -> Unit,
     onShare: (aniListId: Long) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenGenre: (String) -> Unit = {},
+    onOpenGenre: (genre: String, manga: Boolean) -> Unit = { _, _ -> },
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     viewModel: AnimeDetailViewModel = hiltViewModel(),
     listViewModel: AnimeListEntryViewModel = hiltViewModel(),
@@ -90,6 +90,7 @@ fun AnimeDetailScreen(
                                     }
                                 },
                                 onOpenUrl = { openUrl(context, it) },
+                                manga = details.manga,
                             )
                         }
                         if (listState.entry != null) {
@@ -101,7 +102,7 @@ fun AnimeDetailScreen(
                             onToggleSpoilerTags = viewModel::toggleSpoilerTags,
                             onOpenAnime = onOpenAnime,
                             onOpenUrl = { openUrl(context, it) },
-                            onOpenGenre = onOpenGenre,
+                            onOpenGenre = { onOpenGenre(it, details.manga) },
                             onOpenVoiceActor = onOpenVoiceActor,
                         )
                     }

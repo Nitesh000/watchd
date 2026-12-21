@@ -36,6 +36,7 @@ import app.watchd.core.data.anime.AnimeFormat
 import app.watchd.core.data.anime.AnimeQuery
 import app.watchd.core.data.anime.AnimeSort
 import app.watchd.core.data.anime.AnimeStatus
+import app.watchd.core.data.anime.MangaShelf
 import app.watchd.core.designsystem.component.ActiveFilter
 import app.watchd.core.designsystem.component.ActiveFilters
 import app.watchd.core.designsystem.component.BrowseTopBar
@@ -47,6 +48,8 @@ import app.watchd.core.designsystem.component.FilterSheet
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.ScreenGutter
+import app.watchd.core.designsystem.component.TriState
+import app.watchd.core.designsystem.component.TriStateChip
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.countdownLabel
@@ -79,14 +82,19 @@ fun AnimeBrowseScreen(
         containerColor = Color.Transparent,
         topBar = {
             BrowseTopBar(
-                title = stringResource(viewModel.shelf?.title() ?: R.string.anime_browse_title),
+                title = stringResource(
+                    viewModel.shelf?.title() ?: viewModel.mangaShelf?.title()
+                        ?: if (viewModel.manga) R.string.manga_browse_title else R.string.anime_browse_title,
+                ),
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
                 filterCount = query.activeCount,
                 onOpenFilters = { sheetOpen = true },
                 search = query.search,
                 onSearchChange = viewModel::setSearch,
-                searchHint = stringResource(R.string.anime_search_hint),
+                searchHint = stringResource(
+                    if (viewModel.manga) R.string.manga_search_hint else R.string.anime_search_hint,
+                ),
                 focusSearch = viewModel.focusSearch,
             )
         },
@@ -186,14 +194,17 @@ private fun AnimeCatalogItem(item: AnimeItem, now: Instant, onOpen: (AnimeItem) 
 @Composable
 private fun activeFilters(query: AnimeQuery, vm: AnimeFilterActions): List<ActiveFilter> = buildList {
     query.formats.forEach { add(ActiveFilter(stringResource(it.label())) { vm.toggleFormat(it) }) }
-    query.status?.let { add(ActiveFilter(stringResource(it.label())) { vm.setStatus(null) }) }
+    query.status?.let { add(ActiveFilter(stringResource(it.label(query.manga))) { vm.setStatus(null) }) }
     query.season?.let { add(ActiveFilter(seasonName(it)) { vm.setSeason(null) }) }
     query.year?.let { add(ActiveFilter(it.toString()) { vm.setYear(null) }) }
-    query.genres.forEach { add(ActiveFilter(it) { vm.toggleGenre(it) }) }
+    query.genres.forEach { add(ActiveFilter(it) { vm.removeGenre(it) }) }
+    query.excludedGenres.forEach {
+        add(ActiveFilter(stringResource(R.string.filter_genre_without, it)) { vm.removeGenre(it) })
+    }
     query.minScore?.let {
         add(ActiveFilter(stringResource(R.string.filter_score_at_least, it)) { vm.setMinScore(null) })
     }
-    query.country?.let { add(ActiveFilter(stringResource(it.label())) { vm.setCountry(null) }) }
+    query.country?.let { add(ActiveFilter(stringResource(it.label(query.manga))) { vm.setCountry(null) }) }
 }
 
 @Composable
@@ -204,20 +215,22 @@ private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeFilterActions, hideA
         }
     }
     FilterSection(stringResource(R.string.filter_format)) {
-        AnimeFormat.entries.forEach { format ->
+        AnimeFormat.forMedium(query.manga).forEach { format ->
             ChoiceChip(stringResource(format.label()), format in query.formats, { vm.toggleFormat(format) })
         }
     }
     FilterSection(stringResource(R.string.filter_status)) {
         ChoiceChip(stringResource(R.string.filter_any), query.status == null, { vm.setStatus(null) })
         AnimeStatus.entries.forEach { status ->
-            ChoiceChip(stringResource(status.label()), query.status == status, { vm.setStatus(status) })
+            ChoiceChip(stringResource(status.label(query.manga)), query.status == status, { vm.setStatus(status) })
         }
     }
-    FilterSection(stringResource(R.string.filter_season)) {
-        ChoiceChip(stringResource(R.string.filter_any), query.season == null, { vm.setSeason(null) })
-        Season.entries.forEach { season ->
-            ChoiceChip(seasonName(season), query.season == season, { vm.setSeason(season) })
+    if (!query.manga) {
+        FilterSection(stringResource(R.string.filter_season)) {
+            ChoiceChip(stringResource(R.string.filter_any), query.season == null, { vm.setSeason(null) })
+            Season.entries.forEach { season ->
+                ChoiceChip(seasonName(season), query.season == season, { vm.setSeason(season) })
+            }
         }
     }
     FilterSection(stringResource(R.string.filter_year)) {
@@ -226,9 +239,14 @@ private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeFilterActions, hideA
             ChoiceChip(year.toString(), query.year == year, { vm.setYear(year) })
         }
     }
-    FilterSection(stringResource(R.string.filter_genres)) {
+    FilterSection(stringResource(R.string.filter_genres_tristate)) {
         ANIME_GENRES.filter { !hideAdult || it != "Ecchi" }.forEach { genre ->
-            ChoiceChip(genre, genre in query.genres, { vm.toggleGenre(genre) })
+            val state = when (genre) {
+                in query.genres -> TriState.Included
+                in query.excludedGenres -> TriState.Excluded
+                else -> TriState.Off
+            }
+            TriStateChip(genre, state, { vm.toggleGenre(genre) })
         }
     }
     FilterSection(stringResource(R.string.filter_min_score)) {
@@ -242,7 +260,9 @@ private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeFilterActions, hideA
     FilterSection(stringResource(R.string.filter_origin)) {
         ChoiceChip(stringResource(R.string.filter_any), query.country == null, { vm.setCountry(null) })
         AnimeCountry.entries.forEach { country ->
-            ChoiceChip(stringResource(country.label()), query.country == country, { vm.setCountry(country) })
+            ChoiceChip(stringResource(country.label(query.manga)), query.country == country, {
+                vm.setCountry(country)
+            })
         }
     }
 }
@@ -256,6 +276,7 @@ internal interface AnimeFilterActions {
     fun setSeason(season: Season?)
     fun setYear(year: Int?)
     fun toggleGenre(genre: String)
+    fun removeGenre(genre: String)
     fun setMinScore(score: Int?)
     fun setCountry(country: AnimeCountry?)
 }
@@ -268,6 +289,7 @@ internal fun AnimeFilterPreview(modifier: Modifier = Modifier) {
         formats = setOf(AnimeFormat.Tv, AnimeFormat.Movie),
         status = AnimeStatus.Airing,
         genres = setOf("Action", "Fantasy"),
+        excludedGenres = setOf("Horror"),
         minScore = 80,
         year = 2026,
         season = Season.FALL,
@@ -280,6 +302,7 @@ internal fun AnimeFilterPreview(modifier: Modifier = Modifier) {
         override fun setSeason(season: Season?) = Unit
         override fun setYear(year: Int?) = Unit
         override fun toggleGenre(genre: String) = Unit
+        override fun removeGenre(genre: String) = Unit
         override fun setMinScore(score: Int?) = Unit
         override fun setCountry(country: AnimeCountry?) = Unit
     }
@@ -330,6 +353,9 @@ private fun AnimeFormat.label(): Int = when (this) {
     AnimeFormat.Ona -> R.string.format_ona
     AnimeFormat.Special -> R.string.format_special
     AnimeFormat.Music -> R.string.format_music
+    AnimeFormat.Manga -> R.string.format_manga
+    AnimeFormat.Novel -> R.string.format_novel
+    AnimeFormat.OneShot -> R.string.format_one_shot
 }
 
 @Composable
@@ -337,8 +363,8 @@ private fun formatLabel(aniList: String): String =
     AnimeFormat.entries.firstOrNull { it.aniList == aniList }?.let { stringResource(it.label()) } ?: aniList
 
 @StringRes
-private fun AnimeStatus.label(): Int = when (this) {
-    AnimeStatus.Airing -> R.string.status_airing
+private fun AnimeStatus.label(manga: Boolean): Int = when (this) {
+    AnimeStatus.Airing -> if (manga) R.string.status_publishing else R.string.status_airing
     AnimeStatus.Finished -> R.string.status_finished
     AnimeStatus.Upcoming -> R.string.status_upcoming
     AnimeStatus.Hiatus -> R.string.status_hiatus
@@ -346,9 +372,19 @@ private fun AnimeStatus.label(): Int = when (this) {
 }
 
 @StringRes
-private fun AnimeCountry.label(): Int = when (this) {
-    AnimeCountry.Japan -> R.string.origin_japan
-    AnimeCountry.China -> R.string.origin_china
-    AnimeCountry.Korea -> R.string.origin_korea
+private fun AnimeCountry.label(manga: Boolean): Int = when (this) {
+    AnimeCountry.Japan -> if (manga) R.string.origin_manga else R.string.origin_japan
+    AnimeCountry.China -> if (manga) R.string.origin_manhua else R.string.origin_china
+    AnimeCountry.Korea -> if (manga) R.string.origin_manhwa else R.string.origin_korea
     AnimeCountry.Taiwan -> R.string.origin_taiwan
+}
+
+@StringRes
+internal fun MangaShelf.title(): Int = when (this) {
+    MangaShelf.Trending -> R.string.manga_shelf_trending
+    MangaShelf.Publishing -> R.string.manga_shelf_publishing
+    MangaShelf.AllTimePopular -> R.string.anime_shelf_all_time
+    MangaShelf.TopRated -> R.string.anime_shelf_top_rated
+    MangaShelf.Manhwa -> R.string.manga_shelf_manhwa
+    MangaShelf.LightNovels -> R.string.manga_shelf_novels
 }

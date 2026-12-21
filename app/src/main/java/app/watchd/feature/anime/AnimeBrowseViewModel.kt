@@ -18,6 +18,7 @@ import app.watchd.core.data.anime.AnimeRepository
 import app.watchd.core.data.anime.AnimeShelf
 import app.watchd.core.data.anime.AnimeSort
 import app.watchd.core.data.anime.AnimeStatus
+import app.watchd.core.data.anime.MangaShelf
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.model.AnimeItem
 import app.watchd.navigation.AnimeBrowseRoute
@@ -50,11 +51,16 @@ class AnimeBrowseViewModel @Inject constructor(
     private val season = AnimeSeason.of(LocalDate.now(clock))
 
     /** The shelf this screen opened from, for its title. Cleared once the user changes filters. */
-    val shelf: AnimeShelf? = route.shelf?.let { name -> AnimeShelf.entries.firstOrNull { it.name == name } }
+    val shelf: AnimeShelf? = route.shelf?.takeUnless { route.manga }
+        ?.let { name -> AnimeShelf.entries.firstOrNull { it.name == name } }
+    val mangaShelf: MangaShelf? = route.shelf?.takeIf { route.manga }
+        ?.let { name -> MangaShelf.entries.firstOrNull { it.name == name } }
+    val manga: Boolean = route.manga
     val focusSearch: Boolean = route.search
 
     private val _query = MutableStateFlow(
-        shelf?.query(season) ?: AnimeQuery(genres = setOfNotNull(route.genre)),
+        shelf?.query(season) ?: mangaShelf?.query()
+            ?: AnimeQuery(manga = route.manga, genres = setOfNotNull(route.genre)),
     )
     val query: StateFlow<AnimeQuery> = _query.asStateFlow()
 
@@ -85,7 +91,18 @@ class AnimeBrowseViewModel @Inject constructor(
         )
     }
     override fun setYear(year: Int?) = update { it.copy(year = year, season = it.season.takeIf { year != null }) }
-    override fun toggleGenre(genre: String) = update { it.copy(genres = it.genres.toggle(genre)) }
+
+    /** Off, then included, then excluded, then off again. */
+    override fun toggleGenre(genre: String) = update {
+        when (genre) {
+            in it.genres -> it.copy(genres = it.genres - genre, excludedGenres = it.excludedGenres + genre)
+            in it.excludedGenres -> it.copy(excludedGenres = it.excludedGenres - genre)
+            else -> it.copy(genres = it.genres + genre)
+        }
+    }
+    override fun removeGenre(genre: String) = update {
+        it.copy(genres = it.genres - genre, excludedGenres = it.excludedGenres - genre)
+    }
     override fun setMinScore(score: Int?) = update { it.copy(minScore = score) }
     override fun setCountry(country: AnimeCountry?) = update { it.copy(country = country) }
     fun clearFilters() = update { it.cleared() }

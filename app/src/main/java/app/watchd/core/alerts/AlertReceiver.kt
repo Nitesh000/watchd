@@ -25,17 +25,26 @@ class AlertReceiver : BroadcastReceiver() {
         val number = intent.getIntExtra(EXTRA_NUMBER, 0)
         val episodeTitle = intent.getStringExtra(EXTRA_EPISODE_TITLE)
         val tmdbId = intent.getLongExtra(EXTRA_TMDB, -1)
+        val aniListId = intent.getLongExtra(EXTRA_ANILIST, -1)
         val requestCode = intent.getIntExtra(EXTRA_REQUEST, 0)
         if (!canPost(context)) return
         ensureChannel(context)
-        val link = if (tmdbId > 0) DeepLink.Title(MediaType.Tv, tmdbId, show) else DeepLink.Continue
+        val link = when {
+            aniListId > 0 -> DeepLink.Anime(aniListId, show)
+            tmdbId > 0 -> DeepLink.Title(MediaType.Tv, tmdbId, show)
+            else -> DeepLink.Continue
+        }
         val content = PendingIntent.getActivity(
             context,
             requestCode,
             DeepLink.intent(context, link),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val code = context.getString(R.string.alert_episode_code, season, number)
+        val code = if (aniListId > 0) {
+            context.getString(R.string.alert_anime_episode, number)
+        } else {
+            context.getString(R.string.alert_episode_code, season, number)
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.alert_title, show))
@@ -58,6 +67,7 @@ class AlertReceiver : BroadcastReceiver() {
         private const val EXTRA_NUMBER = "number"
         private const val EXTRA_EPISODE_TITLE = "episode_title"
         private const val EXTRA_TMDB = "tmdb"
+        private const val EXTRA_ANILIST = "anilist"
         private const val EXTRA_REQUEST = "request"
 
         fun putAlert(intent: Intent, alert: EpisodeAlert) {
@@ -66,6 +76,7 @@ class AlertReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_NUMBER, alert.number)
                 .putExtra(EXTRA_EPISODE_TITLE, alert.episodeTitle)
                 .putExtra(EXTRA_TMDB, alert.showTmdbId ?: -1L)
+                .putExtra(EXTRA_ANILIST, alert.aniListId ?: -1L)
                 .putExtra(EXTRA_REQUEST, alert.requestCode)
         }
 

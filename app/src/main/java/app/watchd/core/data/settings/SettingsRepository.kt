@@ -45,6 +45,8 @@ class SettingsRepository @Inject constructor(
         // One of the two content tabs always stays.
         it[Keys.ShowMoviesTv] = enabled || it[Keys.ShowAnime] == false
     }
+    suspend fun setShowManga(enabled: Boolean) = dataStore.edit { it[Keys.ShowManga] = enabled }
+    suspend fun setShowTimeLeft(enabled: Boolean) = dataStore.edit { it[Keys.ShowTimeLeft] = enabled }
     suspend fun setShowAnimeTab(enabled: Boolean) = dataStore.edit {
         it[Keys.ShowAnime] = enabled || it[Keys.ShowMoviesTv] == false
     }
@@ -75,6 +77,8 @@ private fun Preferences.toSettings(): UserSettings {
         startTab = enumOr(this[Keys.StartTab], defaults.startTab),
         showMoviesTvTab = getOr(Keys.ShowMoviesTv, defaults.showMoviesTvTab),
         showAnimeTab = getOr(Keys.ShowAnime, defaults.showAnimeTab),
+        showManga = getOr(Keys.ShowManga, defaults.showManga),
+        showTimeLeft = getOr(Keys.ShowTimeLeft, defaults.showTimeLeft),
         continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
         profileIdentity = enumOr(this[Keys.ProfileIdentity], defaults.profileIdentity),
     )
@@ -103,6 +107,8 @@ private object Keys {
     val StartTab = stringPreferencesKey("start_tab")
     val ShowMoviesTv = booleanPreferencesKey("show_movies_tv_tab")
     val ShowAnime = booleanPreferencesKey("show_anime_tab")
+    val ShowManga = booleanPreferencesKey("show_manga")
+    val ShowTimeLeft = booleanPreferencesKey("show_time_left")
     val ContinueFilter = stringPreferencesKey("continue_filter")
     val ProfileIdentity = stringPreferencesKey("profile_identity")
 }

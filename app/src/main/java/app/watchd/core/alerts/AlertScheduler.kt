@@ -10,7 +10,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.watchd.core.data.anime.AniListLibrary
+import app.watchd.core.data.anime.AnimeRepository
+import app.watchd.core.data.anime.LibraryType
+import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.sync.SyncHook
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,6 +36,9 @@ class AlertScheduler @Inject constructor(
     private val settings: SettingsRepository,
     private val prefs: DataStore<Preferences>,
     private val clock: Clock,
+    private val library: AniListLibrary,
+    private val anime: AnimeRepository,
+    private val mappings: AnimeMappingDao,
 ) : SyncHook {
     private val alarms: AlarmManager? get() = context.getSystemService()
 
@@ -45,7 +53,9 @@ class AlertScheduler @Inject constructor(
         val previous = prefs.data.first()[SCHEDULED].orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
         val alerts = if (settings.settings.first().newEpisodeAlerts) {
             val now = clock.instant()
-            alertsFor(dao.upcomingOnce(now.toString()), now, HORIZON)
+            val upcoming = dao.upcomingOnce(now.toString())
+            (alertsFor(upcoming, now, HORIZON) + animeAlerts(upcoming.mapNotNull { it.showTmdbId }.toSet(), now))
+                .sortedBy { it.at }
         } else {
             emptyList()
         }
@@ -60,6 +70,25 @@ class AlertScheduler @Inject constructor(
             }
         }
         prefs.edit { it[SCHEDULED] = alerts.map { a -> a.requestCode.toString() }.toSet() }
+    }
+
+    /**
+     * Airings of the anime on the user's AniList watching and planning lists. AniList publishes exact
+     * air times, so one request per sync is enough: the alarms fire on time without polling. Shows
+     * Trakt's calendar already covers are skipped so nothing alerts twice.
+     */
+    private suspend fun animeAlerts(traktShows: Set<Long>, now: java.time.Instant): List<EpisodeAlert> {
+        if (!library.signedIn) return emptyList()
+        return runCatching {
+            val ids = library.collection(LibraryType.Anime, includeAdult = true)
+                .filter { it.status in ALERT_STATUSES && it.nextAiringAt != null }
+                .map { it.mediaId }
+            if (ids.isEmpty()) return emptyList()
+            val onTrakt = mappings.allByTmdbTv(traktShows.toList())
+                .map { it.anilistId }
+                .toSet()
+            animeAlertsFor(anime.airingFor(ids, now, now.plus(HORIZON)), onTrakt, now, HORIZON)
+        }.getOrDefault(emptyList())
     }
 
     private fun pendingIntent(requestCode: Int, alert: EpisodeAlert?): PendingIntent {
@@ -77,5 +106,6 @@ class AlertScheduler @Inject constructor(
         val SCHEDULED = stringSetPreferencesKey("scheduled_alerts")
         val HORIZON: Duration = Duration.ofDays(14)
         val WINDOW: Duration = Duration.ofMinutes(10)
+        val ALERT_STATUSES = setOf(ListStatus.Current, ListStatus.Repeating, ListStatus.Planning)
     }
 }

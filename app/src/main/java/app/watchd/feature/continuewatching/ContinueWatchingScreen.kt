@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -216,6 +217,9 @@ internal fun ContinueContent(
                 }
                 if (state.upNext.isNotEmpty()) {
                     header(R.string.continue_up_next)
+                    if (state.showTimeLeft && state.episodesLeft > 0) {
+                        item(key = "up-next-left") { UpNextTotal(state.episodesLeft, state.minutesLeft) }
+                    }
                     items(state.upNext, key = { it.showTraktId }) { item ->
                         UpNextRow(
                             item = item,
@@ -229,6 +233,7 @@ internal fun ContinueContent(
                                 }
                             },
                             modifier = Modifier.animateItem(),
+                            showTimeLeft = state.showTimeLeft,
                         )
                     }
                 }
@@ -288,6 +293,18 @@ private fun ContinueFilter.label(): Int = when (this) {
     ContinueFilter.All -> R.string.search_scope_all
     ContinueFilter.MoviesTv -> R.string.tab_movies_tv
     ContinueFilter.Anime -> R.string.tab_anime
+}
+
+/** One quiet line under "Up next": everything aired that's still to watch. */
+@Composable
+private fun UpNextTotal(episodes: Int, minutes: Int) {
+    val count = pluralStringResource(R.plurals.continue_episodes_left, episodes, episodes)
+    Text(
+        text = if (minutes > 0) stringResource(R.string.continue_total_time, count, timeLeftLabel(minutes)) else count,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = ScreenGutter).padding(bottom = 4.dp),
+    )
 }
 
 private fun LazyListScope.header(title: Int) {

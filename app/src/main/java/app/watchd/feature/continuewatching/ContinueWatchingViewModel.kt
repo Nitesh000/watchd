@@ -41,7 +41,12 @@ data class ContinueUiState(
     /** Shows currently being marked, so their tick buttons can show progress and ignore double taps. */
     val marking: Set<Long> = emptySet(),
     val filter: ContinueFilter = ContinueFilter.All,
-)
+    val showTimeLeft: Boolean = true,
+) {
+    /** Aired episodes left across Up next, and their running time when Trakt knows it. */
+    val episodesLeft: Int get() = upNext.sumOf { (it.aired - it.completed).coerceAtLeast(0) }
+    val minutesLeft: Int get() = upNext.sumOf { (it.aired - it.completed).coerceAtLeast(0) * (it.runtime ?: 0) }
+}
 
 /** TMDB ids that are anime (from the AniList mapping), so Continue can split anime from the rest. */
 private data class AnimeIds(val shows: Set<Long> = emptySet(), val movies: Set<Long> = emptySet())
@@ -101,6 +106,7 @@ class ContinueWatchingViewModel @Inject constructor(
             // A show you're watching already has its Up next row; don't list it twice.
             watchlist = watchlist.filter { keepListed(it) && !(it.type == "show" && it.traktId in watchingIds) },
             spoilerSafe = userSettings.spoilerSafe,
+            showTimeLeft = userSettings.showTimeLeft,
             marking = t.marking,
             filter = filter,
         )

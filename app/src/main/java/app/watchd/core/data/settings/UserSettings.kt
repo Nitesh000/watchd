@@ -49,6 +49,10 @@ data class UserSettings(
     val startTab: StartTab = StartTab.Continue,
     val showMoviesTvTab: Boolean = true,
     val showAnimeTab: Boolean = true,
+    /** Manga (and light novels) next to anime in the Anime tab and search. Off until turned on. */
+    val showManga: Boolean = false,
+    /** Episodes and time left on each Up next row and in total. */
+    val showTimeLeft: Boolean = true,
     val continueFilter: ContinueFilter = ContinueFilter.All,
     val profileIdentity: ProfileIdentity = ProfileIdentity.Trakt,
 ) {
