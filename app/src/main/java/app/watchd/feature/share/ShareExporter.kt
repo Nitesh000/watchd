@@ -19,13 +19,21 @@ internal object ShareExporter {
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
 
-    fun shareIntent(uri: Uri, chooserTitle: String): Intent {
+    /** The image plus a caption with the title's link, so anyone can open it in Watchd or get the app. */
+    fun shareIntent(uri: Uri, chooserTitle: String, caption: String? = null): Intent {
         val send = Intent(Intent.ACTION_SEND)
             .setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        caption?.let { send.putExtra(Intent.EXTRA_TEXT, it) }
         return Intent.createChooser(send, chooserTitle)
     }
+
+    /** Just the link, for the "Share link" button. */
+    fun linkIntent(caption: String, chooserTitle: String): Intent = Intent.createChooser(
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, caption),
+        chooserTitle,
+    )
 
     private const val PNG_QUALITY = 100
 }
