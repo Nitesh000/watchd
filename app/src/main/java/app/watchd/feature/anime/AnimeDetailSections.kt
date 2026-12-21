@@ -193,9 +193,8 @@ private fun ColumnScope.HeroMeta(details: AnimeDetails) {
 internal fun AnimeActions(
     mapping: AnimeMapping?,
     mappingChecked: Boolean,
-    siteUrl: String?,
     onEpisodes: (AnimeMapping) -> Unit,
-    onOpenUrl: (String) -> Unit,
+    onDiscuss: () -> Unit,
     manga: Boolean = false,
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,16 +209,14 @@ internal fun AnimeActions(
                     Text(stringResource(R.string.anime_open_episodes), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (siteUrl != null) {
-                OutlinedButton(
-                    shapes = ButtonDefaults.shapes(),
-                    onClick = { onOpenUrl("$siteUrl/social") },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(Symbols.Forum, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.anime_discuss), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+            OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
+                onClick = onDiscuss,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(Symbols.Forum, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.anime_discuss), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (!manga && mappingChecked && mapping == null) {

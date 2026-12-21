@@ -937,4 +937,28 @@
         <item quantity="one">%d title</item>
         <item quantity="other">%d titles</item>
     </plurals>
+    <string name="discussion_title">Discussions</string>
+    <string name="discussion_thread">Discussion</string>
+    <string name="discussion_empty">No discussions yet</string>
+    <string name="discussion_empty_body">Nobody has started a thread about this on AniList.</string>
+    <string name="discussion_pinned">Pinned</string>
+    <string name="discussion_locked">Locked</string>
+    <string name="discussion_locked_note">This thread is locked, so it can\'t take new comments.</string>
+    <string name="discussion_sign_in">Sign in to AniList in your profile to comment and like.</string>
+    <string name="discussion_comments">Comments</string>
+    <string name="discussion_no_comments">No comments yet</string>
+    <string name="discussion_comment_hint">Write a comment</string>
+    <string name="discussion_reply">Reply</string>
+    <string name="discussion_replying_to">Replying to %1$s</string>
+    <string name="discussion_show_spoiler">Show spoiler</string>
+    <string name="discussion_spoiler">spoiler</string>
+    <string name="discussion_post_failed">Couldn\'t post your comment</string>
+    <plurals name="discussion_replies">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
+    <plurals name="discussion_views">
+        <item quantity="one">%1$s view</item>
+        <item quantity="other">%1$s views</item>
+    </plurals>
 </resources>

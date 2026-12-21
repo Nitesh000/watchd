@@ -113,3 +113,11 @@ data object HistoryRoute
 /** Upcoming episodes of your shows (Trakt) and anime (AniList). */
 @Serializable
 data object CalendarRoute
+
+/** AniList forum threads about one anime or manga. */
+@Serializable
+data class DiscussionsRoute(val mediaId: Long, val title: String = "")
+
+/** One AniList forum thread with its comments. */
+@Serializable
+data class ThreadRoute(val id: Long, val title: String = "")

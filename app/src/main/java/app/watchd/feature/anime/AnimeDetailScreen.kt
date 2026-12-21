@@ -50,6 +50,7 @@ fun AnimeDetailScreen(
     modifier: Modifier = Modifier,
     onOpenGenre: (genre: String, manga: Boolean) -> Unit = { _, _ -> },
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
+    onOpenDiscussions: (aniListId: Long, title: String) -> Unit = { _, _ -> },
     viewModel: AnimeDetailViewModel = hiltViewModel(),
     listViewModel: AnimeListEntryViewModel = hiltViewModel(),
 ) {
@@ -80,7 +81,6 @@ fun AnimeDetailScreen(
                             AnimeActions(
                                 mapping = state.mapping,
                                 mappingChecked = state.mappingChecked,
-                                siteUrl = details.siteUrl,
                                 onEpisodes = { mapping ->
                                     val tv = mapping.tmdbTvId
                                     val movie = mapping.tmdbMovieId
@@ -89,7 +89,7 @@ fun AnimeDetailScreen(
                                         movie != null -> onOpenMovie(movie, details.title)
                                     }
                                 },
-                                onOpenUrl = { openUrl(context, it) },
+                                onDiscuss = { onOpenDiscussions(details.id, details.title) },
                                 manga = details.manga,
                             )
                         }
