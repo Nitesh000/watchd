@@ -1,0 +1,9 @@
+• Rate movies, shows and episodes with stars
+• Community: find people, follow them, see their feed, like and reply
+• Profiles with lists, history and what they're watching
+• Trakt lists and AniList custom lists
+• AniList discussions inside the app
+• Watch history and a calendar of upcoming episodes
+• Swipe left to hide a show from Up next
+• More stats from Trakt and AniList
+• Instant offline search of your library
