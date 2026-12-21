@@ -73,9 +73,11 @@ import app.watchd.feature.anime.AnimeBrowseScreen
 import app.watchd.feature.anime.AnimeDetailScreen
 import app.watchd.feature.anime.AnimeScheduleScreen
 import app.watchd.feature.anime.AnimeScreen
+import app.watchd.feature.calendar.CalendarScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.episodes.EpisodeScreen
 import app.watchd.feature.episodes.SeasonScreen
+import app.watchd.feature.history.HistoryScreen
 import app.watchd.feature.library.LibraryScreen
 import app.watchd.feature.movies.MediaBrowseScreen
 import app.watchd.feature.movies.MediaShelfScreen
@@ -345,6 +347,7 @@ private fun NavGraphBuilder.graph(navController: NavController) {
     personPage(navController)
     animePage(navController)
     socialPages(navController)
+    timelinePages(navController)
 }
 
 private fun NavGraphBuilder.tabs(navController: NavController) {
@@ -384,6 +387,8 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenLibrary = { navController.navigate(AniListLibraryRoute()) },
             onOpenList = { navController.navigate(ProfileListRoute(it.name)) },
             onOpenCommunity = { navController.navigate(CommunityRoute) },
+            onOpenHistory = { navController.navigate(HistoryRoute) },
+            onOpenCalendar = { navController.navigate(CalendarRoute) },
         )
     }
 }
@@ -584,6 +589,36 @@ private inline fun <reified T : Any> NavGraphBuilder.tab(
     crossinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry -> content(entry) }
+}
+
+/** Your history and the calendar. */
+private fun NavGraphBuilder.timelinePages(navController: NavController) {
+    destination<CalendarRoute> {
+        CalendarScreen(
+            onBack = navController::navigateUp,
+            onOpenAiring = { airing ->
+                when {
+                    airing.aniListId != null -> navController.openAnime(
+                        airing.aniListId,
+                        airing.title,
+                        airing.posterUrl,
+                    )
+                    airing.showTmdbId != null && airing.season != null -> navController.navigate(
+                        EpisodeRoute(airing.showTmdbId, airing.season, airing.episode, airing.title),
+                    )
+                }
+            },
+        )
+    }
+    destination<HistoryRoute> {
+        HistoryScreen(
+            onBack = navController::navigateUp,
+            onOpenTitle = navController::openTitle,
+            onOpenEpisode = { id, season, number, title ->
+                navController.navigate(EpisodeRoute(id, season, number, title))
+            },
+        )
+    }
 }
 
 private fun NavGraphBuilder.socialPages(navController: NavController) {

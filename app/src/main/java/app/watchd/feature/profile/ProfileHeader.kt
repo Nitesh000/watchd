@@ -231,6 +231,8 @@ internal fun ProfileActions(
     onConnectAniList: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenCommunity: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
 ) {
     FlowRow(
         modifier.padding(horizontal = 20.dp),
@@ -242,6 +244,20 @@ internal fun ProfileActions(
                 Icon(Symbols.BarChart, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.profile_stats_short))
+            }
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenHistory) {
+                Icon(Symbols.History, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.history_short))
+            }
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenCalendar) {
+                Icon(
+                    Symbols.CalendarMonth,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.calendar_title))
             }
         }
         FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenCommunity) {

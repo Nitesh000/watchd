@@ -53,6 +53,7 @@ private data class AnimeIds(val shows: Set<Long> = emptySet(), val movies: Set<L
 
 sealed interface ContinueEvent {
     data class MarkedWatched(val item: UpNextEntity) : ContinueEvent
+    data class Hidden(val item: UpNextEntity) : ContinueEvent
     data class Error(val message: String?) : ContinueEvent
 }
 
@@ -168,6 +169,20 @@ class ContinueWatchingViewModel @Inject constructor(
             } finally {
                 transient.update { it.copy(marking = it.marking - item.showTraktId) }
             }
+        }
+    }
+
+    fun hide(item: UpNextEntity) {
+        viewModelScope.launch {
+            runCatching { progress.hide(item) }
+                .onSuccess { events.send(ContinueEvent.Hidden(item)) }
+                .onFailure { events.send(ContinueEvent.Error(it.message)) }
+        }
+    }
+
+    fun unhide(item: UpNextEntity) {
+        viewModelScope.launch {
+            runCatching { progress.unhide(item) }.onFailure { events.send(ContinueEvent.Error(it.message)) }
         }
     }
 

@@ -85,6 +85,7 @@ fun ContinueWatchingScreen(
 
     val markedFormat = stringResource(R.string.continue_marked_watched)
     val undo = stringResource(R.string.action_undo)
+    val hiddenFormat = stringResource(R.string.continue_hidden)
     val errorFallback = stringResource(R.string.error_body)
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event ->
@@ -99,6 +100,11 @@ fun ContinueWatchingScreen(
                         actionLabel = undo,
                     ) { viewModel.undoMarkWatched(event.item) }
                 }
+                is ContinueEvent.Hidden -> snackbar.show(
+                    message = hiddenFormat.format(event.item.showTitle),
+                    tone = SnackbarTone.Info,
+                    actionLabel = undo,
+                ) { viewModel.unhide(event.item) }
                 is ContinueEvent.Error -> snackbar.show(event.message ?: errorFallback, SnackbarTone.Error)
             }
         }
@@ -145,6 +151,7 @@ fun ContinueWatchingScreen(
                     onOpenEpisode = onOpenEpisode,
                     bottomPadding = padding.calculateBottomPadding(),
                     onFilter = viewModel::setFilter,
+                    onHide = viewModel::hide,
                 )
             }
         }
@@ -160,6 +167,7 @@ internal fun ContinueContent(
     onOpenEpisode: (EpisodeTarget) -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onFilter: (ContinueFilter) -> Unit,
+    onHide: (app.watchd.core.database.UpNextEntity) -> Unit = {},
 ) {
     val loadingEmpty = state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty()
     val allEmpty = !state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty() && state.watchlist.isEmpty()
@@ -226,6 +234,7 @@ internal fun ContinueContent(
                             spoilerSafe = state.spoilerSafe,
                             marking = item.showTraktId in state.marking,
                             onTick = { onTick(item) },
+                            onHide = { onHide(item) },
                             // Straight to the episode you're on, not the show page.
                             onClick = {
                                 item.showTmdbId?.let {

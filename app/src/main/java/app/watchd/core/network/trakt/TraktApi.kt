@@ -26,6 +26,19 @@ interface TraktApi {
     @GET("sync/watched/shows")
     suspend fun watchedShows(@Query("extended") extended: String = "full,noseasons"): List<TraktWatchedShow>
 
+    /** Shows hidden from Up next ("progress"), on Trakt and every app that uses it. */
+    @GET("users/hidden/progress_watched")
+    suspend fun hiddenProgress(
+        @Query("type") type: String = "show",
+        @Query("limit") limit: Int = 1000,
+    ): List<TraktHiddenItem>
+
+    @POST("users/hidden/progress_watched")
+    suspend fun hideProgress(@Body body: TraktSyncItems)
+
+    @POST("users/hidden/progress_watched/remove")
+    suspend fun unhideProgress(@Body body: TraktSyncItems)
+
     @GET("shows/{id}/progress/watched")
     suspend fun showProgress(
         @Path("id") traktId: Long,
