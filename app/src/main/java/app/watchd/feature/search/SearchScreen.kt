@@ -64,6 +64,7 @@ import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.feature.anime.AnimeCard
 import app.watchd.feature.movies.MediaPoster
+import app.watchd.feature.title.openUrl
 import java.time.Instant
 
 private const val SKELETON_COUNT = 9
@@ -81,6 +82,7 @@ fun SearchScreen(
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val showManga by viewModel.showManga.collectAsStateWithLifecycle()
+    val local by viewModel.local.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
@@ -135,6 +137,29 @@ fun SearchScreen(
             modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
         )
 
+        LibraryMatches(local, onOpen = { match ->
+            when (match.kind) {
+                "movie", "tv" -> onOpenTitle(
+                    MediaItem(
+                        match.externalId,
+                        if (match.kind ==
+                            "movie"
+                        ) {
+                            MediaType.Movie
+                        } else {
+                            MediaType.Tv
+                        },
+                        match.title,
+                        match.posterUrl,
+                        null,
+                        match.year?.toString(),
+                        null,
+                    ),
+                )
+                "manga" -> openUrl(context, "https://anilist.co/manga/${match.externalId}")
+                else -> onOpenAnime(match.externalId, match.title, match.posterUrl)
+            }
+        })
         when (val r = results) {
             SearchResults.Idle -> RecentSearches(
                 recent,

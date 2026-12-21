@@ -1,5 +1,6 @@
 package app.watchd.core.data.anime
 
+import app.watchd.core.data.library.LibraryIndexer
 import app.watchd.core.sync.SyncHook
 import dagger.Binds
 import dagger.Module
@@ -14,4 +15,9 @@ abstract class AniListModule {
     @Binds
     @IntoSet
     abstract fun aniListProgressHook(library: AniListLibrary): SyncHook
+
+    /** Rebuilds the local library search index after each sync. */
+    @Binds
+    @IntoSet
+    abstract fun libraryIndexHook(indexer: LibraryIndexer): SyncHook
 }
