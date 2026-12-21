@@ -123,6 +123,7 @@ internal fun MoviesTvHome(
                     ),
                     selectedIndex = MediaType.entries.indexOf(type),
                     onSelect = { onType(MediaType.entries[it]) },
+                    icons = listOf(Symbols.Movie, Symbols.Tv),
                 )
             }
         }

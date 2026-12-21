@@ -59,12 +59,22 @@ class TitleRepository @Inject constructor(
         return id
     }
 
-    /** Whether the signed-in user has watched this (a show counts once every aired episode is watched). */
-    suspend fun isWatched(type: MediaType, tmdbId: Long): Boolean {
-        val id = traktId(type, tmdbId) ?: return false
+    /**
+     * Whether the signed-in user has watched this (a show counts once every aired episode is
+     * watched) and, for a show they've started, the next episode to watch.
+     */
+    suspend fun watchState(type: MediaType, tmdbId: Long): WatchState {
+        val id = traktId(type, tmdbId) ?: return WatchState(watched = false)
         return when (type) {
-            MediaType.Movie -> trakt.history("movies", id).isNotEmpty()
-            MediaType.Tv -> trakt.showProgress(id).let { it.aired > 0 && it.completed >= it.aired }
+            MediaType.Movie -> WatchState(watched = trakt.history("movies", id).isNotEmpty())
+            MediaType.Tv -> trakt.showProgress(id).let { progress ->
+                WatchState(
+                    watched = progress.aired > 0 && progress.completed >= progress.aired,
+                    next = progress.nextEpisode
+                        ?.takeIf { progress.completed > 0 }
+                        ?.let { NextEpisode(it.season, it.number, it.title) },
+                )
+            }
         }
     }
 
@@ -95,6 +105,10 @@ class TitleRepository @Inject constructor(
         const val MAX_RATING = 10
     }
 }
+
+data class NextEpisode(val season: Int, val number: Int, val title: String?)
+
+data class WatchState(val watched: Boolean, val next: NextEpisode? = null)
 
 val MediaType.traktType: String get() = if (this == MediaType.Movie) "movie" else "show"
 val MediaType.traktPath: String get() = if (this == MediaType.Movie) "movies" else "shows"

@@ -36,7 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.designsystem.icon.Symbols
@@ -135,6 +138,49 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
             null
         },
         modifier = modifier,
+    )
+}
+
+enum class TriState { Off, Included, Excluded }
+
+/**
+ * A chip that cycles off, included (check) and excluded (crossed out, in the error colours).
+ */
+@Composable
+fun TriStateChip(label: String, state: TriState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val excluded = state == TriState.Excluded
+    val stateText = when (state) {
+        TriState.Off -> stringResource(R.string.filter_state_off)
+        TriState.Included -> stringResource(R.string.filter_state_included)
+        TriState.Excluded -> stringResource(R.string.filter_state_excluded)
+    }
+    FilterChip(
+        selected = state != TriState.Off,
+        onClick = onClick,
+        label = {
+            Text(label, textDecoration = if (excluded) TextDecoration.LineThrough else null)
+        },
+        leadingIcon = if (state != TriState.Off) {
+            {
+                Icon(
+                    if (excluded) Symbols.Close else Symbols.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
+        } else {
+            null
+        },
+        colors = if (excluded) {
+            FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        } else {
+            FilterChipDefaults.filterChipColors()
+        },
+        modifier = modifier.semantics { stateDescription = stateText },
     )
 }
 

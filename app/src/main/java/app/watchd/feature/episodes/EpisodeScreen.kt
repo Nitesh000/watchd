@@ -1,10 +1,12 @@
 package app.watchd.feature.episodes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,11 +16,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -29,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -40,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.episodeCode
+import app.watchd.core.data.episodes.Episode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SpoilerImage
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
@@ -57,6 +64,8 @@ private const val SCRIM_ALPHA = 0.8f
 @Composable
 fun EpisodeScreen(
     onBack: () -> Unit,
+    onOpenShow: () -> Unit,
+    onOpenEpisode: (season: Int, number: Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EpisodeViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
@@ -95,61 +104,18 @@ fun EpisodeScreen(
                 val episode = state.episode
                 when {
                     episode != null -> {
-                        item(key = "header") {
-                            Column(
-                                Modifier.padding(horizontal = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = "${state.route.showTitle} · ${episodeCode(episode.season, episode.number)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = if (state.hideDetails) {
-                                        stringResource(R.string.episode_number, episode.number)
-                                    } else {
-                                        episode.title ?: stringResource(R.string.episode_number, episode.number)
-                                    },
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                                episodeMeta(episode)?.let {
-                                    Text(
-                                        it,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                        if (state.signedIn && state.showTraktId != null) {
-                            item(key = "watched") {
-                                val onClick = {
+                        item(key = "header") { EpisodeHeader(state, episode, onOpenShow) }
+                        item(key = "actions") {
+                            EpisodeActions(
+                                state = state,
+                                onToggle = {
                                     haptics.performHapticFeedback(
                                         if (state.watched) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm,
                                     )
                                     viewModel.toggleWatched()
-                                }
-                                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                    if (state.watched) {
-                                        Button(
-                                            shapes = ButtonDefaults.shapes(),
-                                            onClick = onClick,
-                                            enabled = !state.pending,
-                                        ) {
-                                            WatchedLabel(R.string.episode_watched)
-                                        }
-                                    } else {
-                                        OutlinedButton(
-                                            shapes = ButtonDefaults.shapes(),
-                                            onClick = onClick,
-                                            enabled = !state.pending,
-                                        ) {
-                                            WatchedLabel(R.string.continue_mark_watched)
-                                        }
-                                    }
-                                }
-                            }
+                                },
+                                onNext = onOpenEpisode,
+                            )
                         }
                         episode.overview?.let { overview ->
                             item(key = "overview") {
@@ -185,6 +151,81 @@ fun EpisodeScreen(
             }
         }
     }
+}
+
+/** "Show · S02E03" (tap for the show page), the episode title and its air date and runtime. */
+@Composable
+private fun EpisodeHeader(state: EpisodeUiState, episode: Episode, onOpenShow: () -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onOpenShow).padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${state.route.showTitle} · ${episodeCode(episode.season, episode.number)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Icon(
+                Symbols.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.episode_open_show),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = if (state.hideDetails) {
+                stringResource(R.string.episode_number, episode.number)
+            } else {
+                episode.title ?: stringResource(R.string.episode_number, episode.number)
+            },
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        episodeMeta(episode)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Mark watched, and step to the next episode without going back to the season list. */
+@Composable
+private fun EpisodeActions(state: EpisodeUiState, onToggle: () -> Unit, onNext: (Int, Int) -> Unit) {
+    val next = state.next
+    val canMark = state.signedIn && state.showTraktId != null
+    if (!canMark && next == null) return
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (canMark) {
+            if (state.watched) {
+                Button(shapes = ButtonDefaults.shapes(), onClick = onToggle, enabled = !state.pending) {
+                    WatchedLabel(R.string.episode_watched)
+                }
+            } else {
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onToggle, enabled = !state.pending) {
+                    WatchedLabel(R.string.continue_mark_watched)
+                }
+            }
+        }
+        if (next != null) {
+            // Once this one is watched, the next episode is the obvious next step.
+            val label = stringResource(R.string.episode_next, episodeCode(next.first, next.second))
+            val open = { onNext(next.first, next.second) }
+            if (state.watched) {
+                Button(shapes = ButtonDefaults.shapes(), onClick = open) { NextLabel(label) }
+            } else {
+                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = open) { NextLabel(label) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.NextLabel(text: String) {
+    Text(text)
+    Spacer(Modifier.width(6.dp))
+    Icon(Symbols.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
 }
 
 @Composable

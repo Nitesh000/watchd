@@ -8,6 +8,7 @@ import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
+import app.watchd.core.data.title.NextEpisode
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
 import app.watchd.core.database.ProgressDao
@@ -45,6 +46,8 @@ data class TitleUiState(
     val traktId: Long? = null,
     val watched: Boolean = false,
     val watchStateKnown: Boolean = false,
+    /** For a show you've started: the episode to watch next. */
+    val next: NextEpisode? = null,
 ) {
     val type: MediaType get() = MediaType.valueOf(route.type)
     val commentTarget: CommentTarget? get() = traktId?.let {
@@ -105,12 +108,19 @@ class TitleViewModel @Inject constructor(
             }
             viewModelScope.launch {
                 val traktId = runCatching { repository.traktId(type, route.tmdbId) }.getOrNull()
-                val watched = if (traktId != null && auth.session.value != null) {
-                    runCatching { repository.isWatched(type, route.tmdbId) }.getOrDefault(false)
+                val watchState = if (traktId != null && auth.session.value != null) {
+                    runCatching { repository.watchState(type, route.tmdbId) }.getOrNull()
                 } else {
-                    false
+                    null
                 }
-                local.update { it.copy(traktId = traktId, watched = watched, watchStateKnown = true) }
+                local.update {
+                    it.copy(
+                        traktId = traktId,
+                        watched = watchState?.watched ?: false,
+                        next = watchState?.next,
+                        watchStateKnown = true,
+                    )
+                }
             }
         }
     }
@@ -152,7 +162,7 @@ class TitleViewModel @Inject constructor(
 
     fun markSeriesWatched() = action {
         repository.markShowWatched(route.tmdbId)
-        local.update { it.copy(watched = true) }
+        local.update { it.copy(watched = true, next = null) }
         keepOnWatchlist()
         // Continue watching and history catch up in the background.
         sync.syncNow()

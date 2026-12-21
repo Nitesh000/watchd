@@ -16,6 +16,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
@@ -106,10 +108,11 @@ internal fun SeriesWatchedButton(
 
     Box(modifier, contentAlignment = Alignment.Center) {
         Button(
-            shapes = ButtonDefaults.shapes(),
+            shapes = actionButtonShapes(),
+            contentPadding = ActionButtonPadding,
             onClick = { if (!watched && !busy) confirming = true },
             colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
-            modifier = Modifier.graphicsLayer {
+            modifier = Modifier.fillMaxWidth().heightIn(min = ActionButtonHeight).graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value
             },
@@ -143,7 +146,7 @@ internal fun SeriesWatchedButton(
                     } else {
                         R.string.title_mark_series
                     }
-                    Text(stringResource(label))
+                    ActionLabel(stringResource(label))
                 }
             }
         }

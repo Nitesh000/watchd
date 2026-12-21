@@ -326,7 +326,12 @@ private fun NavGraphBuilder.graph(navController: NavController) {
 }
 
 private fun NavGraphBuilder.tabs(navController: NavController) {
-    tab<ContinueRoute> { ContinueWatchingScreen(onOpenTitle = navController::openTitle) }
+    tab<ContinueRoute> {
+        ContinueWatchingScreen(
+            onOpenTitle = navController::openTitle,
+            onOpenEpisode = { navController.navigate(EpisodeRoute(it.showTmdbId, it.season, it.number, it.showTitle)) },
+        )
+    }
     tab<MoviesTvRoute> {
         MoviesTvScreen(
             onOpenTitle = navController::openTitle,
@@ -465,6 +470,9 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
     destination<TitleRoute> {
         TitleScreen(
             onOpenTitle = navController::openTitle,
+            onOpenEpisode = { id, season, number, title ->
+                navController.navigate(EpisodeRoute(id, season, number, title))
+            },
             onOpenSeason = { id, season, title ->
                 navController.navigate(SeasonRoute(id, season, title))
             },
@@ -477,6 +485,11 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             },
         )
     }
+    episodePages(navController)
+}
+
+/** A show's season list and episode pages. */
+private fun NavGraphBuilder.episodePages(navController: NavController) {
     destination<SeasonRoute> { entry ->
         val route = entry.toRoute<SeasonRoute>()
         SeasonScreen(
@@ -486,7 +499,21 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onBack = navController::navigateUp,
         )
     }
-    destination<EpisodeRoute> { EpisodeScreen(onBack = navController::navigateUp) }
+    destination<EpisodeRoute> { entry ->
+        val route = entry.toRoute<EpisodeRoute>()
+        EpisodeScreen(
+            onBack = navController::navigateUp,
+            onOpenShow = {
+                navController.navigate(TitleRoute(MediaType.Tv.name, route.showTmdbId, route.showTitle))
+            },
+            // The next episode replaces this one, so back still returns to where you came from.
+            onOpenEpisode = { season, number ->
+                navController.navigate(EpisodeRoute(route.showTmdbId, season, number, route.showTitle)) {
+                    popUpTo<EpisodeRoute> { inclusive = true }
+                }
+            },
+        )
+    }
 }
 
 /**

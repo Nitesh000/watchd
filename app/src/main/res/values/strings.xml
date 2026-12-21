@@ -136,11 +136,11 @@
         <item quantity="other">Mark all %1$d watched</item>
     </plurals>
     <string name="earlier_just_this">Just this one</string>
-    <string name="title_mark_series">Mark series watched</string>
+    <string name="title_mark_series">Mark all watched</string>
     <string name="title_series_watched">Series watched</string>
     <string name="title_mark_series_confirm_title">Mark the whole series watched?</string>
     <string name="title_mark_series_confirm_body">Every aired episode of %1$s goes into your Trakt history, dated now.</string>
-    <string name="title_mark_series_confirm">Mark all watched</string>
+    <string name="title_mark_series_confirm">Mark watched</string>
     <string name="title_marked_series">Whole series marked as watched</string>
     <string name="title_runtime_hm">%1$dh %2$dm</string>
     <string name="title_runtime_m">%1$dm</string>
@@ -175,6 +175,11 @@
     <string name="episode_number">Episode %1$d</string>
     <string name="episode_number_title">%1$d. %2$s</string>
     <string name="episode_watched">Watched</string>
+    <string name="episode_next">Next: %1$s</string>
+    <string name="episode_open_show">Open the show</string>
+    <string name="title_continue">Continue</string>
+    <string name="title_season_current">You\u2019re here</string>
+    <string name="title_continue_body">Up next: %1$s</string>
     <string name="spoiler_hidden">Hidden to avoid spoilers</string>
     <string name="spoiler_overview_hidden">Summary hidden until you\'ve watched this episode. Turn off spoiler-safe mode in Settings to show it.</string>
 
@@ -224,9 +229,9 @@
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="anime_next_episode_long">Episode %1$d airs %2$s</string>
-    <string name="anime_open_episodes">Episodes &amp; comments</string>
+    <string name="anime_open_episodes">Episodes</string>
     <string name="anime_no_mapping">Episode tracking isn\'t available for this title yet</string>
-    <string name="anime_discuss">Discuss on AniList</string>
+    <string name="anime_discuss">Discuss</string>
     <string name="anime_open_anilist">Open on AniList</string>
     <string name="anime_score_distribution">Scores</string>
     <string name="anime_status_distribution">AniList users</string>
@@ -488,6 +493,13 @@
     <string name="browse_all_tv">Browse all shows</string>
     <string name="browse_all_body">Filter by genre, year, rating, language and country</string>
     <string name="browse_filters">Filters</string>
+    <string name="browse_search_movies">Search movies</string>
+    <string name="browse_search_tv">Search shows</string>
+    <string name="filter_genres_tristate">Genres · tap twice to exclude</string>
+    <string name="filter_genre_without">No %1$s</string>
+    <string name="filter_state_off">Not selected</string>
+    <string name="filter_state_included">Included</string>
+    <string name="filter_state_excluded">Excluded</string>
     <string name="browse_show_results">Show results</string>
     <string name="browse_empty_title">Nothing matches</string>
     <string name="browse_empty_body">Try removing a filter or two.</string>

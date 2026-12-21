@@ -26,6 +26,8 @@ import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.FilterSection
 import app.watchd.core.designsystem.component.FilterSheet
+import app.watchd.core.designsystem.component.TriState
+import app.watchd.core.designsystem.component.TriStateChip
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -64,6 +66,11 @@ fun MediaBrowseScreen(
                 scrollBehavior = scrollBehavior,
                 filterCount = filters.activeCount,
                 onOpenFilters = { sheetOpen = true },
+                search = filters.query,
+                onSearchChange = viewModel::setQuery,
+                searchHint = stringResource(
+                    if (filters.type == MediaType.Movie) R.string.browse_search_movies else R.string.browse_search_tv,
+                ),
             )
         },
     ) { padding ->
@@ -71,7 +78,10 @@ fun MediaBrowseScreen(
         MediaGrid(results, padding, onOpenTitle) {
             item(key = "active", span = { GridItemSpan(maxLineSpan) }) {
                 ActiveFilters(
-                    sortLabel = stringResource(filters.sort.label()),
+                    // Search results come by relevance, so the sort doesn't apply while searching.
+                    sortLabel = stringResource(
+                        if (filters.query.isNotBlank()) R.string.sort_relevance else filters.sort.label(),
+                    ),
                     filters = active,
                     onOpenSheet = { sheetOpen = true },
                     onClearAll = viewModel::clearFilters,
@@ -101,7 +111,11 @@ private fun activeFilters(
 ): List<ActiveFilter> = buildList {
     filters.genreIds.forEach { id ->
         val name = genres.firstOrNull { it.id == id }?.name ?: return@forEach
-        add(ActiveFilter(name) { vm.toggleGenre(id) })
+        add(ActiveFilter(name) { vm.removeGenre(id) })
+    }
+    filters.excludedGenreIds.forEach { id ->
+        val name = genres.firstOrNull { it.id == id }?.name ?: return@forEach
+        add(ActiveFilter(stringResource(R.string.filter_genre_without, name)) { vm.removeGenre(id) })
     }
     filters.year?.let { add(ActiveFilter(it.toString()) { vm.setYear(null) }) }
     filters.minRating?.let {
@@ -130,9 +144,14 @@ private fun MediaFilterSections(
         }
     }
     if (genres.isNotEmpty()) {
-        FilterSection(stringResource(R.string.filter_genres)) {
+        FilterSection(stringResource(R.string.filter_genres_tristate)) {
             genres.forEach { genre ->
-                ChoiceChip(genre.name, genre.id in filters.genreIds, { vm.toggleGenre(genre.id) })
+                val state = when (genre.id) {
+                    in filters.genreIds -> TriState.Included
+                    in filters.excludedGenreIds -> TriState.Excluded
+                    else -> TriState.Off
+                }
+                TriStateChip(genre.name, state, { vm.toggleGenre(genre.id) })
             }
         }
     }

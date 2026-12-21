@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -199,32 +202,70 @@ internal fun TitleActions(
     onTick: (() -> Unit)?,
     series: SeriesAction? = null,
 ) {
-    FlowRow(
+    if (!signedIn) return
+    // Taller, rounded-rectangle buttons side by side, so they read as actions, not as the pill tags below.
+    Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (signedIn) {
-            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onToggleWatchlist, enabled = !busy) {
-                Icon(
-                    if (onWatchlist) Symbols.BookmarkAddedFilled else Symbols.BookmarkAdd,
-                    contentDescription = null,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist))
-            }
-            if (onTick != null) {
-                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onTick, enabled = !busy) {
-                    Icon(Symbols.Check, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.title_watched))
-                }
-            }
-            if (series != null) {
-                SeriesWatchedButton(series.watched, busy, details.title, series.onMark)
+        val watchlist = @Composable {
+            Icon(
+                if (onWatchlist) Symbols.BookmarkAddedFilled else Symbols.BookmarkAdd,
+                contentDescription = null,
+            )
+            Spacer(Modifier.width(8.dp))
+            ActionLabel(stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist))
+        }
+        val size = Modifier.weight(1f).heightIn(min = ActionButtonHeight)
+        if (onWatchlist) {
+            FilledTonalButton(
+                shapes = actionButtonShapes(),
+                contentPadding = ActionButtonPadding,
+                onClick = onToggleWatchlist,
+                enabled = !busy,
+                modifier = size,
+            ) { watchlist() }
+        } else {
+            Button(
+                shapes = actionButtonShapes(),
+                onClick = onToggleWatchlist,
+                enabled = !busy,
+                contentPadding = ActionButtonPadding,
+                modifier = size,
+            ) {
+                watchlist()
             }
         }
+        if (onTick != null) {
+            OutlinedButton(
+                shapes = actionButtonShapes(),
+                onClick = onTick,
+                enabled = !busy,
+                contentPadding = ActionButtonPadding,
+                modifier = size,
+            ) {
+                Icon(Symbols.Check, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                ActionLabel(stringResource(R.string.title_watched))
+            }
+        }
+        if (series != null) {
+            SeriesWatchedButton(series.watched, busy, details.title, series.onMark, size)
+        }
     }
+}
+
+/** The title page's action buttons: 56 dp, rounded rectangles that squash a little when pressed. */
+internal val ActionButtonHeight = 56.dp
+internal val ActionButtonPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+@Composable
+internal fun actionButtonShapes() =
+    ButtonDefaults.shapes(shape = MaterialTheme.shapes.large, pressedShape = MaterialTheme.shapes.small)
+
+@Composable
+internal fun ActionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 internal fun LazyListScope.titleSections(
@@ -234,12 +275,13 @@ internal fun LazyListScope.titleSections(
     onOpenUrl: (String) -> Unit,
     onOpenSeason: (Int) -> Unit,
     onOpenPerson: (Person) -> Unit = {},
+    currentSeason: Int? = null,
 ) {
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
     // Order: description, seasons, (trailers, where to watch), ratings, cast, more like this; comments follow.
     if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) {
-        item(key = "seasons") { Seasons(details, onOpenSeason) }
+        item(key = "seasons") { Seasons(details, onOpenSeason, currentSeason) }
     }
     if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
     details.providers?.takeUnless { it.isEmpty }?.let { providers ->
@@ -496,10 +538,17 @@ private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
 private val CAST_WIDTH = 84.dp
 
 @Composable
-private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit) {
+private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit, currentSeason: Int?) {
+    val listState = rememberLazyListState()
+    // Open on the season you're watching rather than at Specials / Season 1.
+    LaunchedEffect(currentSeason, details.seasons) {
+        val index = details.seasons.indexOfFirst { it.number == currentSeason }
+        if (index > 0) listState.animateScrollToItem(index)
+    }
     Column {
         SectionHeader(stringResource(R.string.title_seasons))
         LazyRow(
+            state = listState,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -507,7 +556,11 @@ private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit) {
                 PosterCard(
                     title = season.name,
                     posterUrl = season.posterUrl ?: details.posterUrl,
-                    subtitle = pluralStringResource(R.plurals.title_episodes, season.episodeCount, season.episodeCount),
+                    subtitle = if (season.number == currentSeason) {
+                        stringResource(R.string.title_season_current)
+                    } else {
+                        pluralStringResource(R.plurals.title_episodes, season.episodeCount, season.episodeCount)
+                    },
                     onClick = { onOpenSeason(season.number) },
                     modifier = Modifier.width(SIMILAR_WIDTH),
                 )

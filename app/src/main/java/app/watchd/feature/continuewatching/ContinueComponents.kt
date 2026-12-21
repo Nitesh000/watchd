@@ -44,12 +44,8 @@ import app.watchd.core.common.episodeCode
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
-import app.watchd.core.designsystem.component.SharedPoster
 import app.watchd.core.designsystem.component.countdownLabel
-import app.watchd.core.designsystem.component.posterKey
-import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
-import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
 import coil3.compose.AsyncImage
 import java.time.Instant
@@ -68,15 +64,14 @@ internal fun UpcomingCard(
     modifier: Modifier = Modifier,
 ) {
     val airsAt = LocalTime.parse(item.firstAired)
-    val shared = showPoster(item.showTmdbId, "upcoming")
     Card(
-        onClick = { shared.click(onClick) },
+        onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier.width(UPCOMING_CARD_WIDTH).height(UPCOMING_CARD_HEIGHT),
     ) {
         Row(Modifier.fillMaxSize()) {
-            Poster(item.posterPath, item.showTitle, shared.modifier.fillMaxHeight())
+            Poster(item.posterPath, item.showTitle, Modifier.fillMaxHeight())
             Column(Modifier.padding(12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     item.showTitle,
@@ -121,7 +116,6 @@ internal fun UpNextRow(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shared = showPoster(item.showTmdbId, "upnext")
     val markWatched = {
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onTick()
@@ -155,13 +149,13 @@ internal fun UpNextRow(
         modifier = modifier,
     ) {
         Card(
-            onClick = { shared.click(onClick) },
+            onClick = onClick,
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(UP_NEXT_ROW_HEIGHT),
         ) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.posterPath, item.showTitle, shared.modifier.fillMaxHeight())
+                Poster(item.posterPath, item.showTitle, Modifier.fillMaxHeight())
                 Column(
                     Modifier.weight(1f).padding(horizontal = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -207,15 +201,6 @@ internal fun UpNextRow(
         }
     }
 }
-
-/** The poster of a show that morphs into its title page; a no-op without a TMDB id. */
-@Composable
-private fun showPoster(tmdbId: Long?, origin: String): SharedPoster =
-    if (tmdbId == null) {
-        SharedPoster(Modifier) { it() }
-    } else {
-        sharedPoster(posterKey(MediaType.Tv.name, tmdbId), origin)
-    }
 
 @Composable
 private fun Poster(path: String?, title: String, modifier: Modifier = Modifier) {
