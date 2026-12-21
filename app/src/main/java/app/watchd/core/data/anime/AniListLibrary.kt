@@ -17,7 +17,9 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -48,6 +50,8 @@ data class ListEntry(
     val total: Int?,
     /** Progress counts chapters rather than episodes. */
     val manga: Boolean = false,
+    /** Your custom list names, in your order, and whether this entry is on each. */
+    val customLists: Map<String, Boolean> = emptyMap(),
 )
 
 data class LibraryItem(
@@ -84,10 +88,59 @@ class AniListLibrary @Inject constructor(
     val signedIn: Boolean get() = auth.currentToken() != null
 
     suspend fun entry(mediaId: Long): ListEntry {
-        val media = api.listEntry(request(AniListQueries.LIST_ENTRY, buildJsonObject { put("id", mediaId) }))
-            .orThrow().media ?: throw IOException("Media $mediaId not found")
-        val total = if (media.type == LibraryType.Manga.api) media.chapters else media.episodes
-        return media.mediaListEntry.toEntry(mediaId, total).copy(manga = media.type == LibraryType.Manga.api)
+        val response = api.listEntry(
+            request(
+                AniListQueries.LIST_ENTRY,
+                buildJsonObject {
+                    put("id", mediaId)
+                },
+            ),
+        ).orThrow()
+        val media = response.media ?: throw IOException("Media $mediaId not found")
+        val manga = media.type == LibraryType.Manga.api
+        val total = if (manga) media.chapters else media.episodes
+        val options = response.viewer?.mediaListOptions
+        val names = (if (manga) options?.mangaList else options?.animeList)?.customLists.orEmpty().filterNotNull()
+        val on = media.mediaListEntry?.customLists.orEmpty()
+        return media.mediaListEntry.toEntry(mediaId, total)
+            .copy(manga = manga, customLists = (names + on.keys).distinct().associateWith { on[it] == true })
+    }
+
+    /** Puts the entry on exactly the custom lists in [names]. */
+    suspend fun setCustomLists(current: ListEntry, names: Set<String>): ListEntry {
+        val vars = buildJsonObject {
+            put("mediaId", current.mediaId)
+            put("lists", JsonArray(names.map(::JsonPrimitive)))
+        }
+        val saved = api.saveListEntry(request(AniListQueries.SET_CUSTOM_LISTS, vars)).orThrow().entry
+        return current.withSaved(saved)
+    }
+
+    /** Adds a custom list to your AniList options, then puts the entry on it. */
+    suspend fun addCustomList(current: ListEntry, name: String): ListEntry {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || trimmed in current.customLists) return current
+        val all = current.customLists.keys + trimmed
+        val query = if (current.manga) {
+            AniListQueries.SET_MANGA_CUSTOM_LIST_NAMES
+        } else {
+            AniListQueries.SET_ANIME_CUSTOM_LIST_NAMES
+        }
+        api.save(request(query, buildJsonObject { put("lists", JsonArray(all.map(::JsonPrimitive))) })).orThrow()
+        val on = current.customLists.filterValues { it }.keys + trimmed
+        return setCustomLists(current.copy(customLists = current.customLists + (trimmed to false)), on)
+    }
+
+    private fun ListEntry.withSaved(saved: AniListEntryDto?): ListEntry {
+        val on = saved?.customLists
+        val lists = if (on ==
+            null
+        ) {
+            customLists
+        } else {
+            (customLists.keys + on.keys).distinct().associateWith { on[it] == true }
+        }
+        return saved.toEntry(mediaId, total).copy(manga = manga, customLists = lists)
     }
 
     /** Adds or updates the entry. Progress is clamped to the total when AniList knows it. */
@@ -100,13 +153,21 @@ class AniListLibrary @Inject constructor(
             put("scoreRaw", score.coerceIn(0, MAX_SCORE))
         }
         val saved = api.saveListEntry(request(AniListQueries.SAVE_LIST_ENTRY, vars)).orThrow().entry
-        return saved.toEntry(current.mediaId, current.total).copy(manga = current.manga)
+        return current.withSaved(saved)
     }
 
     suspend fun delete(entry: ListEntry): ListEntry {
         val id = entry.id ?: return entry
         api.deleteListEntry(request(AniListQueries.DELETE_LIST_ENTRY, buildJsonObject { put("id", id) })).orThrow()
-        return entry.copy(id = null, status = null, progress = 0, score = 0)
+        return entry.copy(
+            id = null,
+            status = null,
+            progress = 0,
+            score = 0,
+            customLists = entry.customLists.mapValues {
+                false
+            },
+        )
     }
 
     suspend fun collection(type: LibraryType, includeAdult: Boolean): List<LibraryItem> {

@@ -3,12 +3,14 @@ package app.watchd.core.network.trakt
 import kotlinx.serialization.json.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Trakt API v2. Headers and bearer token are added by [TraktHeadersInterceptor]. */
+@Suppress("TooManyFunctions")
 interface TraktApi {
     // --- OAuth (always on auth.trakt.tv, never the API host) ---
     @POST("$AUTH_URL/oauth/token")
@@ -157,6 +159,65 @@ interface TraktApi {
     /** Any sync endpoint as raw JSON, for the Trakt export. [path] is relative to sync/, such as "watched/shows". */
     @GET("sync/{path}")
     suspend fun rawSync(@Path("path", encoded = true) path: String): JsonElement
+
+    // --- People and lists ---
+    /** [id] is a username slug or "me". Private profiles answer 401 unless you follow them. */
+    @GET("users/{id}")
+    suspend fun user(@Path("id") id: String, @Query("extended") extended: String = "full"): TraktProfile
+
+    @GET("users/{id}/stats")
+    suspend fun userStats(@Path("id") id: String): TraktStats
+
+    @GET("users/{id}/followers")
+    suspend fun followers(@Path("id") id: String, @Query("extended") extended: String = "full"): List<TraktFollow>
+
+    @GET("users/{id}/following")
+    suspend fun following(@Path("id") id: String, @Query("extended") extended: String = "full"): List<TraktFollow>
+
+    @POST("users/{id}/follow")
+    suspend fun follow(@Path("id") id: String): TraktFollowResult
+
+    @DELETE("users/{id}/follow")
+    suspend fun unfollow(@Path("id") id: String): Response<Unit>
+
+    @GET("users/{id}/watching")
+    suspend fun watching(@Path("id") id: String): Response<TraktWatching>
+
+    @GET("users/{id}/history")
+    suspend fun userHistory(
+        @Path("id") id: String,
+        @Query("limit") limit: Int = 30,
+        @Query("extended") extended: String = "full",
+    ): List<TraktHistoryEntry>
+
+    @GET("users/{id}/watchlist/{type}/{sort}")
+    suspend fun userWatchlist(
+        @Path("id") id: String,
+        @Path("type") type: String = "movies,shows",
+        @Path("sort") sort: String = "added",
+    ): List<TraktListItem>
+
+    @GET("users/{id}/lists")
+    suspend fun lists(@Path("id") id: String): List<TraktCustomList>
+
+    @GET("users/{id}/lists/{list}/items/{type}")
+    suspend fun listItems(
+        @Path("id") id: String,
+        @Path("list") list: Long,
+        @Path("type") type: String = "movie,show",
+    ): List<TraktListItem>
+
+    @POST("users/me/lists")
+    suspend fun createList(@Body body: TraktNewList): TraktCustomList
+
+    @DELETE("users/me/lists/{list}")
+    suspend fun deleteList(@Path("list") list: Long): Response<Unit>
+
+    @POST("users/me/lists/{list}/items")
+    suspend fun addToList(@Path("list") list: Long, @Body body: TraktSyncItems): TraktSyncResponse
+
+    @POST("users/me/lists/{list}/items/remove")
+    suspend fun removeFromList(@Path("list") list: Long, @Body body: TraktSyncItems): TraktSyncResponse
 
     companion object {
         const val BASE_URL = "https://api.trakt.tv/"

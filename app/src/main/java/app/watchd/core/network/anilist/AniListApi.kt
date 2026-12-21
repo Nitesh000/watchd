@@ -42,6 +42,25 @@ interface AniListApi {
     @POST(".")
     suspend fun recommendations(@Body body: GraphQlRequest): GraphQlResponse<RecommendationPageData>
 
+    @POST(".")
+    suspend fun activities(@Body body: GraphQlRequest): GraphQlResponse<ActivityPageData>
+
+    @POST(".")
+    suspend fun activity(@Body body: GraphQlRequest): GraphQlResponse<ActivityData>
+
+    @POST(".")
+    suspend fun replies(@Body body: GraphQlRequest): GraphQlResponse<ReplyPageData>
+
+    @POST(".")
+    suspend fun users(@Body body: GraphQlRequest): GraphQlResponse<UserPageData>
+
+    @POST(".")
+    suspend fun user(@Body body: GraphQlRequest): GraphQlResponse<UserData>
+
+    /** Posts, replies, likes and follows: all answer with the saved object's id. */
+    @POST(".")
+    suspend fun save(@Body body: GraphQlRequest): GraphQlResponse<SavedIdData>
+
     companion object {
         const val BASE_URL = "https://graphql.anilist.co/"
     }

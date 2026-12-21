@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -12,23 +13,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +108,13 @@ class AnimeListEntryViewModel @Inject constructor(
 
     fun remove() = edit { e -> library.delete(e) }
 
+    fun toggleCustomList(name: String) = edit { e ->
+        val on = e.customLists.filterValues { it }.keys
+        library.setCustomLists(e, if (name in on) on - name else on + name)
+    }
+
+    fun addCustomList(name: String) = edit { e -> library.addCustomList(e, name) }
+
     private fun edit(block: suspend (ListEntry) -> ListEntry) {
         val entry = _state.value.entry ?: return
         if (_state.value.saving) return
@@ -115,7 +131,6 @@ class AnimeListEntryViewModel @Inject constructor(
         }
     }
 }
-
 
 /** Status chips, a progress stepper and a score slider. Hidden when signed out of AniList. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -151,6 +166,7 @@ internal fun AnimeListEntryCard(
             if (entry.id != null) {
                 ProgressStepper(entry, state.saving, viewModel::changeProgress)
                 ScoreStars(entry.score, state.saving, viewModel::setScore)
+                CustomListChips(entry.customLists, state.saving, viewModel::toggleCustomList, viewModel::addCustomList)
             }
             state.error?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -297,3 +313,88 @@ private fun ScoreStars(score: Int, saving: Boolean, onScore: (Int) -> Unit) {
 }
 
 private const val POINTS_PER_HALF_STAR = 10
+
+/** Your AniList custom lists as chips; tap to put this title on one, or start a new list. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CustomListChips(
+    lists: Map<String, Boolean>,
+    saving: Boolean,
+    onToggle: (String) -> Unit,
+    onAdd: (String) -> Unit,
+) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding) {
+        NewCustomListDialog(onDismiss = { adding = false }, onCreate = {
+            adding = false
+            onAdd(it)
+        })
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.list_custom_lists),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            lists.forEach { (name, on) ->
+                FilterChip(
+                    selected = on,
+                    onClick = { onToggle(name) },
+                    enabled = !saving,
+                    label = { Text(name) },
+                    leadingIcon = if (on) {
+                        {
+                            Icon(
+                                Symbols.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+            AssistChip(
+                onClick = { adding = true },
+                enabled = !saving,
+                label = { Text(stringResource(R.string.social_new_list)) },
+                leadingIcon = {
+                    Icon(
+                        TagSymbols.PlaylistAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(AssistChipDefaults.IconSize),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun NewCustomListDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.social_new_list)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.social_list_name)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onCreate(name) }, enabled = name.isNotBlank(), shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.social_create))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}

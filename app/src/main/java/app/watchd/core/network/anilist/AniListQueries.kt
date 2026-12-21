@@ -187,17 +187,37 @@ object AniListQueries {
         query (${'$'}id: Int) {
           media: Media(id: ${'$'}id) {
             id type episodes chapters
-            mediaListEntry { id status progress score(format: POINT_100) repeat }
+            mediaListEntry { id status progress score(format: POINT_100) repeat customLists(asArray: false) }
           }
+          viewer: Viewer { mediaListOptions { animeList { customLists } mangaList { customLists } } }
         }
     """.trimIndent()
 
     val SAVE_LIST_ENTRY = """
         mutation (${'$'}mediaId: Int, ${'$'}status: MediaListStatus, ${'$'}progress: Int, ${'$'}scoreRaw: Int) {
           entry: SaveMediaListEntry(mediaId: ${'$'}mediaId, status: ${'$'}status, progress: ${'$'}progress, scoreRaw: ${'$'}scoreRaw) {
-            id status progress score(format: POINT_100) repeat
+            id status progress score(format: POINT_100) repeat customLists(asArray: false)
           }
         }
+    """.trimIndent()
+
+    /** Puts an entry on exactly these custom lists. */
+    val SET_CUSTOM_LISTS = """
+        mutation (${'$'}mediaId: Int, ${'$'}lists: [String]) {
+          entry: SaveMediaListEntry(mediaId: ${'$'}mediaId, customLists: ${'$'}lists) {
+            id status progress score(format: POINT_100) repeat customLists(asArray: false)
+          }
+        }
+    """.trimIndent()
+
+    /** Replaces the user's anime custom list names. */
+    val SET_ANIME_CUSTOM_LIST_NAMES = """
+        mutation (${'$'}lists: [String]) { saved: UpdateUser(animeListOptions: { customLists: ${'$'}lists }) { id } }
+    """.trimIndent()
+
+    /** Replaces the user's manga custom list names. */
+    val SET_MANGA_CUSTOM_LIST_NAMES = """
+        mutation (${'$'}lists: [String]) { saved: UpdateUser(mangaListOptions: { customLists: ${'$'}lists }) { id } }
     """.trimIndent()
 
     val DELETE_LIST_ENTRY = """
@@ -214,6 +234,97 @@ object AniListQueries {
                 id status progress score(format: POINT_100) updatedAt
                 media { $MEDIA_CARD_FIELDS type isAdult chapters volumes siteUrl }
               }
+            }
+          }
+        }
+    """.trimIndent()
+
+    private const val USER_FIELDS = "id name avatar { large medium }"
+
+    private const val ACTIVITY_FIELDS = """
+        ... on TextActivity { id type text createdAt likeCount replyCount isLiked user { $USER_FIELDS } }
+        ... on ListActivity {
+          id type status progress createdAt likeCount replyCount isLiked user { $USER_FIELDS }
+          media { id type title { romaji english userPreferred } coverImage { large } }
+        }
+    """
+
+    /** The people you follow ([following] true) or one user ([userId]), newest first. */
+    val ACTIVITIES = """
+        query (${'$'}page: Int, ${'$'}userId: Int, ${'$'}following: Boolean) {
+          page: Page(page: ${'$'}page, perPage: 25) {
+            pageInfo { hasNextPage currentPage }
+            activities(userId: ${'$'}userId, isFollowing: ${'$'}following, sort: ID_DESC,
+              type_in: [TEXT, ANIME_LIST, MANGA_LIST]) { $ACTIVITY_FIELDS }
+          }
+        }
+    """.trimIndent()
+
+    val ACTIVITY = """
+        query (${'$'}id: Int) { activity: Activity(id: ${'$'}id) { $ACTIVITY_FIELDS } }
+    """.trimIndent()
+
+    val REPLIES = """
+        query (${'$'}id: Int, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 50) {
+            pageInfo { hasNextPage currentPage }
+            activityReplies(activityId: ${'$'}id) { id text createdAt likeCount isLiked user { $USER_FIELDS } }
+          }
+        }
+    """.trimIndent()
+
+    val POST_STATUS = """
+        mutation (${'$'}text: String) { saved: SaveTextActivity(text: ${'$'}text) { id } }
+    """.trimIndent()
+
+    val POST_REPLY = """
+        mutation (${'$'}id: Int, ${'$'}text: String) { saved: SaveActivityReply(activityId: ${'$'}id, text: ${'$'}text) { id } }
+    """.trimIndent()
+
+    /** [type] is ACTIVITY or ACTIVITY_REPLY. */
+    val TOGGLE_LIKE = """
+        mutation (${'$'}id: Int, ${'$'}type: LikeableType) {
+          saved: ToggleLikeV2(id: ${'$'}id, type: ${'$'}type) {
+            ... on TextActivity { id likeCount isLiked }
+            ... on ListActivity { id likeCount isLiked }
+            ... on ActivityReply { id likeCount isLiked }
+          }
+        }
+    """.trimIndent()
+
+    val TOGGLE_FOLLOW = """
+        mutation (${'$'}id: Int) { saved: ToggleFollow(userId: ${'$'}id) { id isFollowing } }
+    """.trimIndent()
+
+    val SEARCH_USERS = """
+        query (${'$'}search: String) {
+          page: Page(perPage: 25) { pageInfo { hasNextPage currentPage } users(search: ${'$'}search) { $USER_FIELDS } }
+        }
+    """.trimIndent()
+
+    val FOLLOWING = """
+        query (${'$'}id: Int!, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 50) {
+            pageInfo { hasNextPage currentPage } following(userId: ${'$'}id, sort: USERNAME) { $USER_FIELDS }
+          }
+        }
+    """.trimIndent()
+
+    val FOLLOWERS = """
+        query (${'$'}id: Int!, ${'$'}page: Int) {
+          page: Page(page: ${'$'}page, perPage: 50) {
+            pageInfo { hasNextPage currentPage } followers(userId: ${'$'}id, sort: USERNAME) { $USER_FIELDS }
+          }
+        }
+    """.trimIndent()
+
+    val USER = """
+        query (${'$'}id: Int, ${'$'}name: String) {
+          user: User(id: ${'$'}id, name: ${'$'}name) {
+            $USER_FIELDS bannerImage about isFollowing isFollower siteUrl
+            statistics {
+              anime { count episodesWatched minutesWatched meanScore }
+              manga { count chaptersRead meanScore }
             }
           }
         }

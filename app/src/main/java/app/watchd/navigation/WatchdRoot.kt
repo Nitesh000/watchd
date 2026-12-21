@@ -57,6 +57,8 @@ import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.person.CreditTarget
 import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.StartTab
+import app.watchd.core.data.social.ActivityMedia
+import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.FloatingNavBar
 import app.watchd.core.designsystem.component.FloatingNavItem
 import app.watchd.core.designsystem.component.FloatingNavReservedSpace
@@ -88,6 +90,12 @@ import app.watchd.feature.settings.SettingsCategoryScreen
 import app.watchd.feature.settings.SettingsScreen
 import app.watchd.feature.share.ShareScreen
 import app.watchd.feature.share.ShareViewModel
+import app.watchd.feature.social.ActivityScreen
+import app.watchd.feature.social.CommunityScreen
+import app.watchd.feature.social.PeopleScreen
+import app.watchd.feature.social.TraktListScreen
+import app.watchd.feature.social.UserNav
+import app.watchd.feature.social.UserScreen
 import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
 import app.watchd.feature.title.openUrl
@@ -336,6 +344,7 @@ private fun NavGraphBuilder.graph(navController: NavController) {
     settingsPages(navController)
     personPage(navController)
     animePage(navController)
+    socialPages(navController)
 }
 
 private fun NavGraphBuilder.tabs(navController: NavController) {
@@ -374,6 +383,7 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenStats = { navController.navigate(StatsRoute) },
             onOpenLibrary = { navController.navigate(AniListLibraryRoute()) },
             onOpenList = { navController.navigate(ProfileListRoute(it.name)) },
+            onOpenCommunity = { navController.navigate(CommunityRoute) },
         )
     }
 }
@@ -574,6 +584,67 @@ private inline fun <reified T : Any> NavGraphBuilder.tab(
     crossinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry -> content(entry) }
+}
+
+private fun NavGraphBuilder.socialPages(navController: NavController) {
+    destination<CommunityRoute> {
+        val context = LocalContext.current
+        CommunityScreen(
+            onBack = navController::navigateUp,
+            onOpenUser = navController::openUser,
+            onOpenActivity = { navController.navigate(ActivityRoute(it)) },
+            onOpenMedia = { navController.openMedia(context, it) },
+        )
+    }
+    destination<UserRoute> {
+        val context = LocalContext.current
+        UserScreen(
+            UserNav(
+                onBack = navController::navigateUp,
+                onOpenUser = navController::openUser,
+                onOpenPeople = { user, followers ->
+                    navController.navigate(PeopleRoute(user.source.name, user.id, user.name, followers))
+                },
+                onOpenTitle = navController::openTitle,
+                onOpenLibraryItem = { item ->
+                    if (item.type == LibraryType.Anime) {
+                        navController.navigate(AnimeDetailRoute(item.mediaId, item.title, item.coverUrl))
+                    } else {
+                        item.siteUrl?.let { openUrl(context, it) }
+                    }
+                },
+                onOpenList = { owner, list, mine ->
+                    navController.navigate(TraktListRoute(owner.id, list.id, list.name, mine))
+                },
+                onOpenActivity = { navController.navigate(ActivityRoute(it)) },
+                onOpenMedia = { navController.openMedia(context, it) },
+            ),
+        )
+    }
+    destination<PeopleRoute> { PeopleScreen(onBack = navController::navigateUp, onOpenUser = navController::openUser) }
+    destination<TraktListRoute> {
+        TraktListScreen(onBack = navController::navigateUp, onOpenTitle = navController::openTitle)
+    }
+    destination<ActivityRoute> {
+        val context = LocalContext.current
+        ActivityScreen(
+            onBack = navController::navigateUp,
+            onOpenUser = navController::openUser,
+            onOpenMedia = { navController.openMedia(context, it) },
+        )
+    }
+}
+
+private fun NavController.openUser(user: SocialUser) {
+    navigate(UserRoute(user.source.name, user.id, user.name, user.avatarUrl))
+}
+
+private fun NavController.openMedia(context: android.content.Context, media: ActivityMedia) {
+    if (media.manga) {
+        openUrl(context, "https://anilist.co/manga/${media.aniListId}")
+    } else {
+        navigate(AnimeDetailRoute(media.aniListId, media.title, media.coverUrl))
+    }
 }
 
 private fun NavController.openAnime(id: Long, title: String, coverUrl: String?) {

@@ -136,9 +136,6 @@ data class AniReview(
 )
 
 @Serializable
-data class AniUser(val name: String, val avatar: AniImage? = null)
-
-@Serializable
 data class AiringPageData(val page: AiringPage)
 
 @Serializable

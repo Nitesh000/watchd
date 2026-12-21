@@ -1,6 +1,7 @@
 package app.watchd.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ fun BrowseTopBar(
     onSearchChange: ((String) -> Unit)? = null,
     searchHint: String = "",
     focusSearch: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier) {
         TopAppBar(
@@ -64,6 +66,7 @@ fun BrowseTopBar(
                 }
             },
             actions = {
+                actions()
                 if (onOpenFilters != null) {
                     GlassIconButton(
                         Symbols.Tune,
