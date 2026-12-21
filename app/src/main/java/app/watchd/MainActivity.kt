@@ -93,6 +93,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         val uri = intent?.data ?: return
+        DeepLink.from(uri)?.let {
+            deepLinks.trySend(it)
+            return
+        }
         val signIn: (suspend () -> SignInResult)? = when {
             traktAuth.isAuthRedirect(uri) -> ({ traktAuth.completeSignIn(uri) })
             aniListAuth.isAuthRedirect(uri) -> ({ aniListAuth.completeSignIn(uri) })

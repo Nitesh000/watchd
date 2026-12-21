@@ -64,6 +64,25 @@
                     android:pathPrefix="/trakt"
                     android:scheme="${traktRedirectScheme}" />
             </intent-filter>
+            <!-- Shared title links: https://watchd.thecodingant.in/open/?tv=1399 opens the title. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="watchd.thecodingant.in"
+                    android:pathPrefix="/open"
+                    android:scheme="https" />
+            </intent-filter>
+            <!-- The /open page's "Open in Watchd" button for builds the App Link doesn't verify for. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="open"
+                    android:scheme="${traktRedirectScheme}" />
+            </intent-filter>
             <!-- AniList OAuth redirect: watchd://auth/anilist#access_token=... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

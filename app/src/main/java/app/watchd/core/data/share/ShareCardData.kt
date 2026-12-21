@@ -2,6 +2,7 @@ package app.watchd.core.data.share
 
 import android.content.Context
 import android.graphics.Bitmap
+import app.watchd.core.common.ShareLinks
 import app.watchd.core.data.anime.AnimeRepository
 import app.watchd.core.data.history.TYPE_EPISODE
 import app.watchd.core.data.history.TYPE_MOVIE
@@ -41,6 +42,8 @@ data class ShareCardData(
     val poster: Bitmap?,
     val backdrop: Bitmap?,
     val date: LocalDate,
+    /** Opens this title in Watchd, or offers the download (see [ShareLinks]). */
+    val link: String,
 )
 
 @Singleton
@@ -70,6 +73,7 @@ class ShareRepository @Inject constructor(
             poster = bitmap(details.posterUrl, POSTER_W, POSTER_H),
             backdrop = bitmap(details.backdropUrl, BACKDROP_W, BACKDROP_H),
             date = LocalDate.now(clock.withZone(ZoneId.systemDefault())),
+            link = ShareLinks.title(type, tmdbId, details.title),
         )
     }
 
@@ -90,6 +94,7 @@ class ShareRepository @Inject constructor(
             poster = bitmap(details.coverUrl, POSTER_W, POSTER_H),
             backdrop = bitmap(details.bannerUrl ?: details.coverUrl, BACKDROP_W, BACKDROP_H),
             date = LocalDate.now(clock.withZone(ZoneId.systemDefault())),
+            link = ShareLinks.anime(aniListId, details.title),
         )
     }
 

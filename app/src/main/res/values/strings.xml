@@ -419,6 +419,8 @@
     <string name="share_open">Share image</string>
     <string name="share_action">Share</string>
     <string name="share_chooser">Share your card</string>
+    <string name="share_link">Share link</string>
+    <string name="share_caption">%1$s on Watchd: %2$s</string>
     <string name="share_story">Story</string>
     <string name="share_square">Square</string>
     <string name="share_your_rating">Your rating: %1$d</string>

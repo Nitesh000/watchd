@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open in Watchd</title>
+<meta name="description" content="Someone shared a title with you from Watchd, the movie, TV and anime tracker for Android.">
+<meta property="og:title" content="Shared from Watchd">
+<meta property="og:description" content="Open it in Watchd, or get the app to track movies, TV and anime.">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <a href="../" aria-label="Watchd home"><img class="logo" src="../icon.svg" alt=""></a>
+  <a class="name" href="../">Watchd</a>
+</header>
+<main>
+<section class="hero">
+  <h1 id="title">Shared from Watchd</h1>
+  <p id="lead">Someone wants you to see this. Open it in Watchd, or get the app first.</p>
+  <div class="buttons">
+    <a class="button" id="open" href="../">Open in Watchd</a>
+    <a class="button secondary" id="get" href="https://github.com/Nitesh000/watchd/releases">Get Watchd</a>
+  </div>
+  <p class="small" id="elsewhere"></p>
+</section>
+</main>
+</div>
+<script>
+// Links look like /open/?tv=1399&t=Game%20of%20Thrones (also movie= and anime=).
+// When Watchd is installed, Android opens these links in the app and this page never loads.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var kinds = { movie: "themoviedb.org/movie/", tv: "themoviedb.org/tv/", anime: "anilist.co/anime/" };
+  var kind = null, id = null;
+  Object.keys(kinds).forEach(function (k) {
+    var v = q.get(k);
+    if (!kind && v && /^\d+$/.test(v)) { kind = k; id = v; }
+  });
+  var title = (q.get("t") || "").slice(0, 200);
+  if (title) {
+    document.getElementById("title").textContent = title;
+    document.title = title + " · Watchd";
+  }
+  var releases = "https://github.com/Nitesh000/watchd/releases";
+  if (kind) {
+    var path = "open/?" + kind + "=" + id;
+    var android = /Android/i.test(navigator.userAgent);
+    document.getElementById("open").href = android
+      ? "intent://" + path + "#Intent;scheme=watchd;package=in.thecodingant.watchd;S.browser_fallback_url="
+        + encodeURIComponent(releases) + ";end"
+      : "watchd://" + path;
+    var other = document.getElementById("elsewhere");
+    var a = document.createElement("a");
+    a.href = "https://" + kinds[kind] + id;
+    a.textContent = kind === "anime" ? "View it on AniList" : "View it on TMDB";
+    other.appendChild(a);
+  }
+})();
+</script>
+</body>
+</html>

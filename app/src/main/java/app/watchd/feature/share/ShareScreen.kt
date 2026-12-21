@@ -79,6 +79,7 @@ fun ShareScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: Sh
                         )
                     }
                 },
+                actions = { state.data?.let { ShareLinkButton(it.title, it.link) } },
             )
         },
     ) { padding ->
@@ -101,6 +102,20 @@ fun ShareScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: Sh
     }
 }
 
+/** Shares just the title's link: it opens in Watchd, or offers the download. */
+@Composable
+private fun ShareLinkButton(title: String, link: String) {
+    val context = LocalContext.current
+    val caption = stringResource(R.string.share_caption, title, link)
+    val chooser = stringResource(R.string.share_link)
+    IconButton(
+        shapes = IconButtonDefaults.shapes(),
+        onClick = { context.startActivity(ShareExporter.linkIntent(caption, chooser)) },
+    ) {
+        Icon(TagSymbols.Link, contentDescription = chooser)
+    }
+}
+
 @Composable
 private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: GraphicsLayer) {
     val context = LocalContext.current
@@ -108,6 +123,7 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
     val chooser = stringResource(R.string.share_chooser)
     val saved = stringResource(R.string.wallpaper_saved)
     val failed = stringResource(R.string.wallpaper_failed)
+    val caption = state.data?.let { stringResource(R.string.share_caption, it.title, it.link) }
     fun capture(block: suspend (android.graphics.Bitmap) -> Unit) {
         viewModel.setBusy(true)
         scope.launch {
@@ -203,7 +219,8 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
                 shapes = ButtonDefaults.shapes(),
                 onClick = {
                     capture {
-                        context.startActivity(ShareExporter.shareIntent(ShareExporter.writePng(context, it), chooser))
+                        val png = ShareExporter.writePng(context, it)
+                        context.startActivity(ShareExporter.shareIntent(png, chooser, caption))
                     }
                 },
                 enabled = !state.busy,

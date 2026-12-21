@@ -3,9 +3,10 @@ package app.watchd.navigation
 import android.content.Context
 import android.content.Intent
 import app.watchd.MainActivity
+import app.watchd.core.common.ShareLinks
 import app.watchd.core.model.MediaType
 
-/** In-app destinations opened from notifications and widgets. */
+/** In-app destinations opened from notifications, widgets and shared links. */
 sealed interface DeepLink {
     data class Title(val type: MediaType, val tmdbId: Long, val title: String) : DeepLink
     data object Continue : DeepLink
@@ -40,6 +41,13 @@ sealed interface DeepLink {
                     putExtra(EXTRA_TITLE, link.title)
                 }
             }
+        }
+
+        /** A shared title link (see [ShareLinks]). */
+        fun from(uri: android.net.Uri): DeepLink? = when (val target = ShareLinks.parse(uri)) {
+            is ShareLinks.Target.Title -> Title(target.type, target.tmdbId, target.title)
+            is ShareLinks.Target.Anime -> Anime(target.aniListId, target.title)
+            null -> null
         }
 
         fun from(intent: Intent?): DeepLink? = when (intent?.getStringExtra(EXTRA_TARGET)) {
