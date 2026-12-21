@@ -43,6 +43,13 @@ class RatingsRepository @Inject constructor(private val trakt: TraktApi) {
         }
     }
 
+    /** How many titles you gave each score, 1 to 10 (index 0 is 1). */
+    suspend fun distribution(): IntArray {
+        val counts = IntArray(MAX_RATING)
+        loaded().values.filter { it in 1..MAX_RATING }.forEach { counts[it - 1]++ }
+        return counts
+    }
+
     fun clear() {
         cache = null
     }
@@ -90,3 +97,5 @@ class RatingsRepository @Inject constructor(private val trakt: TraktApi) {
         const val MAX = 10
     }
 }
+
+private const val MAX_RATING = 10

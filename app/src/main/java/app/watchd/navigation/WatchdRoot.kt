@@ -486,7 +486,14 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             },
         )
     }
-    destination<StatsRoute> { StatsScreen(onBack = navController::navigateUp) }
+    destination<StatsRoute> {
+        StatsScreen(
+            onBack = navController::navigateUp,
+            onOpenPerson = {
+                navController.navigate(PersonRoute(PersonSource.AniList.name, it.id, it.name, it.imageUrl))
+            },
+        )
+    }
     destination<ProfileListRoute> {
         ProfileListScreen(onBack = navController::navigateUp, onOpenTitle = navController::openTitle)
     }
