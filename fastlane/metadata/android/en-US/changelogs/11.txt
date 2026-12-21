@@ -1,0 +1,8 @@
+• Colour palettes (Catppuccin, Dracula, Nord and more) and 10 app icons
+• Manga in the Anime tab (turn on in Settings → Display)
+• Alerts when anime episodes air
+• Episodes and time left on Up next
+• Automatic backups, and new privacy settings
+• Shared images carry a link that opens the title in Watchd
+• Faster transitions, no banner flicker
+• Share cards no longer cut off long titles

@@ -4,6 +4,32 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.6] - versionCode 11
+
+Make Watchd yours: colour palettes, nine new app icons, manga, and backups that run on their own.
+
+### Added
+
+- Manga in the Anime tab and search. It's off by default: turn it on in Settings → Display.
+- New-episode alerts for anime you're watching or planning on AniList, at the minute the episode airs.
+- Up next shows how many episodes are left for each show and how long they'll take, plus a total. Turn it off in Settings → Content.
+- Automatic backups to a folder you choose: twice a day, daily or weekly. The last five are kept.
+- Privacy settings: save or clear search history, hide Watchd from screenshots and recent apps, and clear cached data.
+- Colour palettes in Settings → Appearance: Ember, Catppuccin, Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Everforest, Solarized, Festive and Mono, each in light and dark, as well as wallpaper colours.
+- Ten app icons to choose from: Classic, Midnight, Paper, Glacier, Sunset, Holiday, Bold, Hairline, Neon and Retro.
+- Shared images come with a link. Anyone who taps it opens the title in Watchd, or gets a page to download the app.
+- Your AniList status on an anime page is a single dropdown.
+
+### Changed
+
+- Screen transitions respond faster, and the banner no longer flickers over the poster when a title opens.
+- The Undo button on the "marked as watched" message is now an icon.
+- The About page shows the app icon you picked, the same in light and dark mode.
+
+### Fixed
+
+- Share cards no longer cut off long titles or let the poster cover them, in both the story and square formats.
+
 ## [0.5.5] - versionCode 10
 
 Fewer taps to get back to what you're watching.
