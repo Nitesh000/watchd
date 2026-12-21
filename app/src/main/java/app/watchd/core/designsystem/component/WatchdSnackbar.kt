@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +47,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.watchd.R
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -158,20 +164,40 @@ fun WatchdSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
                 )
                 visuals.actionLabel?.let { label ->
                     Spacer(Modifier.width(8.dp))
-                    FilledTonalButton(
-                        shapes = ButtonDefaults.shapes(),
-                        onClick = data::performAction,
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ),
-                    ) { Text(label) }
+                    SnackbarAction(label, colors, data::performAction)
                 }
             }
             if (visuals.actionLabel != null && visuals.duration == SnackbarDuration.Short) {
                 Countdown(data, colors.primary)
             }
         }
+    }
+}
+
+/** Undo is an icon (named for screen readers); any other action keeps its text. */
+@Composable
+private fun SnackbarAction(label: String, colors: ColorScheme, onClick: () -> Unit) {
+    if (label == stringResource(R.string.action_undo)) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ),
+            modifier = Modifier.size(44.dp),
+        ) {
+            Icon(TagSymbols.Undo, contentDescription = label, modifier = Modifier.size(22.dp))
+        }
+    } else {
+        FilledTonalButton(
+            shapes = ButtonDefaults.shapes(),
+            onClick = onClick,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ),
+        ) { Text(label) }
     }
 }
 
