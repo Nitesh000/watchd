@@ -41,6 +41,13 @@ interface HistoryDao {
     @Query("SELECT * FROM history WHERE type = :type ORDER BY watchedAt DESC")
     suspend fun byType(type: String): List<HistoryEntity>
 
+    /** One row per title with its latest play, for the library index. */
+    @Query(
+        "SELECT type, tmdbId, title, year, MAX(watchedAt) AS watchedAt FROM history " +
+            "WHERE tmdbId IS NOT NULL GROUP BY type, tmdbId",
+    )
+    suspend fun titles(): List<HistoryTitle>
+
     @Query("SELECT MAX(watchedAt) FROM history")
     suspend fun latestWatchedAt(): Long?
 
@@ -53,3 +60,6 @@ interface HistoryDao {
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
 }
+
+/** A title from the history with when it was last watched. */
+data class HistoryTitle(val type: String, val tmdbId: Long, val title: String, val year: Int?, val watchedAt: Long)

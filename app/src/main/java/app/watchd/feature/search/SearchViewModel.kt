@@ -4,14 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.watchd.core.data.anime.AnimeQuery
 import app.watchd.core.data.anime.AnimeRepository
+import app.watchd.core.data.library.LibraryIndexer
+import app.watchd.core.data.library.ftsQuery
 import app.watchd.core.data.media.MediaRepository
 import app.watchd.core.data.settings.RecentSearchesStore
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.database.LibraryDao
+import app.watchd.core.database.LibraryEntity
 import app.watchd.core.model.AnimeItem
 import app.watchd.core.model.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +28,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,13 +53,15 @@ enum class SearchSort { Relevance, TopRated, Newest }
 
 data class SearchFilters(val scope: SearchScope = SearchScope.All, val sort: SearchSort = SearchSort.Relevance)
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val media: MediaRepository,
     private val anime: AnimeRepository,
     private val recentStore: RecentSearchesStore,
     private val settings: SettingsRepository,
+    private val libraryDao: LibraryDao,
+    private val indexer: LibraryIndexer,
 ) : ViewModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -75,7 +83,24 @@ class SearchViewModel @Inject constructor(
     fun setScope(scope: SearchScope) = _filters.update { it.copy(scope = scope) }
     fun setSort(sort: SearchSort) = _filters.update { it.copy(sort = sort) }
 
+    /** Matches from your own library, from the on-device full-text index; instant and offline. */
+    val local: StateFlow<List<LibraryEntity>> = _query
+        .debounce(LOCAL_DEBOUNCE_MS)
+        .map { ftsQuery(it) }
+        .distinctUntilChanged()
+        .mapLatest { match ->
+            if (match ==
+                null
+            ) {
+                emptyList()
+            } else {
+                runCatching { libraryDao.search(match, LOCAL_RESULTS) }.getOrDefault(emptyList())
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
     init {
+        viewModelScope.launch { runCatching { indexer.ensureBuilt() } }
         viewModelScope.launch {
             _query.map { it.trim() }.debounce(DEBOUNCE_MS).distinctUntilChanged().collect { search(it) }
         }
@@ -144,6 +169,8 @@ class SearchViewModel @Inject constructor(
 
     private companion object {
         const val DEBOUNCE_MS = 350L
+        const val LOCAL_DEBOUNCE_MS = 60L
+        const val LOCAL_RESULTS = 20
         const val MIN_QUERY = 2
         const val ANIME_RESULTS = 24
         const val STOP_TIMEOUT_MS = 5_000L
