@@ -4,6 +4,28 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.0] - versionCode 12
+
+Watchd goes social: follow people, see what they're watching, rate everything and talk about it, without leaving the app.
+
+### Added
+
+- Star ratings on movie, show and episode pages: five stars with halves, saved to Trakt. Tap your rating again to remove it. AniList scores use the same stars.
+- Community, from your profile: find people (AniList search, or an exact Trakt username), post an AniList status, and a feed of the people you follow with likes and replies.
+- Profiles for Trakt and AniList users: bio, stats, follow and unfollow, followers and following, their AniList activity and lists, and on Trakt what they're watching now, recent history, watchlist and lists.
+- Trakt lists: open, create and delete yours, and add a title to a list from its page.
+- AniList custom lists on your anime and manga: tick the lists an entry belongs to, or make a new one.
+- Discussions: the Discuss button on an anime page opens AniList's forum threads in the app. Read comments and replies, like them, and comment or reply when signed in to AniList. Spoilers stay hidden until you tap Show spoiler.
+- Watch history: every Trakt play grouped by day, filtered by movies or episodes, with a way to remove a single play.
+- Calendar: the next two weeks of episodes for your Trakt shows and the anime on your AniList.
+- Swipe a show in Up next to the left to hide it, with undo. It goes on Trakt's hidden list, so other Trakt apps agree.
+- More stats from Trakt and AniList: your ratings chart, and AniList's own numbers for anime and manga, including genres, formats, release years, studios, and the voice actors and staff you watch most.
+- Search finds titles in your library as you type, offline and instantly, by the start of any word ("spy fam" finds Spy x Family).
+
+### Changed
+
+- Stats and Calendar work with only AniList connected.
+
 ## [0.5.6] - versionCode 11
 
 Make Watchd yours: colour palettes, nine new app icons, manga, and backups that run on their own.
