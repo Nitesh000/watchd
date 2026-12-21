@@ -25,6 +25,12 @@ class SettingsRepository @Inject constructor(
     suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[Keys.ThemeMode] = mode.name }
     suspend fun setAmoledBlack(enabled: Boolean) = dataStore.edit { it[Keys.Amoled] = enabled }
     suspend fun setDynamicColor(enabled: Boolean) = dataStore.edit { it[Keys.DynamicColor] = enabled }
+
+    /** Picking a palette turns wallpaper colours off, so the choice shows straight away. */
+    suspend fun setPalette(palette: ColorPalette) = dataStore.edit {
+        it[Keys.Palette] = palette.name
+        it[Keys.DynamicColor] = false
+    }
     suspend fun setFetchInterval(interval: FetchInterval) = dataStore.edit { it[Keys.FetchInterval] = interval.name }
     suspend fun setWifiOnly(enabled: Boolean) = dataStore.edit { it[Keys.WifiOnly] = enabled }
     suspend fun setNewEpisodeAlerts(enabled: Boolean) = dataStore.edit { it[Keys.Alerts] = enabled }
@@ -69,6 +75,7 @@ private fun Preferences.toSettings(): UserSettings {
         themeMode = enumOr(this[Keys.ThemeMode], defaults.themeMode),
         amoledBlack = getOr(Keys.Amoled, defaults.amoledBlack),
         dynamicColor = getOr(Keys.DynamicColor, defaults.dynamicColor),
+        palette = enumOr(this[Keys.Palette], defaults.palette),
         fetchInterval = enumOr(this[Keys.FetchInterval], defaults.fetchInterval),
         wifiOnly = getOr(Keys.WifiOnly, defaults.wifiOnly),
         newEpisodeAlerts = getOr(Keys.Alerts, defaults.newEpisodeAlerts),
@@ -104,6 +111,7 @@ private object Keys {
     val ThemeMode = stringPreferencesKey("theme_mode")
     val Amoled = booleanPreferencesKey("amoled_black")
     val DynamicColor = booleanPreferencesKey("dynamic_color")
+    val Palette = stringPreferencesKey("color_palette")
     val FetchInterval = stringPreferencesKey("fetch_interval")
     val WifiOnly = booleanPreferencesKey("wifi_only")
     val Alerts = booleanPreferencesKey("new_episode_alerts")

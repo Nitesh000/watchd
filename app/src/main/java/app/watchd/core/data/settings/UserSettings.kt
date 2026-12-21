@@ -6,6 +6,21 @@ import app.watchd.core.designsystem.component.PosterTitle
 
 enum class ThemeMode { System, Light, Dark }
 
+/** The app's colours when wallpaper colours are off. Ember is the brand palette. */
+enum class ColorPalette {
+    Ember,
+    Catppuccin,
+    Dracula,
+    Nord,
+    Gruvbox,
+    TokyoNight,
+    RosePine,
+    Everforest,
+    Solarized,
+    Festive,
+    Mono,
+}
+
 /** What the Continue tab shows. */
 enum class ContinueFilter { All, MoviesTv, Anime }
 
@@ -38,6 +53,7 @@ data class UserSettings(
     val amoledBlack: Boolean = false,
     /** Off by default so the Ember brand palette shows; wallpaper colors are opt-in (Android 12+). */
     val dynamicColor: Boolean = false,
+    val palette: ColorPalette = ColorPalette.Ember,
     val fetchInterval: FetchInterval = FetchInterval.Hours12,
     val wifiOnly: Boolean = false,
     val newEpisodeAlerts: Boolean = true,
