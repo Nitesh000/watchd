@@ -20,9 +20,13 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -55,6 +59,8 @@ class AnimeViewModel @Inject constructor(
     private val currentSeason = AnimeSeason.of(LocalDate.now(clock))
     private val _state = MutableStateFlow(AnimeHomeState(season = currentSeason))
     val state: StateFlow<AnimeHomeState> = _state.asStateFlow()
+    val showManga: StateFlow<Boolean> = settings.settings.map { it.showManga }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
     private var topJob: Job? = null
 
     init {
@@ -141,5 +147,6 @@ class AnimeViewModel @Inject constructor(
         const val RAIL_SIZE = 15
         const val TOP_SIZE = 10
         const val AIRING_HOURS = 24L
+        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

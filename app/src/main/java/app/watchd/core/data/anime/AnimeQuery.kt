@@ -13,7 +13,7 @@ enum class AnimeSort(val aniList: String) {
     Title("TITLE_ROMAJI"),
 }
 
-enum class AnimeFormat(val aniList: String) {
+enum class AnimeFormat(val aniList: String, val manga: Boolean = false) {
     Tv("TV"),
     TvShort("TV_SHORT"),
     Movie("MOVIE"),
@@ -21,6 +21,14 @@ enum class AnimeFormat(val aniList: String) {
     Ona("ONA"),
     Special("SPECIAL"),
     Music("MUSIC"),
+    Manga("MANGA", manga = true),
+    Novel("NOVEL", manga = true),
+    OneShot("ONE_SHOT", manga = true),
+    ;
+
+    companion object {
+        fun forMedium(manga: Boolean): List<AnimeFormat> = entries.filter { it.manga == manga }
+    }
 }
 
 enum class AnimeStatus(val aniList: String) {
@@ -39,15 +47,19 @@ enum class AnimeCountry(val code: String) {
     Taiwan("TW"),
 }
 
-/** Every filter the anime browse screen offers. Unset fields are left out of the request. */
+/** Every filter the anime (or manga) browse screen offers. Unset fields are left out of the request. */
 data class AnimeQuery(
     val search: String = "",
+    /** Browse manga (and light novels) instead of anime. */
+    val manga: Boolean = false,
     val sort: AnimeSort = AnimeSort.Popularity,
     val formats: Set<AnimeFormat> = emptySet(),
     val status: AnimeStatus? = null,
     val season: Season? = null,
     val year: Int? = null,
     val genres: Set<String> = emptySet(),
+    /** Genres to leave out (tap a genre twice). */
+    val excludedGenres: Set<String> = emptySet(),
     val minScore: Int? = null,
     val country: AnimeCountry? = null,
     val includeAdult: Boolean = false,
@@ -60,9 +72,9 @@ data class AnimeQuery(
         year != null,
         minScore != null,
         country != null,
-    ).count { it } + genres.size
+    ).count { it } + genres.size + excludedGenres.size
 
-    fun cleared(): AnimeQuery = AnimeQuery(search = search, sort = sort, includeAdult = includeAdult)
+    fun cleared(): AnimeQuery = AnimeQuery(search = search, manga = manga, sort = sort, includeAdult = includeAdult)
 }
 
 /** The ready-made lists on the Anime tab. Each opens the browse screen with these filters set. */
@@ -84,6 +96,26 @@ enum class AnimeShelf {
         AllTimePopular -> AnimeQuery(sort = AnimeSort.Popularity)
         TopRated -> AnimeQuery(sort = AnimeSort.Score)
         TopMovies -> AnimeQuery(sort = AnimeSort.Score, formats = setOf(AnimeFormat.Movie))
+    }
+}
+
+/** The ready-made lists on the Manga side of the Anime tab. */
+enum class MangaShelf {
+    Trending,
+    Publishing,
+    AllTimePopular,
+    TopRated,
+    Manhwa,
+    LightNovels,
+    ;
+
+    fun query(): AnimeQuery = when (this) {
+        Trending -> AnimeQuery(manga = true, sort = AnimeSort.Trending)
+        Publishing -> AnimeQuery(manga = true, status = AnimeStatus.Airing, sort = AnimeSort.Popularity)
+        AllTimePopular -> AnimeQuery(manga = true, sort = AnimeSort.Popularity)
+        TopRated -> AnimeQuery(manga = true, sort = AnimeSort.Score)
+        Manhwa -> AnimeQuery(manga = true, country = AnimeCountry.Korea, sort = AnimeSort.Popularity)
+        LightNovels -> AnimeQuery(manga = true, formats = setOf(AnimeFormat.Novel), sort = AnimeSort.Popularity)
     }
 }
 

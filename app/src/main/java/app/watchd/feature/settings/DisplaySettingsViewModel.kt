@@ -20,6 +20,7 @@ class DisplaySettingsViewModel @Inject constructor(private val repository: Setti
     fun setStartTab(tab: StartTab) = launch { repository.setStartTab(tab) }
     fun setShowMoviesTvTab(enabled: Boolean) = launch { repository.setShowMoviesTvTab(enabled) }
     fun setShowAnimeTab(enabled: Boolean) = launch { repository.setShowAnimeTab(enabled) }
+    fun setShowManga(enabled: Boolean) = launch { repository.setShowManga(enabled) }
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }

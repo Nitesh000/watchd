@@ -114,6 +114,7 @@ internal fun UpNextRow(
     onTick: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showTimeLeft: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     val markWatched = {
@@ -178,8 +179,27 @@ internal fun UpNextRow(
                             progress = { item.completed.toFloat() / item.aired },
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         )
+                        val left = (item.aired - item.completed).coerceAtLeast(0)
+                        val runtime = item.runtime
                         Text(
-                            text = stringResource(R.string.continue_progress, item.completed, item.aired),
+                            text = when {
+                                !showTimeLeft || left == 0 ->
+                                    stringResource(R.string.continue_progress, item.completed, item.aired)
+                                runtime == null -> stringResource(
+                                    R.string.continue_progress_left,
+                                    item.completed,
+                                    item.aired,
+                                    left,
+                                )
+                                else -> stringResource(
+                                    R.string.continue_progress_time_left,
+                                    item.completed,
+                                    item.aired,
+                                    timeLeftLabel(left * runtime),
+                                )
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -222,3 +242,19 @@ private fun Poster(path: String?, title: String, modifier: Modifier = Modifier) 
 @Composable
 private fun episodeLine(season: Int, number: Int, title: String?): String =
     if (title.isNullOrBlank()) episodeCode(season, number) else "${episodeCode(season, number)} · $title"
+
+private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
+/** "45 min", "6 h 40 min" or "1 d 4 h". */
+@Composable
+internal fun timeLeftLabel(minutes: Int): String = when {
+    minutes < MINUTES_PER_HOUR -> stringResource(R.string.time_left_m, minutes)
+    minutes < MINUTES_PER_DAY ->
+        stringResource(R.string.time_left_hm, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+    else -> stringResource(
+        R.string.time_left_dh,
+        minutes / MINUTES_PER_DAY,
+        minutes % MINUTES_PER_DAY / MINUTES_PER_HOUR,
+    )
+}

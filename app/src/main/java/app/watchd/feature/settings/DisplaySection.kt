@@ -69,14 +69,7 @@ internal fun LazyListScope.displayItems(s: UserSettings, viewModel: DisplaySetti
                     viewModel.setShowRatings(false)
                 })
             }
-            FilterSection(stringResource(R.string.display_tabs)) {
-                ChoiceChip(stringResource(R.string.tab_movies_tv), s.showMoviesTvTab, {
-                    viewModel.setShowMoviesTvTab(!s.showMoviesTvTab)
-                })
-                ChoiceChip(stringResource(R.string.tab_anime), s.showAnimeTab, {
-                    viewModel.setShowAnimeTab(!s.showAnimeTab)
-                })
-            }
+            TabSections(s, viewModel)
             FilterSection(stringResource(R.string.display_start_tab)) {
                 StartTab.entries.filter {
                     (it != StartTab.MoviesTv || s.showMoviesTvTab) && (it != StartTab.Anime || s.showAnimeTab)
@@ -85,6 +78,23 @@ internal fun LazyListScope.displayItems(s: UserSettings, viewModel: DisplaySetti
                 }
             }
         }
+    }
+}
+
+/** Which tabs show, and manga in the Anime tab. */
+@Composable
+private fun TabSections(s: UserSettings, viewModel: DisplaySettingsViewModel) {
+    FilterSection(stringResource(R.string.display_tabs)) {
+        ChoiceChip(stringResource(R.string.tab_movies_tv), s.showMoviesTvTab, {
+            viewModel.setShowMoviesTvTab(!s.showMoviesTvTab)
+        })
+        ChoiceChip(stringResource(R.string.tab_anime), s.showAnimeTab, {
+            viewModel.setShowAnimeTab(!s.showAnimeTab)
+        })
+    }
+    FilterSection(stringResource(R.string.display_manga)) {
+        ChoiceChip(stringResource(R.string.display_manga_on), s.showManga, { viewModel.setShowManga(true) })
+        ChoiceChip(stringResource(R.string.display_manga_off), !s.showManga, { viewModel.setShowManga(false) })
     }
 }
 

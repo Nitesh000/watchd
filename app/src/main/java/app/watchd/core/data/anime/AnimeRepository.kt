@@ -34,6 +34,7 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         const val MAX_SEEDS = 8
         const val SEED_WEIGHT = 1000
         const val SECONDS_PER_DAY = 86_400L
+        const val AIRING_FOR_PAGES = 4
     }
 
     suspend fun seasonal(season: AnimeSeason, page: Int = 1, includeAdult: Boolean = false): List<AnimeItem> {
@@ -67,9 +68,12 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
                         put("format", JsonArray(query.formats.map { JsonPrimitive(it.aniList) }))
                     }
                     query.status?.let { put("status", it.aniList) }
-                    query.season?.let { put("season", it.name) }
-                    query.year?.let { put("year", it) }
+                    put("type", if (query.manga) MANGA else ANIME)
+                    putWhen(query)
                     if (query.genres.isNotEmpty()) put("genres", JsonArray(query.genres.map { JsonPrimitive(it) }))
+                    if (query.excludedGenres.isNotEmpty()) {
+                        put("genresNot", JsonArray(query.excludedGenres.map { JsonPrimitive(it) }))
+                    }
                     query.minScore?.let { put("minScore", it) }
                     query.country?.let { put("country", it.code) }
                     if (!query.includeAdult) put("isAdult", false)
@@ -161,6 +165,33 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         return response.data?.media?.toDetails() ?: throw IOException("Anime $id not found")
     }
 
+    /** Airings of [ids] between [from] and [to], 50 shows per request. */
+    suspend fun airingFor(ids: Collection<Long>, from: Instant, to: Instant): List<AiringEntry> =
+        ids.distinct().chunked(BATCH).flatMap { chunk ->
+            val all = mutableListOf<AiringEntry>()
+            var page = 1
+            var hasNext = true
+            while (hasNext && page <= AIRING_FOR_PAGES) {
+                val response = api.airing(
+                    GraphQlRequest(
+                        AniListQueries.AIRING_FOR,
+                        buildJsonObject {
+                            put("ids", JsonArray(chunk.map { JsonPrimitive(it) }))
+                            put("from", from.epochSecond)
+                            put("to", to.epochSecond)
+                            put("page", page)
+                        },
+                    ),
+                )
+                response.errors.firstOrNull()?.let { throw IOException(it.message) }
+                val data = response.data?.page
+                all += data?.airingSchedules.orEmpty().map { it.toEntry() }
+                hasNext = data?.pageInfo?.hasNextPage == true
+                page++
+            }
+            all
+        }
+
     /** Episodes airing between [from] and [to], across up to [maxPages] pages of 50. */
     suspend fun airing(from: Instant, to: Instant, includeAdult: Boolean, maxPages: Int = 4): List<AiringEntry> {
         val all = mutableListOf<AiringEntry>()
@@ -187,6 +218,22 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
     }
 }
 
+/** Season and year for anime; for manga (no seasons) the year matches the start date as FuzzyDateInt yyyymmdd. */
+private fun kotlinx.serialization.json.JsonObjectBuilder.putWhen(query: AnimeQuery) {
+    val year = query.year
+    if (query.manga) {
+        if (year != null) {
+            put("startFrom", year * FUZZY_YEAR)
+            put("startTo", (year + 1) * FUZZY_YEAR)
+        }
+    } else {
+        query.season?.let { put("season", it.name) }
+        year?.let { put("year", it) }
+    }
+}
+
+private const val FUZZY_YEAR = 10_000
+
 data class AnimePage(val items: List<AnimeItem>, val hasNext: Boolean)
 
 internal fun AniMediaDto.toAnimeItem() = AnimeItem(
@@ -203,6 +250,9 @@ internal fun AniMediaDto.toAnimeItem() = AnimeItem(
     genres = genres,
     nextEpisode = nextAiringEpisode?.episode,
     nextAiringAt = nextAiringEpisode?.airingAt?.let(Instant::ofEpochSecond),
+    chapters = chapters,
+    volumes = volumes,
+    manga = type == MANGA,
 )
 
 private const val SCORE_BUCKETS = 10
@@ -248,37 +298,59 @@ internal fun AniMediaDetailDto.toDetails() = AnimeDetails(
         stats?.scoreDistribution?.firstOrNull { it.score == bucket * SCORE_STEP }?.amount ?: 0
     },
     statusDistribution = stats?.statusDistribution.orEmpty().associate { it.status to it.amount },
-    characters = characters?.edges.orEmpty().map { edge ->
-        val va = edge.voiceActors.firstOrNull()
-        AnimeCharacter(
-            id = edge.node.id,
-            name = edge.node.name.userPreferred.orEmpty(),
-            role = edge.role,
-            imageUrl = edge.node.image?.large,
-            voiceActor = va?.name?.userPreferred,
-            voiceActorImageUrl = va?.image?.large,
-            voiceActorId = va?.id,
-        )
+    characters = characterList(),
+    // Same-medium relations only: a manga page lists sequels and spin-offs, not the anime adaptation.
+    relations = relations?.edges.orEmpty().filter { it.node.type == (type ?: ANIME) }.map {
+        it.node.toRef(it.relationType)
     },
-    relations = relations?.edges.orEmpty().filter { it.node.type == "ANIME" }.map { it.node.toRef(it.relationType) },
     recommendations = recommendations?.nodes.orEmpty().mapNotNull { it.mediaRecommendation?.toRef(null) },
     streamingLinks = externalLinks.filter {
         it.type == "STREAMING"
     }.map { AnimeLink(it.site, it.url, it.color, it.icon) },
-    reviews = reviews?.nodes.orEmpty().map {
-        AnimeReview(
-            id = it.id,
-            summary = it.summary.orEmpty(),
-            score = it.score,
-            upVotes = it.rating,
-            downVotes = (it.ratingAmount - it.rating).coerceAtLeast(0),
-            author = it.user?.name,
-            authorAvatar = it.user?.avatar?.medium,
-            url = it.siteUrl,
-        )
-    },
+    reviews = reviewList(),
     siteUrl = siteUrl,
+    manga = type == MANGA,
+    chapters = chapters,
+    volumes = volumes,
+    startYear = startDate?.year,
+    authors = authorNames(),
 )
+
+private fun AniMediaDetailDto.characterList() = characters?.edges.orEmpty().map { edge ->
+    val va = edge.voiceActors.firstOrNull()
+    AnimeCharacter(
+        id = edge.node.id,
+        name = edge.node.name.userPreferred.orEmpty(),
+        role = edge.role,
+        imageUrl = edge.node.image?.large,
+        voiceActor = va?.name?.userPreferred,
+        voiceActorImageUrl = va?.image?.large,
+        voiceActorId = va?.id,
+    )
+}
+
+private fun AniMediaDetailDto.reviewList() = reviews?.nodes.orEmpty().map {
+    AnimeReview(
+        id = it.id,
+        summary = it.summary.orEmpty(),
+        score = it.score,
+        upVotes = it.rating,
+        downVotes = (it.ratingAmount - it.rating).coerceAtLeast(0),
+        author = it.user?.name,
+        authorAvatar = it.user?.avatar?.medium,
+        url = it.siteUrl,
+    )
+}
+
+/** Writers and artists, from AniList's staff roles ("Story & Art", "Story", "Art", "Original Creator"). */
+private fun AniMediaDetailDto.authorNames() = staff?.edges.orEmpty()
+    .filter { edge -> edge.role.orEmpty().let { it.startsWith("Story") || it.startsWith("Art") || it == CREATOR } }
+    .mapNotNull { it.node.name.userPreferred }
+    .distinct()
+
+private const val CREATOR = "Original Creator"
+private const val ANIME = "ANIME"
+private const val MANGA = "MANGA"
 
 private fun AniMediaRef.toRef(relation: String?) =
     AnimeRef(id, title.display, coverImage?.extraLarge ?: coverImage?.large, format, relation)

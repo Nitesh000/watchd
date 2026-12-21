@@ -9,6 +9,7 @@ import app.watchd.core.model.MediaType
 sealed interface DeepLink {
     data class Title(val type: MediaType, val tmdbId: Long, val title: String) : DeepLink
     data object Continue : DeepLink
+    data class Anime(val aniListId: Long, val title: String) : DeepLink
 
     companion object {
         private const val EXTRA_TARGET = "app.watchd.extra.TARGET"
@@ -17,6 +18,8 @@ sealed interface DeepLink {
         private const val EXTRA_TITLE = "app.watchd.extra.TITLE"
         private const val TARGET_TITLE = "title"
         private const val TARGET_CONTINUE = "continue"
+        private const val TARGET_ANIME = "anime"
+        private const val EXTRA_ANILIST = "app.watchd.extra.ANILIST"
 
         fun intent(context: Context, link: DeepLink): Intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -30,6 +33,12 @@ sealed interface DeepLink {
                     putExtra(EXTRA_TITLE, link.title)
                 }
                 Continue -> putExtra(EXTRA_TARGET, TARGET_CONTINUE)
+                is Anime -> {
+                    data = android.net.Uri.parse("watchd-internal://anime/${link.aniListId}")
+                    putExtra(EXTRA_TARGET, TARGET_ANIME)
+                    putExtra(EXTRA_ANILIST, link.aniListId)
+                    putExtra(EXTRA_TITLE, link.title)
+                }
             }
         }
 
@@ -40,6 +49,8 @@ sealed interface DeepLink {
                 if (type != null && id > 0) Title(type, id, intent.getStringExtra(EXTRA_TITLE).orEmpty()) else null
             }
             TARGET_CONTINUE -> Continue
+            TARGET_ANIME -> intent.getLongExtra(EXTRA_ANILIST, -1).takeIf { it > 0 }
+                ?.let { Anime(it, intent.getStringExtra(EXTRA_TITLE).orEmpty()) }
             else -> null
         }
     }

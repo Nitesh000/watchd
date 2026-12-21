@@ -28,6 +28,9 @@ data class AnimeItem(
     val genres: List<String>,
     val nextEpisode: Int?,
     val nextAiringAt: Instant?,
+    val chapters: Int? = null,
+    val volumes: Int? = null,
+    val manga: Boolean = false,
 )
 
 data class Person(val id: Long, val name: String, val role: String?, val profileUrl: String?)
@@ -151,6 +154,12 @@ data class AnimeDetails(
     val streamingLinks: List<AnimeLink>,
     val reviews: List<AnimeReview>,
     val siteUrl: String?,
+    val manga: Boolean = false,
+    val chapters: Int? = null,
+    val volumes: Int? = null,
+    val startYear: Int? = null,
+    /** Writers and artists, for manga ("Story & Art"). */
+    val authors: List<String> = emptyList(),
 )
 
 data class AiringEntry(

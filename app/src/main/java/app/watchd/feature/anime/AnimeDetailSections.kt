@@ -161,8 +161,10 @@ internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, detail
 private fun ColumnScope.HeroMeta(details: AnimeDetails) {
     val parts = buildList {
         details.format?.let { add(humanize(it)) }
-        details.seasonYear?.let { add(it.toString()) }
+        (details.seasonYear ?: details.startYear)?.let { add(it.toString()) }
         details.episodes?.let { add(pluralStringResource(R.plurals.anime_episode_count, it, it)) }
+        details.chapters?.let { add(pluralStringResource(R.plurals.manga_chapter_count, it, it)) }
+        details.volumes?.let { add(pluralStringResource(R.plurals.manga_volume_count, it, it)) }
         details.durationMinutes?.let { add(pluralStringResource(R.plurals.anime_minutes, it, it)) }
     }
     Text(
@@ -170,7 +172,7 @@ private fun ColumnScope.HeroMeta(details: AnimeDetails) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    details.studio?.let {
+    (details.studio ?: details.authors.takeIf { it.isNotEmpty() }?.joinToString(", "))?.let {
         Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
     details.score?.let { score ->
@@ -193,15 +195,19 @@ internal fun AnimeActions(
     siteUrl: String?,
     onEpisodes: (AnimeMapping) -> Unit,
     onOpenUrl: (String) -> Unit,
+    manga: Boolean = false,
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(shapes = ButtonDefaults.shapes(), onClick = {
-                mapping?.let(onEpisodes)
-            }, enabled = mapping != null, modifier = Modifier.weight(1f)) {
-                Icon(Symbols.Tv, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.anime_open_episodes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Episodes come from the Trakt mapping, which only anime have.
+            if (!manga) {
+                Button(shapes = ButtonDefaults.shapes(), onClick = {
+                    mapping?.let(onEpisodes)
+                }, enabled = mapping != null, modifier = Modifier.weight(1f)) {
+                    Icon(Symbols.Tv, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.anime_open_episodes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (siteUrl != null) {
                 OutlinedButton(
@@ -215,7 +221,7 @@ internal fun AnimeActions(
                 }
             }
         }
-        if (mappingChecked && mapping == null) {
+        if (!manga && mappingChecked && mapping == null) {
             Text(
                 stringResource(R.string.anime_no_mapping),
                 style = MaterialTheme.typography.bodySmall,

@@ -46,6 +46,8 @@ data class ListEntry(
     val progress: Int,
     val score: Int,
     val total: Int?,
+    /** Progress counts chapters rather than episodes. */
+    val manga: Boolean = false,
 )
 
 data class LibraryItem(
@@ -85,7 +87,7 @@ class AniListLibrary @Inject constructor(
         val media = api.listEntry(request(AniListQueries.LIST_ENTRY, buildJsonObject { put("id", mediaId) }))
             .orThrow().media ?: throw IOException("Media $mediaId not found")
         val total = if (media.type == LibraryType.Manga.api) media.chapters else media.episodes
-        return media.mediaListEntry.toEntry(mediaId, total)
+        return media.mediaListEntry.toEntry(mediaId, total).copy(manga = media.type == LibraryType.Manga.api)
     }
 
     /** Adds or updates the entry. Progress is clamped to the total when AniList knows it. */
@@ -98,7 +100,7 @@ class AniListLibrary @Inject constructor(
             put("scoreRaw", score.coerceIn(0, MAX_SCORE))
         }
         val saved = api.saveListEntry(request(AniListQueries.SAVE_LIST_ENTRY, vars)).orThrow().entry
-        return saved.toEntry(current.mediaId, current.total)
+        return saved.toEntry(current.mediaId, current.total).copy(manga = current.manga)
     }
 
     suspend fun delete(entry: ListEntry): ListEntry {

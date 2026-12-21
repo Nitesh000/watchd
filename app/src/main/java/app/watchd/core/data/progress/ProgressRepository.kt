@@ -62,6 +62,7 @@ class ProgressRepository @Inject constructor(
             TraktShow(
                 item.showTitle,
                 ids = TraktIds(trakt = item.showTraktId, tmdb = item.showTmdbId, slug = item.showSlug),
+                runtime = item.runtime,
             )
         val next = progress.toEntity(show, item.posterPath, lastWatchedAt = clock.instant().toString())
         if (next != null) dao.upsertUpNext(next) else dao.deleteUpNext(item.showTraktId)
@@ -168,5 +169,6 @@ internal fun TraktShowProgress.toEntity(show: TraktShow, posterPath: String?, la
         lastWatchedAt = lastWatchedAt ?: this.lastWatchedAt,
         aired = aired,
         completed = completed,
+        runtime = show.runtime?.takeIf { it > 0 },
     )
 }

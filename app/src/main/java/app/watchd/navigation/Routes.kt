@@ -52,7 +52,13 @@ data class ShareRoute(val source: String, val id: Long, val type: String? = null
 
 /** Anime browse with filters. Starts from [shelf] (an AnimeShelf name) or [genre]; [search] focuses the field. */
 @Serializable
-data class AnimeBrowseRoute(val shelf: String? = null, val genre: String? = null, val search: Boolean = false)
+data class AnimeBrowseRoute(
+    val shelf: String? = null,
+    val genre: String? = null,
+    val search: Boolean = false,
+    /** Browse manga instead; [shelf] is then a MangaShelf name. */
+    val manga: Boolean = false,
+)
 
 @Serializable
 data object AnimeScheduleRoute
