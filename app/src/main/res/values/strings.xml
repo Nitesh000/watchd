@@ -877,4 +877,36 @@
         <item quantity="one">%d title</item>
         <item quantity="other">%d titles</item>
     </plurals>
+
+    <!-- History -->
+    <string name="history_title">Watch history</string>
+    <string name="history_short">History</string>
+    <string name="history_all">All</string>
+    <string name="history_movies">Movies</string>
+    <string name="history_episodes">Episodes</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_episode">S%1$d · E%2$d</string>
+    <string name="history_movie">Movie</string>
+    <string name="history_runtime_hm">%1$dh %2$dm</string>
+    <string name="history_runtime_m">%1$dm</string>
+    <string name="history_more">More options</string>
+    <string name="history_remove">Remove from history</string>
+    <string name="history_remove_body">Remove this play of %1$s from your Trakt history? Your stats and Up next will update.</string>
+    <string name="history_removed">Removed from history</string>
+    <string name="history_empty">Nothing watched yet</string>
+    <string name="history_empty_body">Plays you mark here or on Trakt show up by day.</string>
+    <plurals name="history_day_plays">
+        <item quantity="one">%d play</item>
+        <item quantity="other">%d plays</item>
+    </plurals>
+
+    <!-- Calendar -->
+    <string name="calendar_title">Calendar</string>
+    <string name="continue_hidden">Hid %1$s from Up next</string>
+    <string name="calendar_tomorrow">Tomorrow</string>
+    <string name="calendar_episode">Episode %1$d</string>
+    <string name="calendar_out">Out now</string>
+    <string name="calendar_empty">Nothing airing soon</string>
+    <string name="calendar_empty_body">New episodes of the shows you watch on Trakt and the anime on your AniList show up here for the next two weeks.</string>
 </resources>

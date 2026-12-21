@@ -115,6 +115,7 @@ internal fun UpNextRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showTimeLeft: Boolean = false,
+    onHide: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val markWatched = {
@@ -125,27 +126,23 @@ internal fun UpNextRow(
     val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = dismissState,
-        enableDismissFromEndToStart = false,
+        enableDismissFromEndToStart = onHide != null,
         onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.StartToEnd) markWatched()
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> markWatched()
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onHide?.invoke()
+                }
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
             scope.launch { dismissState.reset() }
         },
         backgroundContent = {
-            Box(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp).clip(MaterialTheme.shapes.large),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Surface(color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize()) {
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        Icon(
-                            Symbols.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(start = 24.dp),
-                        )
-                    }
-                }
-            }
+            SwipeBackground(
+                hiding =
+                dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart,
+            )
         },
         modifier = modifier,
     ) {
@@ -257,4 +254,29 @@ internal fun timeLeftLabel(minutes: Int): String = when {
         minutes / MINUTES_PER_DAY,
         minutes % MINUTES_PER_DAY / MINUTES_PER_HOUR,
     )
+}
+
+/** Green tick when swiping right (watched), a quiet "hide" when swiping left. */
+@Composable
+private fun SwipeBackground(hiding: Boolean) {
+    val alignment = if (hiding) Alignment.CenterEnd else Alignment.CenterStart
+    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).clip(MaterialTheme.shapes.large)) {
+        Surface(
+            color = if (hiding) {
+                MaterialTheme.colorScheme.surfaceContainerHighest
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(contentAlignment = alignment) {
+                Icon(
+                    if (hiding) Symbols.VisibilityOff else Symbols.Check,
+                    contentDescription = null,
+                    tint = if (hiding) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
+        }
+    }
 }

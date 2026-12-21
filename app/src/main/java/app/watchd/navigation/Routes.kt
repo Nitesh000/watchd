@@ -105,3 +105,11 @@ data class TraktListRoute(val user: String, val listId: Long, val name: String =
 /** An AniList status or list update with its replies. */
 @Serializable
 data class ActivityRoute(val id: Long)
+
+/** Every play on Trakt, newest first. */
+@Serializable
+data object HistoryRoute
+
+/** Upcoming episodes of your shows (Trakt) and anime (AniList). */
+@Serializable
+data object CalendarRoute

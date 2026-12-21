@@ -146,7 +146,12 @@ data class TraktSyncItems(
     val movies: List<TraktSyncMovie> = emptyList(),
     val episodes: List<TraktSyncEpisode> = emptyList(),
     val shows: List<TraktSyncShow> = emptyList(),
+    /** History play ids, for removing single plays. */
+    val ids: List<Long> = emptyList(),
 )
+
+@Serializable
+data class TraktHiddenItem(val type: String? = null, val show: TraktShow? = null)
 
 @Serializable
 data class TraktSearchResult(val type: String, val movie: TraktMovie? = null, val show: TraktShow? = null)

@@ -6,6 +6,7 @@ import app.watchd.core.database.HistoryEntity
 import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktHistoryEntry
 import app.watchd.core.network.trakt.TraktStats
+import app.watchd.core.network.trakt.TraktSyncItems
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
@@ -53,6 +54,12 @@ class HistoryRepository @Inject constructor(
         }
         if (full) dao.clear()
         dao.insert(fetched)
+    }
+
+    /** Removes one play from Trakt and from the cache. */
+    suspend fun removePlay(id: Long) {
+        api.removeFromHistory(TraktSyncItems(ids = listOf(id)))
+        dao.delete(id)
     }
 
     private companion object {

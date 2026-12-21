@@ -10,6 +10,7 @@ import app.watchd.core.network.trakt.TraktShow
 import app.watchd.core.network.trakt.TraktShowProgress
 import app.watchd.core.network.trakt.TraktSyncEpisode
 import app.watchd.core.network.trakt.TraktSyncItems
+import app.watchd.core.network.trakt.TraktSyncShow
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -69,6 +70,17 @@ class ProgressRepository @Inject constructor(
     }
 
     /** Undo for [markWatched]: removes the most recent play of that episode and restores the row. */
+    /** Hides a show from Up next here and on Trakt. */
+    suspend fun hide(item: UpNextEntity) {
+        trakt.hideProgress(TraktSyncItems(shows = listOf(TraktSyncShow(TraktIds(trakt = item.showTraktId)))))
+        dao.deleteUpNext(item.showTraktId)
+    }
+
+    suspend fun unhide(item: UpNextEntity) {
+        trakt.unhideProgress(TraktSyncItems(shows = listOf(TraktSyncShow(TraktIds(trakt = item.showTraktId)))))
+        dao.upsertUpNext(item)
+    }
+
     suspend fun unmarkWatched(item: UpNextEntity) {
         trakt.removeFromHistory(
             TraktSyncItems(episodes = listOf(TraktSyncEpisode(TraktIds(trakt = item.episodeTraktId)))),
@@ -78,7 +90,11 @@ class ProgressRepository @Inject constructor(
 
     private suspend fun fetchUpNext(showSpecials: Boolean): List<UpNextEntity> = coroutineScope {
         val gate = Semaphore(PARALLEL_REQUESTS)
+        val hidden = runCatching {
+            trakt.hiddenProgress()
+        }.getOrDefault(emptyList()).mapNotNull { it.show?.ids?.trakt }.toSet()
         trakt.watchedShows()
+            .filter { it.show.ids.trakt !in hidden }
             .sortedByDescending { it.lastWatchedAt }
             .take(MAX_SHOWS)
             .map { watched ->
