@@ -247,6 +247,7 @@ data class TraktRatingItem(
     val type: String,
     val movie: TraktMovie? = null,
     val show: TraktShow? = null,
+    val episode: TraktEpisode? = null,
 )
 
 @Serializable

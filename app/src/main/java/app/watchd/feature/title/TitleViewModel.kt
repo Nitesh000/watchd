@@ -8,6 +8,8 @@ import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
+import app.watchd.core.data.ratings.RatingTarget
+import app.watchd.core.data.ratings.RatingsRepository
 import app.watchd.core.data.title.NextEpisode
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
@@ -48,6 +50,8 @@ data class TitleUiState(
     val watchStateKnown: Boolean = false,
     /** For a show you've started: the episode to watch next. */
     val next: NextEpisode? = null,
+    /** Your Trakt rating, 0 to 10; null when signed out or not loaded yet. */
+    val myRating: Int? = null,
 ) {
     val type: MediaType get() = MediaType.valueOf(route.type)
     val commentTarget: CommentTarget? get() = traktId?.let {
@@ -71,6 +75,7 @@ class TitleViewModel @Inject constructor(
     private val clock: Clock,
     private val sync: SyncScheduler,
     private val watchlist: WatchlistKeeper,
+    private val ratingsRepo: RatingsRepository,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<TitleRoute>()
     private val type = MediaType.valueOf(route.type)
@@ -113,14 +118,40 @@ class TitleViewModel @Inject constructor(
                 } else {
                     null
                 }
+                val mine = if (traktId != null && auth.session.value != null) {
+                    runCatching { ratingsRepo.mine(ratingTarget(traktId)) }.getOrNull()
+                } else {
+                    null
+                }
                 local.update {
                     it.copy(
                         traktId = traktId,
+                        myRating = mine,
                         watched = watchState?.watched ?: false,
                         next = watchState?.next,
                         watchStateKnown = true,
                     )
                 }
+            }
+        }
+    }
+
+    private fun ratingTarget(traktId: Long) =
+        if (type == MediaType.Movie) RatingTarget.Movie(traktId) else RatingTarget.Show(traktId)
+
+    /** Rates this title 1–10 on Trakt (0 removes the rating); the stars update straight away. */
+    fun rate(rating: Int) {
+        val traktId = local.value.traktId ?: return
+        val before = local.value.myRating
+        local.update { it.copy(myRating = rating) }
+        viewModelScope.launch {
+            try {
+                ratingsRepo.rate(ratingTarget(traktId), rating)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                local.update { it.copy(myRating = before) }
+                events.send(TitleEvent.Error(e.message))
             }
         }
     }

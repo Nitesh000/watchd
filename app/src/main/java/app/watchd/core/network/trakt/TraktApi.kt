@@ -143,6 +143,9 @@ interface TraktApi {
     @POST("sync/ratings")
     suspend fun addRatings(@Body body: TraktRatingsBody): TraktSyncResponse
 
+    @POST("sync/ratings/remove")
+    suspend fun removeRatings(@Body body: TraktRatingsBody): TraktSyncResponse
+
     @GET("search/{type}")
     suspend fun search(
         @Path("type") type: String,

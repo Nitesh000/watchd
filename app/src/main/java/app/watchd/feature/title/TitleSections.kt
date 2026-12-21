@@ -277,6 +277,8 @@ internal fun LazyListScope.titleSections(
     onOpenSeason: (Int) -> Unit,
     onOpenPerson: (Person) -> Unit = {},
     currentSeason: Int? = null,
+    myRating: Int? = null,
+    onRate: (Int) -> Unit = {},
 ) {
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
@@ -289,6 +291,7 @@ internal fun LazyListScope.titleSections(
         item(key = "providers") { WhereToWatch(providers, onOpenUrl) }
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
+    myRating?.let { item(key = "my-rating") { YourRating(it, onRate) } }
     if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
     if (details.similar.isNotEmpty()) item(key = "similar") { Similar(details.similar, onOpenTitle) }
 }
@@ -305,7 +308,7 @@ internal fun LazyListScope.attribution() {
 }
 
 @Composable
-private fun SectionHeader(text: String) {
+internal fun SectionHeader(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
@@ -392,9 +395,13 @@ private fun ProviderLogo(provider: Provider, onClick: () -> Unit) {
 
 @Composable
 internal fun RatingGraph(ratings: RatingDistribution) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    Column {
         SectionHeader(stringResource(R.string.title_ratings))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = String.format(currentLocale(), "%.1f", ratings.average),

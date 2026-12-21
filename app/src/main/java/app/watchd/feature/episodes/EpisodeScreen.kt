@@ -57,6 +57,7 @@ import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
 import app.watchd.feature.title.RatingGraph
 import app.watchd.feature.title.TitleBodySkeleton
+import app.watchd.feature.title.YourRating
 
 private const val STILL_ASPECT = 16f / 9f
 private const val SCRIM_ALPHA = 0.8f
@@ -133,6 +134,7 @@ fun EpisodeScreen(
                             }
                         }
                         state.ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
+                        state.myRating?.let { item(key = "my-rating") { YourRating(it, viewModel::rate) } }
                         commentsSection(comments, commentActions)
                     }
                     state.loading -> item(key = "loading") { TitleBodySkeleton() }
