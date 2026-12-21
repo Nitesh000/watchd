@@ -14,7 +14,16 @@ data class AniViewer(
 )
 
 @Serializable
-data class ListEntryData(val media: AniListEntryMedia? = null)
+data class ListEntryData(val media: AniListEntryMedia? = null, val viewer: AniListOptionsViewer? = null)
+
+@Serializable
+data class AniListOptionsViewer(val mediaListOptions: AniMediaListOptions? = null)
+
+@Serializable
+data class AniMediaListOptions(val animeList: AniListTypeOptions? = null, val mangaList: AniListTypeOptions? = null)
+
+@Serializable
+data class AniListTypeOptions(val customLists: List<String?>? = null)
 
 @Serializable
 data class AniListEntryMedia(
@@ -35,6 +44,8 @@ data class AniListEntryDto(
     val repeat: Int? = null,
     val updatedAt: Long? = null,
     val media: AniListCollectionMedia? = null,
+    /** Custom list name to whether this entry is on it. */
+    val customLists: Map<String, Boolean>? = null,
 )
 
 @Serializable

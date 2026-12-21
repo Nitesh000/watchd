@@ -22,6 +22,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,12 +40,14 @@ import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
+import app.watchd.feature.social.AddToListSheet
 import app.watchd.feature.wallpaper.WallpaperButton
 import app.watchd.feature.wallpaper.WallpaperOption
 
@@ -83,6 +88,10 @@ fun TitleScreen(
         }
     }
 
+    var addingToList by rememberSaveable { mutableStateOf(false) }
+    if (addingToList) {
+        AddToListSheet(type = state.type, tmdbId = state.route.tmdbId, onDismiss = { addingToList = false })
+    }
     Scaffold(modifier = modifier, snackbarHost = {
         WatchdSnackbarHost(snackbar.state)
     }, contentWindowInsets = WindowInsets(0)) { padding ->
@@ -175,6 +184,17 @@ fun TitleScreen(
                     ),
                     name = details?.title.orEmpty(),
                 )
+                if (state.signedIn && details != null) {
+                    FilledTonalIconButton(
+                        shapes = IconButtonDefaults.shapes(),
+                        onClick = { addingToList = true },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = SCRIM_ALPHA),
+                        ),
+                    ) {
+                        Icon(TagSymbols.PlaylistAdd, contentDescription = stringResource(R.string.social_add_to_list))
+                    }
+                }
                 FilledTonalIconButton(
                     shapes = IconButtonDefaults.shapes(),
                     onClick = { onShare(state.type, state.route.tmdbId) },

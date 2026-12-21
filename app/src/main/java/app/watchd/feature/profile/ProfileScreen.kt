@@ -68,6 +68,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     onOpenLibrary: () -> Unit = {},
     onOpenList: (ProfileList) -> Unit = {},
+    onOpenCommunity: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
     aniList: AniListAccountViewModel = hiltViewModel(),
 ) {
@@ -107,6 +108,7 @@ fun ProfileScreen(
                     aniListSignedIn = aniListSession != null,
                     onOpenStats = onOpenStats,
                     onOpenLibrary = onOpenLibrary,
+                    onOpenCommunity = onOpenCommunity,
                     onConnectAniList = { aniList.signIn(context) },
                 )
             }

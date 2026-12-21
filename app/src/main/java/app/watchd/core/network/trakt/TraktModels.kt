@@ -224,6 +224,7 @@ data class TraktReply(val comment: String, val spoiler: Boolean)
 @Serializable
 data class TraktStats(
     val movies: TraktStatsBlock = TraktStatsBlock(),
+    val shows: TraktStatsBlock = TraktStatsBlock(),
     val episodes: TraktStatsBlock = TraktStatsBlock(),
 )
 

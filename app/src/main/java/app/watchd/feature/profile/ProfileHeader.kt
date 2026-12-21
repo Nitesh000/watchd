@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import coil3.compose.AsyncImage
 
 private val BANNER_HEIGHT = 196.dp
@@ -229,8 +230,8 @@ internal fun ProfileActions(
     onOpenLibrary: () -> Unit,
     onConnectAniList: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenCommunity: () -> Unit = {},
 ) {
-    if (!showStats && !aniListConfigured) return
     FlowRow(
         modifier.padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -242,6 +243,11 @@ internal fun ProfileActions(
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.profile_stats_short))
             }
+        }
+        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenCommunity) {
+            Icon(TagSymbols.Groups, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.social_community))
         }
         when {
             aniListSignedIn -> FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenLibrary) {

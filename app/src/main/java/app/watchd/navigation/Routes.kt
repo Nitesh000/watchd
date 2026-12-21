@@ -85,3 +85,23 @@ data class AniListLibraryRoute(val type: String = "Anime")
 /** Everything in one Profile row. [list] is a ProfileList name. */
 @Serializable
 data class ProfileListRoute(val list: String)
+
+/** Find people, the AniList feed and your Trakt circle. */
+@Serializable
+data object CommunityRoute
+
+/** Someone's profile. [source] is a SocialSource name; [id] is a Trakt slug or an AniList user id. */
+@Serializable
+data class UserRoute(val source: String, val id: String, val name: String = "", val avatarUrl: String? = null)
+
+/** Who someone follows, or who follows them. */
+@Serializable
+data class PeopleRoute(val source: String, val id: String, val name: String = "", val followers: Boolean = false)
+
+/** One Trakt list. [user] is the owner's slug; [mine] lets you delete it. */
+@Serializable
+data class TraktListRoute(val user: String, val listId: Long, val name: String = "", val mine: Boolean = false)
+
+/** An AniList status or list update with its replies. */
+@Serializable
+data class ActivityRoute(val id: Long)
