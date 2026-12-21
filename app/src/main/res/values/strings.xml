@@ -909,4 +909,29 @@
     <string name="calendar_out">Out now</string>
     <string name="calendar_empty">Nothing airing soon</string>
     <string name="calendar_empty_body">New episodes of the shows you watch on Trakt and the anime on your AniList show up here for the next two weeks.</string>
+
+    <!-- Server stats -->
+    <string name="stats_your_ratings">Your ratings on Trakt</string>
+    <string name="stats_anilist">AniList</string>
+    <string name="stats_manga">Manga</string>
+    <string name="stats_titles">Titles</string>
+    <string name="stats_days">Days</string>
+    <string name="stats_chapters">Chapters</string>
+    <string name="stats_mean_score">Mean score</string>
+    <string name="stats_genres">Genres</string>
+    <string name="stats_scores">Your scores</string>
+    <string name="stats_formats">Formats</string>
+    <string name="stats_release_years">Release years</string>
+    <string name="stats_studios">Studios</string>
+    <string name="stats_tags">Themes</string>
+    <string name="stats_voice_actors">Voice actors you watch most</string>
+    <string name="stats_staff">Staff you watch most</string>
+    <plurals name="stats_rated">
+        <item quantity="one">%1$d · %2$d title</item>
+        <item quantity="other">%1$d · %2$d titles</item>
+    </plurals>
+    <plurals name="stats_titles_count">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
 </resources>

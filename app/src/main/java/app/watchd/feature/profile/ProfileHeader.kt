@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -239,32 +240,14 @@ internal fun ProfileActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (showStats) {
-            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenStats) {
-                Icon(Symbols.BarChart, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.profile_stats_short))
-            }
-            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenHistory) {
-                Icon(Symbols.History, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.history_short))
-            }
-            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenCalendar) {
-                Icon(
-                    Symbols.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                )
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.calendar_title))
-            }
+        if (showStats || aniListSignedIn) {
+            ActionButton(Symbols.BarChart, stringResource(R.string.profile_stats_short), onOpenStats)
         }
-        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenCommunity) {
-            Icon(TagSymbols.Groups, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.social_community))
+        if (showStats) ActionButton(Symbols.History, stringResource(R.string.history_short), onOpenHistory)
+        if (showStats || aniListSignedIn) {
+            ActionButton(Symbols.CalendarMonth, stringResource(R.string.calendar_title), onOpenCalendar)
         }
+        ActionButton(TagSymbols.Groups, stringResource(R.string.social_community), onOpenCommunity)
         when {
             aniListSignedIn -> FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenLibrary) {
                 Icon(Symbols.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -277,6 +260,15 @@ internal fun ProfileActions(
                 Text(stringResource(R.string.profile_connect_anilist))
             }
         }
+    }
+}
+
+@Composable
+private fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onClick) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label)
     }
 }
 

@@ -53,7 +53,12 @@ private const val SKELETON_TILES = 3
 private const val CENTURY = 100
 
 @Composable
-fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltViewModel()) {
+fun StatsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenPerson: (StatPerson) -> Unit = {},
+    viewModel: StatsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         modifier = modifier,
@@ -82,6 +87,7 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: St
             ) {
                 val summary = state.summary
                 when {
+                    !state.signedIn && viewModel.aniListSignedIn -> Unit
                     !state.signedIn -> item {
                         MessageState(stringResource(R.string.stats_title), stringResource(R.string.stats_sign_in))
                     }
@@ -93,6 +99,11 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: St
                         MessageState(stringResource(R.string.stats_title), stringResource(R.string.stats_empty))
                     }
                     else -> statsContent(state, summary, viewModel::selectYear)
+                }
+                val aniList = state.aniList
+                when {
+                    aniList != null -> aniListStats(aniList.anime, aniList.manga, onOpenPerson)
+                    viewModel.aniListSignedIn -> statsSkeleton()
                 }
             }
         }
@@ -136,6 +147,7 @@ private fun LazyListScope.statsContent(state: StatsUiState, summary: StatsSummar
             }
         }
     }
+    state.ratings?.let { ratingsChart(it) }
     item(key = "review-header") {
         Text(
             stringResource(R.string.stats_year_in_review),

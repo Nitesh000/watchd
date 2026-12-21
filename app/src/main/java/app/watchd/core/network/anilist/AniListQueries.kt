@@ -178,6 +178,26 @@ object AniListQueries {
         }
     """.trimIndent()
 
+    private const val PERSON_STAT = "id name { userPreferred } image { medium }"
+
+    private const val TYPE_STATS = """
+        count meanScore minutesWatched episodesWatched chaptersRead
+        genres(limit: 10, sort: COUNT_DESC) { genre count meanScore minutesWatched }
+        formats(sort: COUNT_DESC) { format count }
+        statuses(sort: COUNT_DESC) { status count }
+        scores(sort: MEAN_SCORE) { score count }
+        releaseYears(sort: ID_DESC, limit: 40) { releaseYear count }
+        studios(limit: 8, sort: COUNT_DESC) { studio { id name } count meanScore }
+        voiceActors(limit: 12, sort: COUNT_DESC) { voiceActor { $PERSON_STAT } count meanScore }
+        staff(limit: 8, sort: COUNT_DESC) { staff { $PERSON_STAT } count meanScore }
+        tags(limit: 12, sort: COUNT_DESC) { tag { id name } count }
+    """
+
+    /** The signed-in user's AniList statistics, as AniList computes them. */
+    val VIEWER_STATS = """
+        query { viewer: Viewer { statistics { anime { $TYPE_STATS } manga { $TYPE_STATS } } } }
+    """.trimIndent()
+
     val VIEWER = """
         query { viewer: Viewer { id name avatar { large } bannerImage } }
     """.trimIndent()
