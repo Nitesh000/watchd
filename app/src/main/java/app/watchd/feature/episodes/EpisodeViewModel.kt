@@ -44,6 +44,9 @@ data class EpisodeUiState(
         CommentTarget.Episode(it, route.season, route.episode)
     }
     val hideDetails: Boolean get() = spoilerSafe && !watched
+
+    /** The next aired episode, so the page can step forward without going back to the season. */
+    val next: Pair<Int, Int>? get() = progress.nextAfter(route.season, route.episode)
 }
 
 @HiltViewModel

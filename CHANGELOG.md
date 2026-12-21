@@ -4,6 +4,24 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.5.5] - versionCode 10
+
+Fewer taps to get back to what you're watching.
+
+### Added
+
+- Tapping a show in Up next or Upcoming opens that episode, not the show page.
+- Episode pages have a Next button for the following episode and a link back to the show.
+- Show pages you've started have a Continue card with your next episode, and the Seasons row scrolls to your current season, marked "You're here".
+- Browse all movies and shows has a search field. Filters still apply to the results.
+- Genres in the browse filters can be excluded: tap once to include a genre, twice to exclude it (it's crossed out), and a third time to clear it.
+
+### Changed
+
+- Segmented tabs (Continue, Movies & TV, your AniList lists, share formats) show only an icon for the tabs you're not on, so they take less room.
+- On show and movie pages, the watchlist and Mark all watched buttons are larger, so they don't look like the genre tags. The genre tags are smaller.
+- The anime page buttons are now "Episodes" and "Discuss", so their labels stay on one line.
+
 ## [0.5.4] - versionCode 9
 
 Back to the Material 3 Expressive look, with posters that carry you from screen to screen.

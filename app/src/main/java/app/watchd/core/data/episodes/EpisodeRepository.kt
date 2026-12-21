@@ -49,6 +49,11 @@ data class WatchedEpisodes(val watched: Set<Pair<Int, Int>>, val aired: Set<Pair
             .sortedWith(compareBy({ it.first }, { it.second }))
     }
 
+    /** The aired episode right after [season]x[number] (specials only lead to specials), or null at the end. */
+    fun nextAfter(season: Int, number: Int): Pair<Int, Int>? = aired
+        .filter { (s, e) -> (s > 0) == (season > 0) && (s > season || (s == season && e > number)) }
+        .minWithOrNull(compareBy({ it.first }, { it.second }))
+
     fun with(keys: Collection<Pair<Int, Int>>, watched: Boolean) =
         copy(watched = if (watched) this.watched + keys else this.watched - keys.toSet())
 

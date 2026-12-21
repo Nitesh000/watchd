@@ -38,7 +38,6 @@ import app.watchd.R
 import app.watchd.core.common.episodeCode
 import app.watchd.core.data.settings.ContinueFilter
 import app.watchd.core.database.UpNextEntity
-import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.designsystem.component.EditorialHeader
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
@@ -54,6 +53,7 @@ import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
@@ -67,6 +67,7 @@ private const val SKELETON_ROWS = 5
 @Composable
 fun ContinueWatchingScreen(
     onOpenTitle: (MediaItem) -> Unit,
+    onOpenEpisode: (EpisodeTarget) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ContinueWatchingViewModel = hiltViewModel(),
 ) {
@@ -140,6 +141,7 @@ fun ContinueWatchingScreen(
                     now,
                     viewModel::markWatched,
                     onOpenTitle,
+                    onOpenEpisode = onOpenEpisode,
                     bottomPadding = padding.calculateBottomPadding(),
                     onFilter = viewModel::setFilter,
                 )
@@ -154,6 +156,7 @@ internal fun ContinueContent(
     now: Instant,
     onTick: (app.watchd.core.database.UpNextEntity) -> Unit,
     onOpenTitle: (MediaItem) -> Unit,
+    onOpenEpisode: (EpisodeTarget) -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onFilter: (ContinueFilter) -> Unit,
 ) {
@@ -171,7 +174,7 @@ internal fun ContinueContent(
                     options = ContinueFilter.entries.map { stringResource(it.label()) },
                     selectedIndex = state.filter.ordinal,
                     onSelect = { onFilter(ContinueFilter.entries[it]) },
-                    segmentWidth = 96.dp,
+                    icons = listOf(TagSymbols.Apps, Symbols.Movie, Symbols.AutoAwesome),
                 )
             }
         }
@@ -199,7 +202,13 @@ internal fun ContinueContent(
                                     upcoming,
                                     now,
                                     state.spoilerSafe,
-                                    onClick = { upcoming.toMediaItem()?.let(onOpenTitle) },
+                                    onClick = {
+                                        upcoming.showTmdbId?.let {
+                                            onOpenEpisode(
+                                                EpisodeTarget(it, upcoming.season, upcoming.number, upcoming.showTitle),
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -213,7 +222,12 @@ internal fun ContinueContent(
                             spoilerSafe = state.spoilerSafe,
                             marking = item.showTraktId in state.marking,
                             onTick = { onTick(item) },
-                            onClick = { item.toMediaItem()?.let(onOpenTitle) },
+                            // Straight to the episode you're on, not the show page.
+                            onClick = {
+                                item.showTmdbId?.let {
+                                    onOpenEpisode(EpisodeTarget(it, item.season, item.number, item.showTitle))
+                                }
+                            },
                             modifier = Modifier.animateItem(),
                         )
                     }
@@ -313,13 +327,8 @@ private fun openCustomTab(context: Context, uri: Uri) {
     CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
 }
 
-private fun UpcomingEntity.toMediaItem(): MediaItem? = showTmdbId?.let {
-    MediaItem(it, MediaType.Tv, showTitle, TmdbApi.poster(posterPath), null, null, null)
-}
-
-private fun UpNextEntity.toMediaItem(): MediaItem? = showTmdbId?.let {
-    MediaItem(it, MediaType.Tv, showTitle, TmdbApi.poster(posterPath), null, null, null)
-}
+/** An episode for Continue to open directly. */
+data class EpisodeTarget(val showTmdbId: Long, val season: Int, val number: Int, val showTitle: String)
 
 private fun WatchlistEntity.toMediaItem(): MediaItem? = tmdbId?.let {
     MediaItem(

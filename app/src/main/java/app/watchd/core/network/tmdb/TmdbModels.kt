@@ -26,6 +26,8 @@ data class TmdbMediaDto(
     @SerialName("release_date") val releaseDate: String? = null,
     @SerialName("first_air_date") val firstAirDate: String? = null,
     @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
+    @SerialName("original_language") val originalLanguage: String? = null,
+    @SerialName("origin_country") val originCountry: List<String> = emptyList(),
     val adult: Boolean = false,
 ) {
     val displayTitle: String get() = title ?: name.orEmpty()

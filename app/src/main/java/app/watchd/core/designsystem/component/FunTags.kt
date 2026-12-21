@@ -137,12 +137,12 @@ fun GenrePill(name: String, modifier: Modifier = Modifier, onClick: (() -> Unit)
         Row(
             Modifier
                 .background(Brush.horizontalGradient(listOf(start, end)))
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = 12.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Icon(genreIcon(name), contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Icon(genreIcon(name), contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+            Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
     if (onClick != null) {

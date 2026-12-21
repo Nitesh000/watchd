@@ -62,6 +62,7 @@ import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import coil3.compose.AsyncImage
 
 @Composable
@@ -178,6 +179,7 @@ private fun LibraryHeader(state: LibraryUiState, actions: LibraryActions) {
             options = listOf(stringResource(R.string.library_anime), stringResource(R.string.library_manga)),
             selectedIndex = state.type.ordinal,
             onSelect = { actions.onType(LibraryType.entries[it]) },
+            icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
             modifier = Modifier.padding(horizontal = ScreenGutter).padding(top = 12.dp),
         )
         // Every status on wrapping lines, so the one you're on is always in view.

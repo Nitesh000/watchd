@@ -1,12 +1,21 @@
 package app.watchd.core.designsystem.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -14,6 +23,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -29,7 +39,8 @@ private val TOGGLE_HEIGHT = 36.dp
 /**
  * A Material 3 Expressive connected button group: one option per button, the selected one filled.
  * Buttons squish when pressed and the selected one morphs into a full pill, all on the theme's
- * expressive springs. With [fill] the buttons share the row's width equally.
+ * expressive springs. With [fill] the buttons share the row's width equally. With [icons] the
+ * unselected options shrink to just their icon and the selected one grows to show its label too.
  */
 @Composable
 fun PillToggle(
@@ -39,6 +50,7 @@ fun PillToggle(
     modifier: Modifier = Modifier,
     segmentWidth: Dp = SEGMENT_WIDTH,
     fill: Boolean = false,
+    icons: List<ImageVector>? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
@@ -62,14 +74,50 @@ fun PillToggle(
                 ),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 modifier = Modifier
-                    .then(if (fill) Modifier.weight(1f) else Modifier.widthIn(min = segmentWidth))
+                    .then(
+                        when {
+                            fill -> Modifier.weight(1f)
+                            icons != null -> Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                            else -> Modifier.widthIn(min = segmentWidth)
+                        },
+                    )
                     .heightIn(min = TOGGLE_HEIGHT)
                     .semantics { role = Role.Tab },
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                val icon = icons?.getOrNull(index)
+                if (icon == null) {
+                    SegmentLabel(label)
+                } else {
+                    // Only the selected segment spells itself out; the rest stay compact icons.
+                    Icon(
+                        icon,
+                        contentDescription = if (selected) null else label,
+                        modifier = Modifier.size(ToggleButtonDefaults.IconSize),
+                    )
+                    AnimatedVisibility(
+                        visible = selected,
+                        enter = expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()) +
+                            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                        exit = shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()) +
+                            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    ) {
+                        SegmentLabel(label, Modifier.padding(start = ToggleButtonDefaults.IconSpacing))
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun SegmentLabel(label: String, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -1,0 +1,6 @@
+• Up next and Upcoming open the episode itself
+• Episode pages: Next episode button and a link to the show
+• Show pages: a Continue card, and Seasons jumps to where you are
+• Browse all movies and shows: search, and tap a genre twice to exclude it
+• Tabs show only icons when you're not on them, to save space
+• Clearer buttons on title pages, smaller genre tags

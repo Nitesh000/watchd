@@ -21,12 +21,24 @@ interface TmdbApi {
         @Query("include_adult") includeAdult: Boolean = false,
     ): TmdbPage<TmdbMediaDto>
 
+    /** Title search within one type; the discover filters don't apply here, so the app filters the page itself. */
+    @GET("search/{mediaType}")
+    suspend fun search(
+        @Path("mediaType") mediaType: String,
+        @Query("query") query: String,
+        @Query("page") page: Int = 1,
+        @Query("include_adult") includeAdult: Boolean = false,
+        @Query("primary_release_year") movieYear: Int? = null,
+        @Query("first_air_date_year") tvYear: Int? = null,
+    ): TmdbPage<TmdbMediaDto>
+
     @GET("discover/{mediaType}")
     suspend fun discover(
         @Path("mediaType") mediaType: String,
         @Query("page") page: Int = 1,
         @Query("sort_by") sortBy: String = "popularity.desc",
         @Query("with_genres") withGenres: String? = null,
+        @Query("without_genres") withoutGenres: String? = null,
         @Query("with_original_language") language: String? = null,
         @Query("with_origin_country") country: String? = null,
         @Query("vote_count.gte") minVotes: Int? = null,

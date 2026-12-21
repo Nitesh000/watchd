@@ -201,13 +201,17 @@ internal fun AnimeActions(
             }, enabled = mapping != null, modifier = Modifier.weight(1f)) {
                 Icon(Symbols.Tv, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.anime_open_episodes))
+                Text(stringResource(R.string.anime_open_episodes), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (siteUrl != null) {
-                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { onOpenUrl("$siteUrl/social") }) {
+                OutlinedButton(
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = { onOpenUrl("$siteUrl/social") },
+                    modifier = Modifier.weight(1f),
+                ) {
                     Icon(Symbols.Forum, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.anime_discuss))
+                    Text(stringResource(R.string.anime_discuss), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

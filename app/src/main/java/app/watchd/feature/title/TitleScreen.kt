@@ -54,6 +54,7 @@ fun TitleScreen(
     onShare: (type: MediaType, tmdbId: Long) -> Unit,
     modifier: Modifier = Modifier,
     onOpenPerson: (Person) -> Unit = {},
+    onOpenEpisode: (showTmdbId: Long, season: Int, number: Int, showTitle: String) -> Unit = { _, _, _, _ -> },
     viewModel: TitleViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
@@ -122,6 +123,15 @@ fun TitleScreen(
                                 },
                             )
                         }
+                        state.next?.let { next ->
+                            item(key = "continue") {
+                                ContinueCard(
+                                    next = next,
+                                    onOpen = { onOpenEpisode(details.tmdbId, next.season, next.number, details.title) },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        }
                         titleSections(
                             details = details,
                             ratings = state.ratings,
@@ -129,6 +139,7 @@ fun TitleScreen(
                             onOpenUrl = { openUrl(context, it) },
                             onOpenSeason = { onOpenSeason(details.tmdbId, it, details.title) },
                             onOpenPerson = onOpenPerson,
+                            currentSeason = state.next?.season,
                         )
                         commentsSection(comments, commentActions)
                         attribution()

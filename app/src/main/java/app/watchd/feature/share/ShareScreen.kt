@@ -51,6 +51,7 @@ import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.coroutines.cancellation.CancellationException
@@ -149,7 +150,15 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
                 },
                 selectedIndex = ShareFormat.entries.indexOf(state.format),
                 onSelect = { viewModel.setFormat(ShareFormat.entries[it]) },
-                segmentWidth = 104.dp,
+                icons = ShareFormat.entries.map {
+                    if (it ==
+                        ShareFormat.Story
+                    ) {
+                        TagSymbols.CropPortrait
+                    } else {
+                        TagSymbols.CropSquare
+                    }
+                },
             )
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

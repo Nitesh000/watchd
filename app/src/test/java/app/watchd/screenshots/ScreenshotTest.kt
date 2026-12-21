@@ -242,8 +242,8 @@ class ScreenshotTest {
                 }
             }
         }
-        compose.onNodeWithText("Mark series watched").performClick()
         compose.onNodeWithText("Mark all watched").performClick()
+        compose.onNodeWithText("Mark watched").performClick()
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(220)
         compose.onRoot().captureRoboImage("screenshots/series_burst.png")
@@ -308,7 +308,7 @@ class ScreenshotTest {
         )
         compose.setContent {
             AppFrame(selectedTab = 0) {
-                ContinueContent(state, now, {}, {}, bottomPadding = androidx.compose.ui.unit.Dp(0f), onFilter = {})
+                ContinueContent(state, now, {}, {}, {}, bottomPadding = androidx.compose.ui.unit.Dp(0f), onFilter = {})
             }
         }
         capture("continue")
