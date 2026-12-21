@@ -25,6 +25,14 @@ enum class FetchInterval(val hours: Long) {
     Weekly(168),
 }
 
+/** How often automatic backups run. */
+enum class BackupFrequency(val hours: Long) {
+    Off(0),
+    TwiceDaily(12),
+    Daily(24),
+    Weekly(168),
+}
+
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val amoledBlack: Boolean = false,
@@ -55,6 +63,15 @@ data class UserSettings(
     val showTimeLeft: Boolean = true,
     val continueFilter: ContinueFilter = ContinueFilter.All,
     val profileIdentity: ProfileIdentity = ProfileIdentity.Trakt,
+    /** Remember searches on this device. */
+    val saveSearchHistory: Boolean = true,
+    /** Blocks screenshots and blanks the app in the recent-apps view (FLAG_SECURE). */
+    val secureScreen: Boolean = false,
+    val backupFrequency: BackupFrequency = BackupFrequency.Off,
+    /** A folder the user picked (a SAF tree URI) that automatic backups are written to. */
+    val backupFolder: String? = null,
+    /** When the last automatic backup finished, in epoch millis. */
+    val lastBackupAt: Long? = null,
 ) {
     /** The start tab, falling back to Continue when the chosen tab is hidden. */
     val effectiveStartTab: StartTab get() = when {

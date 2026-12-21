@@ -59,8 +59,8 @@ import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.headerKey
 import app.watchd.core.designsystem.component.posterKey
-import app.watchd.core.designsystem.component.sharedBoundsModifier
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.sharedHeader
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
@@ -89,9 +89,10 @@ internal fun TitleHero(
     details: TitleDetails?,
 ) {
     val background = MaterialTheme.colorScheme.surface
+    val header = sharedHeader(claimedSharedKey(headerKey(type.name, tmdbId)))
     Column {
         Box(
-            sharedBoundsModifier(claimedSharedKey(headerKey(type.name, tmdbId))).fillMaxWidth().height(HERO_HEIGHT),
+            header.bounds.fillMaxWidth().height(HERO_HEIGHT),
         ) {
             if (backdropUrl != null) {
                 AsyncImage(
@@ -117,7 +118,7 @@ internal fun TitleHero(
             Surface(
                 shape = MaterialTheme.shapes.large,
                 shadowElevation = 6.dp,
-                modifier = Modifier.width(HERO_POSTER_WIDTH).aspectRatio(POSTER_ASPECT_RATIO),
+                modifier = header.above.width(HERO_POSTER_WIDTH).aspectRatio(POSTER_ASPECT_RATIO),
             ) {
                 AsyncImage(
                     model = posterUrl,

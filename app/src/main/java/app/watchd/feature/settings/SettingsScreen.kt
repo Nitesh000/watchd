@@ -96,6 +96,7 @@ fun SettingsCategoryScreen(
     val dataActions = rememberDataActions(dataViewModel, snackbar)
     val job by dataViewModel.job.collectAsStateWithLifecycle()
     val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
+    val autoBackup by dataViewModel.autoBackup.collectAsStateWithLifecycle()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val aniListSession by aniListViewModel.session.collectAsStateWithLifecycle()
@@ -146,15 +147,8 @@ fun SettingsCategoryScreen(
                     blockedItems(blocked, dataViewModel::unblock)
                 }
                 SettingsCategory.Sync -> syncItems(s, viewModel, dataViewModel::syncNow)
-                SettingsCategory.Data -> dataItems(dataActions, job)
-                SettingsCategory.Privacy -> item {
-                    SwitchRow(
-                        R.string.settings_crash_reports,
-                        R.string.settings_crash_reports_summary,
-                        s.crashReportsOptIn,
-                        viewModel::setCrashReports,
-                    )
-                }
+                SettingsCategory.Data -> dataItems(dataActions, job, autoBackup)
+                SettingsCategory.Privacy -> privacyItems(s, viewModel, snackbar)
             }
         }
     }
@@ -260,7 +254,7 @@ internal fun LazyListScope.section(@StringRes title: Int) {
 }
 
 @Composable
-private fun SwitchRow(@StringRes title: Int, @StringRes summary: Int?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(@StringRes title: Int, @StringRes summary: Int?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val haptics = LocalHapticFeedback.current
     ListItem(
         headlineContent = { Text(stringResource(title)) },

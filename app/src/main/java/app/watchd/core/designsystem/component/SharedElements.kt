@@ -1,6 +1,7 @@
 package app.watchd.core.designsystem.component
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
@@ -35,6 +36,8 @@ fun sharedElementModifier(key: String): Modifier {
         Modifier.sharedElement(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = animated,
+            // Posters fly above morphing headers, never under them.
+            zIndexInOverlay = POSTER_Z,
         )
     }
 }
@@ -84,16 +87,43 @@ fun claimedSharedKey(base: String): String = rememberSaveable(base) {
 }
 
 /** Like [sharedElementModifier], but the bounds morph and the two contents cross-fade. */
+@Composable
+fun sharedBoundsModifier(key: String): Modifier = sharedHeader(key).bounds
+
+/**
+ * A page header that a banner grows into. [bounds] goes on the header; [above] goes on anything
+ * drawn over the header (the poster), so it stays on top while the header morphs in the overlay.
+ * Without it the header covers the poster mid-flight and the poster pops back on top at the end.
+ */
+class SharedHeader(val bounds: Modifier, val above: Modifier)
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun sharedBoundsModifier(key: String): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return Modifier
-    val animated = LocalNavAnimatedScope.current ?: return Modifier
+fun sharedHeader(key: String): SharedHeader {
+    val shared = LocalSharedTransitionScope.current ?: return SharedHeader(Modifier, Modifier)
+    val animated = LocalNavAnimatedScope.current ?: return SharedHeader(Modifier, Modifier)
     return with(shared) {
-        Modifier.sharedBounds(
-            sharedContentState = rememberSharedContentState(key),
-            animatedVisibilityScope = animated,
-            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+        val state = rememberSharedContentState(key)
+        SharedHeader(
+            bounds = Modifier.sharedBounds(
+                sharedContentState = state,
+                animatedVisibilityScope = animated,
+                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                zIndexInOverlay = HEADER_Z,
+            ),
+            above = Modifier.renderInSharedTransitionScopeOverlay(
+                // Only while the header is really morphing in: the page itself slides on a push.
+                renderInOverlay = {
+                    isTransitionActive &&
+                        state.isMatchFound &&
+                        animated.transition.targetState == EnterExitState.Visible
+                },
+                zIndexInOverlay = ABOVE_HEADER_Z,
+            ),
         )
     }
 }
+
+private const val HEADER_Z = 0f
+private const val ABOVE_HEADER_Z = 0.5f
+private const val POSTER_Z = 1f

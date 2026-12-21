@@ -16,6 +16,7 @@ import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -120,10 +121,16 @@ private enum class TopLevel(
 // emphasized curves (not springs) so the back gesture can scrub them frame by frame.
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
-private const val PUSH_MS = 420
+
+// Pages arriving use the decelerate curve: they move from the very first frame, so a tap answers
+// at once instead of seeming to wait before the page starts sliding.
+private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private const val PUSH_MS = 400
 private const val SHRINK_MS = 260
-private const val TAB_FADE_IN_MS = 220
-private const val TAB_FADE_OUT_MS = 120
+private const val TAB_FADE_IN_MS = 200
+private const val TAB_FADE_OUT_MS = 80
+private const val TAB_FADE_IN_DELAY_MS = 60
+private const val TAB_SCALE_FROM = 0.97f
 private const val PARALLAX_DIVISOR = 5
 private const val BACK_SCALE = 0.9f
 internal val PageCornerInMotion = 28.dp
@@ -132,13 +139,13 @@ internal const val SHADOW_PER_CORNER = 0.6f
 internal typealias NavTransition = AnimatedContentTransitionScope<NavBackStackEntry>
 
 internal val enter: NavTransition.() -> EnterTransition = {
-    slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { it }
+    slideInHorizontally(tween(PUSH_MS, easing = EmphasizedDecelerate)) { it }
 }
 internal val exit: NavTransition.() -> ExitTransition = {
-    slideOutHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
+    slideOutHorizontally(tween(PUSH_MS, easing = EmphasizedDecelerate)) { -it / PARALLAX_DIVISOR }
 }
 internal val popEnter: NavTransition.() -> EnterTransition = {
-    slideInHorizontally(tween(PUSH_MS, easing = Emphasized)) { -it / PARALLAX_DIVISOR }
+    slideInHorizontally(tween(PUSH_MS, easing = EmphasizedDecelerate)) { -it / PARALLAX_DIVISOR }
 }
 internal val popExit: NavTransition.() -> ExitTransition = {
     scaleOut(tween(SHRINK_MS, easing = Emphasized), targetScale = BACK_SCALE) +
@@ -180,9 +187,14 @@ internal val predictivePopEnter: NavTransition.(Int) -> EnterTransition = { swip
     }
 }
 
-// Tabs swap in place: the old one fades out before the new one fades in, so they never overlap.
+// Tabs swap in place ("fade through"): the old one fades out quickly while the new one fades in
+// and settles from a touch smaller. The short overlap is at low opacity, so text never doubles up.
 private val tabEnter: NavTransition.() -> EnterTransition = {
-    fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS))
+    fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_IN_DELAY_MS, easing = EmphasizedDecelerate)) +
+        scaleIn(
+            tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_IN_DELAY_MS, easing = EmphasizedDecelerate),
+            initialScale = TAB_SCALE_FROM,
+        )
 }
 private val tabExit: NavTransition.() -> ExitTransition = { fadeOut(tween(TAB_FADE_OUT_MS)) }
 

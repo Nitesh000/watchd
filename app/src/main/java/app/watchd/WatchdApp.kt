@@ -3,6 +3,7 @@ package app.watchd
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import app.watchd.core.backup.BackupScheduler
 import app.watchd.core.sync.SyncScheduler
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -32,12 +33,15 @@ class WatchdApp :
 
     @Inject lateinit var syncScheduler: SyncScheduler
 
+    @Inject lateinit var backupScheduler: BackupScheduler
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
         super.onCreate()
         syncScheduler.start()
+        backupScheduler.start()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
