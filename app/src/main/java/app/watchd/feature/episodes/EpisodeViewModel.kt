@@ -10,6 +10,8 @@ import app.watchd.core.data.episodes.Episode
 import app.watchd.core.data.episodes.EpisodeRepository
 import app.watchd.core.data.episodes.WatchedEpisodes
 import app.watchd.core.data.progress.WatchedTitle
+import app.watchd.core.data.ratings.RatingTarget
+import app.watchd.core.data.ratings.RatingsRepository
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.model.RatingDistribution
 import app.watchd.navigation.EpisodeRoute
@@ -39,6 +41,8 @@ data class EpisodeUiState(
     val pending: Boolean = false,
     val progress: WatchedEpisodes = WatchedEpisodes.Empty,
     val earlierPrompt: EarlierPrompt? = null,
+    /** Your Trakt rating, 0 to 10; null when signed out or not loaded yet. */
+    val myRating: Int? = null,
 ) {
     val commentTarget: CommentTarget? get() = showTraktId?.let {
         CommentTarget.Episode(it, route.season, route.episode)
@@ -55,6 +59,7 @@ class EpisodeViewModel @Inject constructor(
     private val repository: EpisodeRepository,
     private val settings: SettingsRepository,
     private val auth: TraktAuthRepository,
+    private val ratingsRepo: RatingsRepository,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<EpisodeRoute>()
     private val local = MutableStateFlow(EpisodeUiState(route))
@@ -91,6 +96,10 @@ class EpisodeViewModel @Inject constructor(
                 local.update { it.copy(ratings = ratings) }
             }
             if (auth.session.value != null) {
+                launch {
+                    val mine = runCatching { ratingsRepo.mine(ratingTarget(traktId)) }.getOrNull()
+                    local.update { it.copy(myRating = mine) }
+                }
                 val specials = settings.settings.first().showSpecials
                 val progress = runCatching { repository.watched(traktId, specials) }.getOrNull()
                 local.update {
@@ -103,6 +112,19 @@ class EpisodeViewModel @Inject constructor(
             } else {
                 local.update { it.copy(watchStateKnown = true) }
             }
+        }
+    }
+
+    private fun ratingTarget(showTraktId: Long) = RatingTarget.Episode(showTraktId, route.season, route.episode)
+
+    /** Rates this episode 1–10 on Trakt (0 removes the rating); the stars update straight away. */
+    fun rate(rating: Int) {
+        val traktId = local.value.showTraktId ?: return
+        val before = local.value.myRating
+        local.update { it.copy(myRating = rating) }
+        viewModelScope.launch {
+            val ok = runCatching { ratingsRepo.rate(ratingTarget(traktId), rating) }.isSuccess
+            if (!ok) local.update { it.copy(myRating = before) }
         }
     }
 

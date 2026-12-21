@@ -140,6 +140,8 @@ fun TitleScreen(
                             onOpenSeason = { onOpenSeason(details.tmdbId, it, details.title) },
                             onOpenPerson = onOpenPerson,
                             currentSeason = state.next?.season,
+                            myRating = state.myRating,
+                            onRate = viewModel::rate,
                         )
                         commentsSection(comments, commentActions)
                         attribution()

@@ -29,6 +29,7 @@ import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.feature.settings.AppIconGrid
 import app.watchd.feature.settings.IconPreview
 import app.watchd.feature.settings.PalettePicker
+import app.watchd.feature.title.YourRating
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +57,22 @@ class AppearanceTest {
             }
         }
         compose.onRoot().captureRoboImage("screenshots/appearance_pickers.png")
+    }
+
+    @Test
+    fun yourRating() {
+        compose.setContent {
+            AppFrame {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    modifier = Modifier.padding(vertical = 24.dp),
+                ) {
+                    YourRating(7, onRate = {})
+                    YourRating(0, onRate = {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("screenshots/your_rating.png")
     }
 
     @Test

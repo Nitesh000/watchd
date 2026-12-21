@@ -23,12 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +46,7 @@ import app.watchd.core.data.anime.AniListLibrary
 import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
+import app.watchd.core.designsystem.component.StarRating
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.feature.library.label
@@ -117,8 +116,6 @@ class AnimeListEntryViewModel @Inject constructor(
     }
 }
 
-private const val SCORE_STEPS = 19
-private const val MAX_SCORE = 100f
 
 /** Status chips, a progress stepper and a score slider. Hidden when signed out of AniList. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -153,7 +150,7 @@ internal fun AnimeListEntryCard(
             }
             if (entry.id != null) {
                 ProgressStepper(entry, state.saving, viewModel::changeProgress)
-                ScoreSlider(entry.score, state.saving, viewModel::setScore)
+                ScoreStars(entry.score, state.saving, viewModel::setScore)
             }
             state.error?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -282,26 +279,21 @@ private fun ProgressStepper(entry: ListEntry, saving: Boolean, onChange: (Int) -
     }
 }
 
+/** Your AniList score as five stars with halves: each half star is 10 points on AniList's 100 scale. */
 @Composable
-private fun ScoreSlider(score: Int, saving: Boolean, onScore: (Int) -> Unit) {
-    // Local while dragging; saved once, on release.
-    var value by remember(score) { mutableFloatStateOf(score.toFloat()) }
-    Column {
+private fun ScoreStars(score: Int, saving: Boolean, onScore: (Int) -> Unit) {
+    val stars = (score + POINTS_PER_HALF_STAR / 2) / POINTS_PER_HALF_STAR
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            if (value.toInt() == 0) {
+            if (score == 0) {
                 stringResource(R.string.list_score_none)
             } else {
-                stringResource(R.string.list_score) + " · " + stringResource(R.string.library_score, value.toInt())
+                stringResource(R.string.list_score) + " · " + stringResource(R.string.library_score, score)
             },
             style = MaterialTheme.typography.labelLarge,
         )
-        Slider(
-            value = value,
-            onValueChange = { value = it },
-            onValueChangeFinished = { onScore(value.toInt()) },
-            valueRange = 0f..MAX_SCORE,
-            steps = SCORE_STEPS,
-            enabled = !saving,
-        )
+        StarRating(stars, onRate = { onScore(it * POINTS_PER_HALF_STAR) }, starSize = 32.dp, enabled = !saving)
     }
 }
+
+private const val POINTS_PER_HALF_STAR = 10

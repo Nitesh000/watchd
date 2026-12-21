@@ -51,6 +51,24 @@
     <!-- Common -->
     <string name="action_retry">Retry</string>
     <string name="action_undo">Undo</string>
+    <string name="rating_your">Your rating</string>
+    <string name="rating_none">Not rated</string>
+    <string name="rating_out_of_ten">%1$d out of 10</string>
+    <string name="rating_hint">Tap a star. Tap the left half for a half star.</string>
+    <string name="rating_saved">Rated %1$d/10 on Trakt</string>
+    <string name="rating_removed">Rating removed</string>
+    <string-array name="rating_words">
+        <item>Awful</item>
+        <item>Terrible</item>
+        <item>Bad</item>
+        <item>Poor</item>
+        <item>Meh</item>
+        <item>Fair</item>
+        <item>Good</item>
+        <item>Great</item>
+        <item>Superb</item>
+        <item>Masterpiece</item>
+    </string-array>
     <string name="action_back">Back</string>
     <string name="search_clear">Clear search</string>
     <string name="search_voice">Voice search</string>
