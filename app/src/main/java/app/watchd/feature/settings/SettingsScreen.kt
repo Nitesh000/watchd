@@ -57,6 +57,7 @@ import app.watchd.core.data.settings.FetchInterval
 import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
+import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
@@ -139,7 +140,7 @@ fun SettingsCategoryScreen(
                         }
                     }
                 }
-                SettingsCategory.Appearance -> appearanceItems(s, viewModel)
+                SettingsCategory.Appearance -> appearanceItems(s, viewModel, snackbar)
                 SettingsCategory.Display -> displayItems(s, displayViewModel)
                 SettingsCategory.Content -> {
                     contentItems(s, viewModel)
@@ -183,19 +184,21 @@ private fun TraktAccountRow(session: TraktSession?, viewModel: SettingsViewModel
     )
 }
 
-private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsViewModel) {
+private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsViewModel, snackbar: LatestSnackbar) {
     item { ThemeModePicker(s.themeMode, viewModel::setThemeMode) }
     item { SwitchRow(R.string.settings_amoled, R.string.settings_amoled_summary, s.amoledBlack, viewModel::setAmoled) }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        item {
-            SwitchRow(
-                R.string.settings_dynamic_color,
-                R.string.settings_dynamic_color_summary,
-                s.dynamicColor,
-                viewModel::setDynamicColor,
-            )
-        }
+    section(R.string.settings_palette)
+    item(key = "palette") {
+        PalettePicker(
+            palette = s.palette,
+            wallpaper = s.dynamicColor,
+            amoled = s.amoledBlack,
+            onWallpaper = { viewModel.setDynamicColor(true) },
+            onPalette = { palette -> viewModel.update { setPalette(palette) } },
+        )
     }
+    section(R.string.settings_app_icon)
+    item(key = "app-icon") { AppIconPicker(snackbar) }
 }
 
 private fun LazyListScope.contentItems(s: UserSettings, viewModel: SettingsViewModel) {

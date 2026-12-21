@@ -43,6 +43,9 @@ class SettingsViewModel @Inject constructor(
     val settings: StateFlow<UserSettings> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UserSettings())
 
+    /** For settings with no dedicated setter here. */
+    fun update(change: suspend SettingsRepository.() -> Unit) = launch { repository.change() }
+
     fun setThemeMode(mode: ThemeMode) = launch { repository.setThemeMode(mode) }
     fun setAmoled(enabled: Boolean) = launch { repository.setAmoledBlack(enabled) }
     fun setDynamicColor(enabled: Boolean) = launch { repository.setDynamicColor(enabled) }

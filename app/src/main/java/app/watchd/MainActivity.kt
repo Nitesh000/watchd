@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
                 themeMode = settings.themeMode,
                 amoledBlack = settings.amoledBlack,
                 dynamicColor = settings.dynamicColor,
+                palette = settings.palette,
             ) {
                 CompositionLocalProvider(LocalDisplayPrefs provides settings.display) {
                     WatchdRoot(
