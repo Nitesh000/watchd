@@ -4,9 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.1] - versionCode 13
+
+A warmer look out of the box, and a smoother Anime tab.
+
 ### Changed
 
 - Gruvbox is the default colour palette, and Retro is the default app icon. If you picked a palette or an icon, you keep it. Ember and Classic are still in Settings → Appearance.
+
+### Fixed
+
+- Switching between Anime and Manga animates like the Movies & TV switch: the toggle slides, the header fades, and the page no longer jumps back to the top.
 
 ## [0.6.0] - versionCode 12
 
