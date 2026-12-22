@@ -6,7 +6,7 @@ import app.watchd.core.designsystem.component.PosterTitle
 
 enum class ThemeMode { System, Light, Dark }
 
-/** The app's colours when wallpaper colours are off. Ember is the brand palette. */
+/** The app's colours when wallpaper colours are off. Gruvbox is the default; Ember is the original brand palette. */
 enum class ColorPalette {
     Ember,
     Catppuccin,
@@ -51,9 +51,9 @@ enum class BackupFrequency(val hours: Long) {
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val amoledBlack: Boolean = false,
-    /** Off by default so the Ember brand palette shows; wallpaper colors are opt-in (Android 12+). */
+    /** Off by default so the chosen palette shows; wallpaper colors are opt-in (Android 12+). */
     val dynamicColor: Boolean = false,
-    val palette: ColorPalette = ColorPalette.Ember,
+    val palette: ColorPalette = ColorPalette.Gruvbox,
     val fetchInterval: FetchInterval = FetchInterval.Hours12,
     val wifiOnly: Boolean = false,
     val newEpisodeAlerts: Boolean = true,

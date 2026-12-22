@@ -18,7 +18,7 @@ fun WatchdTheme(
     themeMode: ThemeMode = ThemeMode.System,
     amoledBlack: Boolean = false,
     dynamicColor: Boolean = true,
-    palette: ColorPalette = ColorPalette.Ember,
+    palette: ColorPalette = ColorPalette.Gruvbox,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
