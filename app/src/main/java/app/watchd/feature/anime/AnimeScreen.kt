@@ -1,12 +1,14 @@
 package app.watchd.feature.anime
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,34 +68,11 @@ fun AnimeScreen(
     mangaViewModel: MangaViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val mangaState by mangaViewModel.state.collectAsStateWithLifecycle()
     val showManga by viewModel.showManga.collectAsStateWithLifecycle()
     var mangaSelected by rememberSaveable { mutableStateOf(false) }
     val manga = showManga && mangaSelected
-    val kindToggle: @Composable () -> Unit = {
-        if (showManga) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
-                PillToggle(
-                    options = listOf(stringResource(R.string.tab_anime), stringResource(R.string.tab_manga)),
-                    selectedIndex = if (manga) 1 else 0,
-                    onSelect = { mangaSelected = it == 1 },
-                    icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
-                )
-            }
-        }
-    }
-    if (manga) {
-        val mangaState by mangaViewModel.state.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { mangaViewModel.start() }
-        MangaHome(
-            state = mangaState,
-            onOpenManga = onOpenAnime,
-            onOpenBrowse = onOpenMangaBrowse,
-            onRetry = mangaViewModel::refresh,
-            modifier = modifier,
-            kindToggle = kindToggle,
-        )
-        return
-    }
+    LaunchedEffect(manga) { if (manga) mangaViewModel.start() }
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -101,17 +80,43 @@ fun AnimeScreen(
             now = Instant.now()
         }
     }
-    AnimeHome(
-        state = state,
-        now = now,
-        onOpenAnime = onOpenAnime,
-        onOpenBrowse = onOpenBrowse,
-        onOpenSchedule = onOpenSchedule,
-        onTopWindow = viewModel::setTopWindow,
-        onRetry = viewModel::refresh,
-        modifier = modifier,
-        kindToggle = kindToggle,
-    )
+    // One list for both sides, like Movies & TV: the header and the toggle stay where they are, so the
+    // toggle animates and only the shelves below it change.
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        item(key = "header") {
+            Crossfade(manga, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "header") {
+                if (it) MangaHeader(onOpenMangaBrowse) else AnimeHeader(state, onOpenSchedule, onOpenBrowse)
+            }
+        }
+        if (showManga) {
+            item(key = "kind") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
+                    PillToggle(
+                        options = listOf(stringResource(R.string.tab_anime), stringResource(R.string.tab_manga)),
+                        selectedIndex = if (manga) 1 else 0,
+                        onSelect = { mangaSelected = it == 1 },
+                        icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
+                    )
+                }
+            }
+        }
+        if (manga) {
+            mangaContent(mangaState, onOpenAnime, onOpenMangaBrowse, mangaViewModel::refresh)
+        } else {
+            animeContent(
+                state,
+                now,
+                onOpenAnime,
+                onOpenBrowse,
+                onOpenSchedule,
+                viewModel::setTopWindow,
+                viewModel::refresh,
+            )
+        }
+    }
 }
 
 /** The Anime tab's content, without the view model (also used by screenshot tests). */
@@ -125,122 +130,151 @@ internal fun AnimeHome(
     onTopWindow: (TrendWindow) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    kindToggle: @Composable () -> Unit = {},
 ) {
-    val open: (AnimeItem) -> Unit = { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
-    val shelves = state.shelves
-
     LazyColumn(
         contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
         modifier = modifier.fillMaxSize(),
     ) {
-        item(key = "header") {
-            EditorialHeader(
-                eyebrow = stringResource(
-                    R.string.anime_season_format,
-                    seasonName(state.season.season),
-                    state.season.year,
-                ),
-                title = stringResource(R.string.tab_anime),
-            ) {
-                GlassIconButton(
-                    Symbols.CalendarMonth,
-                    stringResource(R.string.anime_schedule),
-                    onClick = onOpenSchedule,
-                )
-                GlassIconButton(
-                    Symbols.Tune,
-                    stringResource(R.string.browse_filters),
-                    onClick = { onOpenBrowse(null, null, false) },
-                )
-                GlassIconButton(
-                    Symbols.Search,
-                    stringResource(R.string.anime_search_hint),
-                    onClick = { onOpenBrowse(null, null, true) },
-                )
-            }
-        }
-        item(key = "kind") { kindToggle() }
-        if (state.allFailed) {
-            item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
-            return@LazyColumn
-        }
-        item(key = "hero-header") {
-            ShelfHeader(
-                title = stringResource(R.string.anime_shelf_trending),
-                onSeeAll = { onOpenBrowse(AnimeShelf.TrendingNow, null, false) },
-                modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
-            )
-        }
-        item(key = "hero") {
-            val trending = shelves.getValue(AnimeShelf.TrendingNow)
-            HeroCarousel(
-                items = trending.items.take(HERO_COUNT).map { it.toHero(open) },
-                loading = trending.loading,
-            )
-        }
+        item(key = "header") { AnimeHeader(state, onOpenSchedule, onOpenBrowse) }
+        animeContent(state, now, onOpenAnime, onOpenBrowse, onOpenSchedule, onTopWindow, onRetry)
+    }
+}
+
+@Composable
+private fun AnimeHeader(
+    state: AnimeHomeState,
+    onOpenSchedule: () -> Unit,
+    onOpenBrowse: (shelf: AnimeShelf?, genre: String?, search: Boolean) -> Unit,
+) {
+    EditorialHeader(
+        eyebrow = stringResource(
+            R.string.anime_season_format,
+            seasonName(state.season.season),
+            state.season.year,
+        ),
+        title = stringResource(R.string.tab_anime),
+    ) {
+        GlassIconButton(
+            Symbols.CalendarMonth,
+            stringResource(R.string.anime_schedule),
+            onClick = onOpenSchedule,
+        )
+        GlassIconButton(
+            Symbols.Tune,
+            stringResource(R.string.browse_filters),
+            onClick = { onOpenBrowse(null, null, false) },
+        )
+        GlassIconButton(
+            Symbols.Search,
+            stringResource(R.string.anime_search_hint),
+            onClick = { onOpenBrowse(null, null, true) },
+        )
+    }
+}
+
+/** Everything below the header and the Anime/Manga toggle. */
+private fun LazyListScope.animeContent(
+    state: AnimeHomeState,
+    now: Instant,
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    onOpenBrowse: (shelf: AnimeShelf?, genre: String?, search: Boolean) -> Unit,
+    onOpenSchedule: () -> Unit,
+    onTopWindow: (TrendWindow) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val open: (AnimeItem) -> Unit = { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
+    val shelves = state.shelves
+    if (state.allFailed) {
+        item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
+        return
+    }
+    item(key = "hero-header") {
+        ShelfHeader(
+            title = stringResource(R.string.anime_shelf_trending),
+            onSeeAll = { onOpenBrowse(AnimeShelf.TrendingNow, null, false) },
+            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+        )
+    }
+    item(key = "hero") {
+        val trending = shelves.getValue(AnimeShelf.TrendingNow)
+        HeroCarousel(
+            items = trending.items.take(HERO_COUNT).map { it.toHero(open) },
+            loading = trending.loading,
+        )
+    }
+    animeHighlights(state, now, open, onOpenAnime, onOpenSchedule, onTopWindow)
+    shelf(
+        key = "for-you",
+        title = { stringResource(R.string.discover_for_you) },
+        subtitle = { stringResource(R.string.discover_for_you_body) },
+        items = state.recommended.items,
+        loading = state.recommended.loading,
+        itemKey = { "for-you-${it.aniListId}" },
+    ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier, origin = "for-you") }
+    AnimeShelf.entries.filter { it != AnimeShelf.TrendingNow }.forEach { shelf ->
+        val rail = shelves.getValue(shelf)
         shelf(
-            key = "top",
-            title = { stringResource(R.string.anime_top_10) },
-            items = state.top.items,
-            loading = state.top.loading,
-            itemKey = { "top-${it.aniListId}" },
-            trailing = {
-                PillToggle(
-                    options = TrendWindow.entries.map { stringResource(it.label()) },
-                    selectedIndex = state.topWindow.ordinal,
-                    onSelect = { onTopWindow(TrendWindow.entries[it]) },
-                    segmentWidth = 64.dp,
-                )
-            },
-        ) { index, item, _ ->
-            RankedItem(rank = index + 1) { AnimeCard(item, now, open, it, origin = "top") }
-        }
-        shelf(
-            key = "airing",
-            title = { stringResource(R.string.anime_airing_next) },
-            subtitle = { stringResource(R.string.anime_airing_next_body) },
-            items = state.airingNext.items,
-            loading = state.airingNext.loading,
-            itemKey = { "airing-${it.scheduleId}" },
-            onSeeAll = onOpenSchedule,
-        ) { _, entry, itemModifier ->
-            val shared = sharedPoster(animeCoverKey(entry.anime.id), "airing")
-            PosterCard(
-                title = entry.anime.title,
-                posterUrl = entry.anime.coverUrl,
-                subtitle = stringResource(R.string.anime_episode_short, entry.episode),
-                onClick = { shared.click { onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl) } },
-                imageModifier = shared.modifier,
-                badge = { CountdownBadge(countdownLabel(Countdown.between(now, entry.airingAt))) },
-                modifier = itemModifier,
+            key = shelf.name,
+            title = { stringResource(shelf.title()) },
+            items = rail.items,
+            loading = rail.loading,
+            itemKey = { "${shelf.name}-${it.aniListId}" },
+            onSeeAll = { onOpenBrowse(shelf, null, false) },
+        ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier, origin = shelf.name) }
+    }
+    item(key = "genres-header") {
+        ShelfHeader(stringResource(R.string.discover_genres), Modifier.padding(top = 24.dp, bottom = 10.dp))
+    }
+    item(key = "genres") {
+        GenreTiles(ANIME_GENRES.map { genre -> genre to { onOpenBrowse(null, genre, false) } })
+    }
+}
+
+/** Top 10 with its time window, and the episodes airing next. */
+private fun LazyListScope.animeHighlights(
+    state: AnimeHomeState,
+    now: Instant,
+    open: (AnimeItem) -> Unit,
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    onOpenSchedule: () -> Unit,
+    onTopWindow: (TrendWindow) -> Unit,
+) {
+    shelf(
+        key = "top",
+        title = { stringResource(R.string.anime_top_10) },
+        items = state.top.items,
+        loading = state.top.loading,
+        itemKey = { "top-${it.aniListId}" },
+        trailing = {
+            PillToggle(
+                options = TrendWindow.entries.map { stringResource(it.label()) },
+                selectedIndex = state.topWindow.ordinal,
+                onSelect = { onTopWindow(TrendWindow.entries[it]) },
+                segmentWidth = 64.dp,
             )
-        }
-        shelf(
-            key = "for-you",
-            title = { stringResource(R.string.discover_for_you) },
-            subtitle = { stringResource(R.string.discover_for_you_body) },
-            items = state.recommended.items,
-            loading = state.recommended.loading,
-            itemKey = { "for-you-${it.aniListId}" },
-        ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier, origin = "for-you") }
-        AnimeShelf.entries.filter { it != AnimeShelf.TrendingNow }.forEach { shelf ->
-            val rail = shelves.getValue(shelf)
-            shelf(
-                key = shelf.name,
-                title = { stringResource(shelf.title()) },
-                items = rail.items,
-                loading = rail.loading,
-                itemKey = { "${shelf.name}-${it.aniListId}" },
-                onSeeAll = { onOpenBrowse(shelf, null, false) },
-            ) { _, item, itemModifier -> AnimeCard(item, now, open, itemModifier, origin = shelf.name) }
-        }
-        item(key = "genres-header") {
-            ShelfHeader(stringResource(R.string.discover_genres), Modifier.padding(top = 24.dp, bottom = 10.dp))
-        }
-        item(key = "genres") {
-            GenreTiles(ANIME_GENRES.map { genre -> genre to { onOpenBrowse(null, genre, false) } })
-        }
+        },
+    ) { index, item, _ ->
+        RankedItem(rank = index + 1) { AnimeCard(item, now, open, it, origin = "top") }
+    }
+    shelf(
+        key = "airing",
+        title = { stringResource(R.string.anime_airing_next) },
+        subtitle = { stringResource(R.string.anime_airing_next_body) },
+        items = state.airingNext.items,
+        loading = state.airingNext.loading,
+        itemKey = { "airing-${it.scheduleId}" },
+        onSeeAll = onOpenSchedule,
+    ) { _, entry, itemModifier ->
+        val shared = sharedPoster(animeCoverKey(entry.anime.id), "airing")
+        PosterCard(
+            title = entry.anime.title,
+            posterUrl = entry.anime.coverUrl,
+            subtitle = stringResource(R.string.anime_episode_short, entry.episode),
+            onClick = { shared.click { onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl) } },
+            imageModifier = shared.modifier,
+            badge = { CountdownBadge(countdownLabel(Countdown.between(now, entry.airingAt))) },
+            modifier = itemModifier,
+        )
     }
 }
 
