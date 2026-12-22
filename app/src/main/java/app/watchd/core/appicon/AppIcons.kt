@@ -42,6 +42,12 @@ enum class AppIcon(
     ),
     Neon(R.string.icon_neon, R.drawable.ic_launcher_neon_background, R.drawable.ic_launcher_neon_foreground),
     Retro(R.string.icon_retro, R.drawable.ic_launcher_retro_background, R.drawable.ic_launcher_retro_foreground),
+    ;
+
+    companion object {
+        /** The alias the manifest enables, used until someone picks another icon. */
+        val Default = Retro
+    }
 }
 
 /** Switches the launcher icon by enabling one alias and disabling the rest. */
@@ -54,10 +60,10 @@ class AppIcons @Inject constructor(@ApplicationContext private val context: Cont
     fun current(): AppIcon = AppIcon.entries.firstOrNull { icon ->
         when (packages.getComponentEnabledSetting(component(icon))) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon == AppIcon.Classic
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon == AppIcon.Default
             else -> false
         }
-    } ?: AppIcon.Classic
+    } ?: AppIcon.Default
 
     /** Enables the new icon before disabling the old, so the app is never missing from the launcher. */
     fun set(icon: AppIcon) {

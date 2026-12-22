@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Changed
+
+- Gruvbox is the default colour palette, and Retro is the default app icon. If you picked a palette or an icon, you keep it. Ember and Classic are still in Settings → Appearance.
+
 ## [0.6.0] - versionCode 12
 
 Watchd goes social: follow people, see what they're watching, rate everything and talk about it, without leaving the app.
