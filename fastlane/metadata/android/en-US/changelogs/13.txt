@@ -1,0 +1,2 @@
+• Gruvbox is the new default theme, and Retro the new default icon (your own picks are kept)
+• Smoother switch between Anime and Manga
