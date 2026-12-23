@@ -12,15 +12,25 @@ This folder follows the [fastlane `supply`](https://docs.fastlane.tools/actions/
 | `en-US/images/featureGraphic.png` | 1024 × 500 PNG |
 | `en-US/images/phoneScreenshots/` | 2 to 8 PNG or JPEG, 16:9 or 9:16 |
 
-The icon and feature graphic are generated from `store/icon.html` and `store/feature.html`:
+The icon, feature graphic and phone screenshots are generated from the HTML in `store/`, in the default Gruvbox palette with the Retro icon:
 
 ```sh
 node store/render.js
 ```
 
-## Screenshots
+`store/screens/*.jpg` are the app screens the screenshots and the feature graphic show. They come from the Roborazzi screenshot tests, rendered **without** the cached cover images so every poster is a gradient and no third-party artwork appears in the listing:
 
-Screenshots must come from the real app. To take them:
+```sh
+mv app/src/test/resources/screenshots/images /tmp/covers   # if you have local covers
+./gradlew recordRoborazziDebug -Pscreenshots --tests "app.watchd.screenshots.*"
+mv /tmp/covers app/src/test/resources/screenshots/images
+```
+
+Then crop each render in `app/screenshots/` to 1233 × 2742 and save it over the matching `store/screens/<name>.jpg` (the mapping is in `store/render.js`). Don't use the profile header render: its sample data has a real name in it. Captions live in `store/render.js`.
+
+## Screenshots from a device
+
+To replace the generated set with captures from a real device:
 
 1. Install a release-like build with real keys (`./gradlew installRelease`, or a debug build with keys in `local.properties`).
 2. Sign in to Trakt with an account that has some history, so Continue watching, Stats and Up next aren't empty.

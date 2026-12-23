@@ -1,27 +1,36 @@
 <!doctype html>
-<!-- Play Store feature graphic, 1024 x 500. Text only, no third-party artwork. -->
+<!-- Play Store feature graphic, 1024 x 500, in the default Gruvbox palette with the Retro icon.
+     The phones show the app's own screenshot-test renders (gradient posters, no third-party artwork). -->
 <html><head><meta charset="utf-8">
 <style>
   html, body { margin: 0; }
   body {
     width: 1024px; height: 500px; overflow: hidden; position: relative;
-    background: radial-gradient(circle at 78% 30%, #6b3f8f 0, transparent 45%), linear-gradient(135deg, #2B1B4D 0%, #1a1030 100%);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+    background:
+      radial-gradient(circle at 92% 0%, rgba(254,128,25,.28) 0, transparent 55%),
+      radial-gradient(circle at 0% 100%, rgba(250,189,47,.10) 0, transparent 45%),
+      #282828;
+    font-family: Inter, Roboto, system-ui, sans-serif; color: #EBDBB2;
   }
-  .ring { position: absolute; right: 96px; top: 110px; width: 280px; height: 280px; }
-  .text { position: absolute; left: 72px; top: 120px; width: 560px; }
-  h1 { font-size: 88px; margin: 0; letter-spacing: -3px; font-weight: 800; }
-  p { font-size: 30px; line-height: 1.3; margin: 16px 0 0; color: #f1dfdc; }
-  .chips { margin-top: 28px; display: flex; gap: 12px; }
-  .chip { border: 2px solid #FFB4A8; color: #FFB4A8; border-radius: 999px; padding: 6px 16px; font-size: 20px; font-weight: 600; }
+  .text { position: absolute; left: 64px; top: 92px; width: 470px; }
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .brand img { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  h1 { font-size: 76px; margin: 0; letter-spacing: -2.5px; font-weight: 800; }
+  p { font-size: 29px; line-height: 1.28; margin: 26px 0 0; color: #D5C4A1; font-weight: 500; }
+  .chips { margin-top: 30px; display: flex; gap: 10px; }
+  .chip { border: 2px solid #FE8019; color: #FE8019; border-radius: 999px; padding: 6px 16px; font-size: 19px; font-weight: 600; }
+  .phone { position: absolute; width: 236px; border-radius: 30px; overflow: hidden; border: 6px solid #1d2021;
+           box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .phone img { display: block; width: 100%; }
+  .p1 { left: 590px; top: 46px; transform: rotate(-6deg); }
+  .p2 { left: 770px; top: 84px; transform: rotate(5deg); }
 </style></head>
 <body>
   <div class="text">
-    <h1>Watchd</h1>
+    <div class="brand"><img src="icon-tile.svg" alt=""><h1>Watchd</h1></div>
     <p>Movies, TV and anime, tracked beautifully.</p>
     <div class="chips"><span class="chip">Trakt</span><span class="chip">TMDB</span><span class="chip">AniList</span></div>
   </div>
-  <svg class="ring" viewBox="24 24 60 60" xmlns="http://www.w3.org/2000/svg">
-  <path d="M45.2,29.8L54,38.6L62.8,29.8" fill="none" stroke="#FFB4A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.5,39h27a8,8 0 0 1 8,8v16.5a8,8 0 0 1 -8,8h-27a8,8 0 0 1 -8,-8v-16.5a8,8 0 0 1 8,-8z" fill="none" stroke="#FFB4A8" stroke-width="5"/><path d="M47,78.2H61" fill="none" stroke="#FFB4A8" stroke-width="5" stroke-linecap="round"/><path d="M45.2,55.3l6.2,6.2l11.4,-11.4" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
+  <div class="phone p1"><img src="screens/01_up_next.jpg" alt=""></div>
+  <div class="phone p2"><img src="screens/03_anime.jpg" alt=""></div>
 </body></html>
