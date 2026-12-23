@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- The Retro launcher icon: res/drawable/ic_launcher_retro_background.xml and _foreground.xml. -->
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7E3B5"/><stop offset="1" stop-color="#E9B872"/></linearGradient></defs>
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M45.2,29.8L54,38.6L62.8,29.8" fill="none" stroke="#5B3A26" stroke-width="4.5"/>
+    <path d="M40.5,39h27a8,8 0 0 1 8,8v16.5a8,8 0 0 1 -8,8h-27a8,8 0 0 1 -8,-8v-16.5a8,8 0 0 1 8,-8z" fill="#8A5A3B" stroke="#8A5A3B" stroke-width="4"/>
+    <path d="M41.5,43.5h17a4.5,4.5 0 0 1 4.5,4.5v14.5a4.5,4.5 0 0 1 -4.5,4.5h-17a4.5,4.5 0 0 1 -4.5,-4.5v-14.5a4.5,4.5 0 0 1 4.5,-4.5z" fill="#263238"/>
+    <circle cx="69.2" cy="49.5" r="2.6" fill="#F7E3B5"/>
+    <circle cx="69.2" cy="60.5" r="2.6" fill="#F7E3B5"/>
+    <path d="M47,78.2H61" fill="none" stroke="#5B3A26" stroke-width="4.5"/>
+    <path d="M43.2,55.6l4.4,4.4l8,-8" fill="none" stroke="#F4A261" stroke-width="4.5"/>
+  </g>
+</svg>

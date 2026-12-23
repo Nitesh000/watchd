@@ -50,9 +50,9 @@ class AppearanceTest {
         compose.setContent {
             AppFrame {
                 Column {
-                    PalettePicker(ColorPalette.Catppuccin, wallpaper = false, amoled = false, onWallpaper = {
+                    PalettePicker(ColorPalette.Gruvbox, wallpaper = false, amoled = false, onWallpaper = {
                     }, onPalette = {})
-                    AppIconGrid(AppIcon.Holiday, onSelect = {})
+                    AppIconGrid(AppIcon.Default, onSelect = {})
                 }
             }
         }

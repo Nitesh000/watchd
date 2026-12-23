@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- One Play Store phone screenshot, 1080 x 1920: a caption over an app screen in the default Gruvbox palette.
+     render.js fills in the caption and screen from the #hash. Screens come from the screenshot tests with
+     gradient posters, so no third-party artwork is shown. -->
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  body {
+    width: 1080px; height: 1920px; overflow: hidden; position: relative;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(254,128,25,.30) 0, transparent 50%),
+      radial-gradient(circle at 0% 60%, rgba(142,192,124,.10) 0, transparent 45%),
+      #282828;
+    font-family: Inter, Roboto, system-ui, sans-serif; color: #EBDBB2;
+  }
+  .caption { position: absolute; left: 90px; right: 90px; top: 120px; }
+  h1 { font-size: 84px; line-height: 1.04; margin: 0; letter-spacing: -2.5px; font-weight: 800; }
+  p { font-size: 40px; line-height: 1.3; margin: 26px 0 0; color: #D5C4A1; font-weight: 500; }
+  .phone { position: absolute; left: 130px; top: 420px; width: 820px; border-radius: 64px 64px 0 0; overflow: hidden;
+           border: 14px solid #1d2021; border-bottom: 0; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .phone img { display: block; width: 100%; }
+</style></head>
+<body>
+  <div class="caption"><h1 id="t"></h1><p id="s"></p></div>
+  <div class="phone"><img id="img" alt=""></div>
+  <script>
+    const [screen, title, sub] = decodeURIComponent(location.hash.slice(1)).split('|');
+    document.getElementById('t').textContent = title;
+    document.getElementById('s').textContent = sub;
+    document.getElementById('img').src = 'screens/' + screen + '.jpg';
+  </script>
+</body></html>
