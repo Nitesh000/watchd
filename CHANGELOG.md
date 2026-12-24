@@ -4,6 +4,8 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.6] - versionCode 18
+
 ### Added
 - Settings > Appearance > Progress lines: pick wavy, thick wavy, flat or thick flat (all Material 3 Expressive). Every progress line in the app follows it.
 - The anime airing schedule covers two weeks; the second week loads when you open one of its days.
