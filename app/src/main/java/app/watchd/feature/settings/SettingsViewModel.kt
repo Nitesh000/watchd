@@ -12,6 +12,7 @@ import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
+import app.watchd.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +28,7 @@ class SettingsViewModel @Inject constructor(
     private val auth: TraktAuthRepository,
     private val alerts: AlertScheduler,
     private val privacy: PrivacyActions,
+    private val widgets: WidgetUpdater,
 ) : ViewModel() {
     /** Runs one of the privacy screen's actions. */
     fun privacy(action: suspend PrivacyActions.() -> Unit) = launch { privacy.action() }
@@ -45,6 +47,12 @@ class SettingsViewModel @Inject constructor(
 
     /** For settings with no dedicated setter here. */
     fun update(change: suspend SettingsRepository.() -> Unit) = launch { repository.change() }
+
+    /** A widget theme change, redrawn on the home screen straight away. */
+    fun updateWidgets(change: suspend SettingsRepository.() -> Unit) = launch {
+        repository.change()
+        widgets.updateAll()
+    }
 
     fun setThemeMode(mode: ThemeMode) = launch { repository.setThemeMode(mode) }
     fun setAmoled(enabled: Boolean) = launch { repository.setAmoledBlack(enabled) }

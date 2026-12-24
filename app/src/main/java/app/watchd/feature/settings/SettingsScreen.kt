@@ -217,8 +217,42 @@ private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsVi
             onChange = { on -> viewModel.update { setTapVibration(on) } },
         )
     }
+    widgetItems(s, viewModel)
     section(R.string.settings_app_icon)
     item(key = "app-icon") { AppIconPicker(snackbar) }
+}
+
+/** Home screen widgets: the app's theme, or their own palette, light or dark, and translucency. */
+private fun LazyListScope.widgetItems(s: UserSettings, viewModel: SettingsViewModel) {
+    section(R.string.settings_widgets)
+    item(key = "widget-match") {
+        SwitchRow(R.string.settings_widget_match, R.string.settings_widget_match_summary, s.widgetMatchApp) { on ->
+            viewModel.updateWidgets { setWidgetMatchApp(on) }
+        }
+    }
+    if (!s.widgetMatchApp) {
+        item(key = "widget-mode") {
+            ThemeModePicker(s.widgetMode) { mode -> viewModel.updateWidgets { setWidgetMode(mode) } }
+        }
+        item(key = "widget-palette") {
+            PalettePicker(
+                palette = s.widgetPalette,
+                wallpaper = s.widgetWallpaper,
+                amoled = false,
+                onWallpaper = { viewModel.updateWidgets { setWidgetWallpaper(true) } },
+                onPalette = { palette -> viewModel.updateWidgets { setWidgetPalette(palette) } },
+            )
+        }
+    }
+    item(key = "widget-translucent") {
+        SwitchRow(
+            R.string.settings_widget_translucent,
+            R.string.settings_widget_translucent_summary,
+            s.widgetTranslucent,
+        ) { on ->
+            viewModel.updateWidgets { setWidgetTranslucent(on) }
+        }
+    }
 }
 
 /** Off, Light, Normal, Strong. Picking one plays a sample at that strength. */

@@ -49,6 +49,19 @@ class SettingsRepository @Inject constructor(
     suspend fun setVibration(level: VibrationLevel) = dataStore.edit { it[Keys.Vibration] = level.name }
 
     suspend fun setTapVibration(on: Boolean) = dataStore.edit { it[Keys.TapVibration] = on }
+
+    suspend fun setWidgetMatchApp(on: Boolean) = dataStore.edit { it[Keys.WidgetMatchApp] = on }
+
+    suspend fun setWidgetPalette(palette: ColorPalette) = dataStore.edit {
+        it[Keys.WidgetPalette] = palette.name
+        it[Keys.WidgetWallpaper] = false
+    }
+
+    suspend fun setWidgetWallpaper(on: Boolean) = dataStore.edit { it[Keys.WidgetWallpaper] = on }
+
+    suspend fun setWidgetMode(mode: ThemeMode) = dataStore.edit { it[Keys.WidgetMode] = mode.name }
+
+    suspend fun setWidgetTranslucent(on: Boolean) = dataStore.edit { it[Keys.WidgetTranslucent] = on }
     suspend fun setCatalogLayout(layout: CatalogLayout) = dataStore.edit { it[Keys.CatalogLayout] = layout.name }
     suspend fun setShowRatings(enabled: Boolean) = dataStore.edit { it[Keys.ShowRatings] = enabled }
 
@@ -96,6 +109,11 @@ private fun Preferences.toSettings(): UserSettings {
         progressStyle = enumOr(this[Keys.ProgressStyle], defaults.progressStyle),
         vibration = enumOr(this[Keys.Vibration], defaults.vibration),
         tapVibration = getOr(Keys.TapVibration, defaults.tapVibration),
+        widgetMatchApp = getOr(Keys.WidgetMatchApp, defaults.widgetMatchApp),
+        widgetPalette = enumOr(this[Keys.WidgetPalette], defaults.widgetPalette),
+        widgetWallpaper = getOr(Keys.WidgetWallpaper, defaults.widgetWallpaper),
+        widgetMode = enumOr(this[Keys.WidgetMode], defaults.widgetMode),
+        widgetTranslucent = getOr(Keys.WidgetTranslucent, defaults.widgetTranslucent),
         catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
         showRatings = getOr(Keys.ShowRatings, defaults.showRatings),
         syncAniListProgress = getOr(Keys.SyncAniList, defaults.syncAniListProgress),
@@ -135,6 +153,11 @@ private object Keys {
     val ProgressStyle = stringPreferencesKey("progress_style")
     val Vibration = stringPreferencesKey("vibration")
     val TapVibration = booleanPreferencesKey("tap_vibration")
+    val WidgetMatchApp = booleanPreferencesKey("widget_match_app")
+    val WidgetPalette = stringPreferencesKey("widget_palette")
+    val WidgetWallpaper = booleanPreferencesKey("widget_wallpaper")
+    val WidgetMode = stringPreferencesKey("widget_mode")
+    val WidgetTranslucent = booleanPreferencesKey("widget_translucent")
     val CatalogLayout = stringPreferencesKey("catalog_layout")
     val ShowRatings = booleanPreferencesKey("show_ratings")
     val SyncAniList = booleanPreferencesKey("sync_anilist_progress")
