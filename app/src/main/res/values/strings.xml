@@ -1157,4 +1157,9 @@
     <string name="discussion_kind_general">General</string>
     <string name="discussion_kind_release">Episode talk</string>
     <string name="discussion_kind_recommendations">Recs</string>
+    <string name="trailer_close">Close trailer</string>
+    <string name="trailer_open_youtube">Open in YouTube</string>
+    <string name="trailer_blocked">This video can\'t play inside Watchd. Open it in YouTube instead.</string>
+    <string name="anime_trailer">Trailer</string>
+    <string name="anime_trailer_name">%1$s trailer</string>
 </resources>

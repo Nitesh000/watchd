@@ -36,8 +36,13 @@ data class AniMediaDetailDto(
     val recommendations: AniRecommendationConnection? = null,
     val externalLinks: List<AniExternalLink> = emptyList(),
     val reviews: AniReviewConnection? = null,
+    val trailer: AniTrailer? = null,
     val siteUrl: String? = null,
 )
+
+/** A trailer on [site] ("youtube" or "dailymotion"); [id] is that site's video id. */
+@Serializable
+data class AniTrailer(val id: String? = null, val site: String? = null)
 
 @Serializable
 data class AniTitleFull(

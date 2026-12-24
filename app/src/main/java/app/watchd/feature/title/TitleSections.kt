@@ -82,6 +82,7 @@ import app.watchd.core.model.TitleDetails
 import app.watchd.core.model.Video
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
+import app.watchd.feature.video.TrailerRow
 import coil3.compose.AsyncImage
 import java.util.Locale
 
@@ -505,48 +506,11 @@ private const val BAR_MIN_ALPHA = 0.35f
 private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.title_videos))
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(videos, key = { it.youtubeKey }) { video ->
-                Column(Modifier.width(VIDEO_WIDTH)) {
-                    Surface(onClick = { onOpenUrl(video.url) }, shape = MaterialTheme.shapes.large) {
-                        Box(contentAlignment = Alignment.Center) {
-                            AsyncImage(
-                                model = video.thumbnailUrl,
-                                contentDescription = video.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxWidth().aspectRatio(VIDEO_ASPECT),
-                            )
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Icon(
-                                    Symbols.PlayArrowFilled,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(8.dp),
-                                )
-                            }
-                        }
-                    }
-                    // Two lines always: every trailer card is the same height, so the content
-                    // below doesn't jump while you swipe.
-                    Text(
-                        text = video.name,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 2,
-                        minLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
-        }
+        TrailerRow(videos, onOpenUrl)
     }
 }
 
 private val CARD_INSET = 6.dp
-private val VIDEO_WIDTH = 240.dp
-private const val VIDEO_ASPECT = 16f / 9f
 
 @Composable
 private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
