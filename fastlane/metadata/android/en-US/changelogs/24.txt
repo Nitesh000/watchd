@@ -1,0 +1,7 @@
+- Trailers no longer play black with sound only
+- Read, vote on and write AniList reviews
+- Turn off anime & manga for a movies and TV only app
+- Tap a tag to find similar anime
+- Jump straight to any episode on your AniList card
+- Custom lists in a tidy sheet
+- Trakt profiles show real totals

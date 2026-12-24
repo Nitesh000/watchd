@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.12] - versionCode 24
+
+AniList reviews, an anime off switch and a working trailer player.
+
 ### Fixed
 - Trailers showed a black picture with sound on some phones: the player now opens as its own full-screen screen instead of a pop-up, rotates to landscape in full screen, and pauses when you leave the app.
 
