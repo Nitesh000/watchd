@@ -1,0 +1,3 @@
+- Tap a commenter on any movie, show or episode, or a reviewer on an anime or manga, to open their profile in the app
+- Private Trakt profiles open with name and picture instead of an error
+- Year in review's longest streak counts AniList activity too

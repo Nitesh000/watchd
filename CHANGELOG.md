@@ -4,8 +4,13 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.10] - versionCode 22
+
 ### Added
 - Tap a commenter on any movie, show or episode page, or a reviewer on an anime or manga page, to open their profile in the app: their stats, what they've watched, their watchlist and lists (Trakt) or their anime, manga and activity (AniList), each item opening its page. A private Trakt profile still opens with their name and picture and says the rest is private.
+
+### Fixed
+- Year in review's longest streak counts AniList activity days too, like the current streak.
 
 ## [0.6.9] - versionCode 21
 

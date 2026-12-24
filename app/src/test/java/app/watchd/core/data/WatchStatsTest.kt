@@ -127,4 +127,13 @@ class WatchStatsTest {
         assertThat(activityDay(1_797_292_800)).isEqualTo(LocalDate.parse("2026-12-15"))
         assertThat(activityDay(1_797_321_600)).isEqualTo(LocalDate.parse("2026-12-15"))
     }
+
+    @Test
+    fun `AniList days count towards the longest streak`() {
+        val zone = ZoneId.of("UTC")
+        val history = listOf(play("2025-03-01"), play("2025-03-04"))
+        val aniList = setOf(LocalDate.parse("2025-03-02"), LocalDate.parse("2025-03-03"), LocalDate.parse("2024-03-05"))
+        val review = WatchStats.yearInReview(history, 2025, zone, otherDays = aniList)
+        assertThat(review.longestStreakDays).isEqualTo(4)
+    }
 }
