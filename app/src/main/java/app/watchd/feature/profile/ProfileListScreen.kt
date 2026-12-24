@@ -31,6 +31,8 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.model.MediaItem
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private const val SKELETONS = 12
@@ -86,6 +88,7 @@ fun ProfileListScreen(
                         title = entry.item.title,
                         posterUrl = entry.item.posterUrl,
                         onClick = { shared.click { onOpenTitle(entry.item) } },
+                        onLongClick = LocalQuickActions.current.let { quick -> { quick(entry.item.quickTarget()) } },
                         imageModifier = shared.modifier,
                         subtitle = if (entry.count > 0) {
                             pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)

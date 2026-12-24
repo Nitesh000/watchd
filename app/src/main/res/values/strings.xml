@@ -979,4 +979,25 @@
     <string name="season_empty_title">No episodes yet</string>
     <string name="season_empty_body">This season hasn\'t been given any episodes yet. They\'ll show up here as soon as they\'re announced.</string>
     <string name="social_add_list_empty">You don\'t have any lists yet. Name one above to make your first.</string>
+    <string name="quick_open">Open page</string>
+    <string name="quick_share">Share</string>
+    <string name="quick_add_watchlist">Add to watchlist</string>
+    <string name="quick_remove_watchlist">Remove from watchlist</string>
+    <string name="quick_mark_watched">Mark as watched</string>
+    <string name="quick_mark_series">Mark every episode watched</string>
+    <string name="quick_mark_series_confirm">Tap again to mark every aired episode</string>
+    <string name="quick_add_to_list">Add to a list</string>
+    <string name="quick_sign_in_trakt">Sign in to Trakt in Settings to use this</string>
+    <string name="quick_sign_in_anilist">Sign in to AniList in Settings to set a status or track episodes from here.</string>
+    <string name="quick_plus_episode">Watched one more episode</string>
+    <string name="quick_plus_chapter">Read one more chapter</string>
+    <string name="quick_progress">%1$d so far</string>
+    <string name="quick_progress_of">%1$d of %2$d so far</string>
+    <string name="quick_added_watchlist">%1$s added to your watchlist</string>
+    <string name="quick_removed_watchlist">%1$s removed from your watchlist</string>
+    <string name="quick_marked_watched">%1$s marked as watched</string>
+    <string name="quick_marked_series">Every aired episode of %1$s marked as watched</string>
+    <string name="quick_status_saved">%1$s updated on AniList</string>
+    <string name="quick_progress_saved">Progress saved for %1$s</string>
+    <string name="quick_hint">Long-press for shortcuts</string>
 </resources>

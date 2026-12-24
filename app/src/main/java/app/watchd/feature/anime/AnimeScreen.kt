@@ -51,6 +51,9 @@ import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.AnimeItem
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.QuickTarget
+import app.watchd.feature.quick.quickTarget
 import java.time.Instant
 import kotlinx.coroutines.delay
 
@@ -271,6 +274,9 @@ private fun LazyListScope.animeHighlights(
             posterUrl = entry.anime.coverUrl,
             subtitle = stringResource(R.string.anime_episode_short, entry.episode),
             onClick = { shared.click { onOpenAnime(entry.anime.id, entry.anime.title, entry.anime.coverUrl) } },
+            onLongClick = LocalQuickActions.current.let { quick ->
+                { quick(QuickTarget.Anime(entry.anime.id, entry.anime.title, entry.anime.coverUrl)) }
+            },
             imageModifier = shared.modifier,
             badge = { CountdownBadge(countdownLabel(Countdown.between(now, entry.airingAt))) },
             modifier = itemModifier,
@@ -307,6 +313,7 @@ internal fun AnimeCard(
         subtitle = item.studio ?: item.genres.firstOrNull(),
         rating = item.score?.let { "$it%" },
         onClick = { shared.click { onOpen(item) } },
+        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
         imageModifier = shared.modifier,
         badge = if (airing != null && episode != null) {
             {

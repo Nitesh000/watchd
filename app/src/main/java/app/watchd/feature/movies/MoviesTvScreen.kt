@@ -44,6 +44,8 @@ import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import java.util.Locale
 
 private const val HERO_COUNT = 8
@@ -264,6 +266,7 @@ internal fun MediaPoster(
         onClick = { shared.click { onOpenTitle(item) } },
         imageModifier = shared.modifier,
         modifier = modifier,
+        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
     )
 }
 

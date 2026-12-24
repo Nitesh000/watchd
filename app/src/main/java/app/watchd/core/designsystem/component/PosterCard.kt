@@ -1,6 +1,7 @@
 package app.watchd.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +24,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.watchd.R
 import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
@@ -48,14 +51,23 @@ fun PosterCard(
     rating: String? = null,
     badge: (@Composable () -> Unit)? = null,
     fallbackBrush: Brush? = null,
+    /** Long press: quick actions without opening the page. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val prefs = LocalDisplayPrefs.current
     Column(modifier) {
         Surface(
-            onClick = onClick,
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT_RATIO),
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(POSTER_ASPECT_RATIO)
+                .clip(MaterialTheme.shapes.large)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    onLongClickLabel = onLongClick?.let { stringResource(R.string.quick_hint) },
+                ),
         ) {
             Box {
                 PosterImage(
@@ -119,12 +131,19 @@ fun CatalogRow(
     rating: String? = null,
     badge: (@Composable () -> Unit)? = null,
     fallbackBrush: Brush? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     Surface(
-        onClick = onClick,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.7f),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClick?.let { stringResource(R.string.quick_hint) },
+            ),
     ) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Surface(
@@ -192,11 +211,17 @@ fun CatalogItem(
     rating: String? = null,
     badge: (@Composable () -> Unit)? = null,
     fallbackBrush: Brush? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     if (LocalDisplayPrefs.current.layout == CatalogLayout.List) {
-        CatalogRow(title, posterUrl, onClick, modifier, imageModifier, subtitle, detail, rating, badge, fallbackBrush)
+        CatalogRow(
+            title, posterUrl, onClick, modifier, imageModifier, subtitle, detail, rating, badge, fallbackBrush,
+            onLongClick,
+        )
     } else {
-        PosterCard(title, posterUrl, onClick, modifier, imageModifier, subtitle, rating, badge, fallbackBrush)
+        PosterCard(
+            title, posterUrl, onClick, modifier, imageModifier, subtitle, rating, badge, fallbackBrush, onLongClick,
+        )
     }
 }
 

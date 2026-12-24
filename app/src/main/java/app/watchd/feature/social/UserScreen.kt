@@ -67,6 +67,9 @@ import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.QuickTarget
+import app.watchd.feature.quick.quickTarget
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -205,6 +208,9 @@ private fun LazyListScope.groupRails(key: String, groups: List<AniListGroup>?, o
                         title = item.title,
                         posterUrl = item.coverUrl,
                         onClick = { onOpen(item) },
+                        onLongClick = LocalQuickActions.current.let { quick ->
+                            { quick(QuickTarget.Anime(item.mediaId, item.title, item.coverUrl)) }
+                        },
                         subtitle =
                         item.total?.let { "${item.progress}/$it" } ?: item.progress.takeIf { it > 0 }?.toString(),
                         modifier = Modifier.width(RailPoster),
@@ -282,6 +288,7 @@ private fun LazyListScope.mediaRail(key: String, title: Int, items: List<MediaIt
                         title = item.title,
                         posterUrl = item.posterUrl,
                         onClick = { onOpen(item) },
+                        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
                         subtitle = item.year,
                         modifier = Modifier.width(RailPoster),
                     )

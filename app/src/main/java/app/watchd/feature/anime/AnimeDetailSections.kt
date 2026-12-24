@@ -78,6 +78,8 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.QuickTarget
 import coil3.compose.AsyncImage
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -546,6 +548,9 @@ private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit
                     posterUrl = ref.coverUrl,
                     subtitle = ref.relation?.let(::humanize) ?: ref.format?.let(::humanize),
                     onClick = { shared.click { onOpen(ref) } },
+                    onLongClick = LocalQuickActions.current.let { quick ->
+                        { quick(QuickTarget.Anime(ref.id, ref.title, ref.coverUrl)) }
+                    },
                     imageModifier = shared.modifier,
                     modifier = Modifier.width(REF_WIDTH),
                 )
