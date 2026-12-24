@@ -1,0 +1,3 @@
+• The bottom navigation and search bars slide away as you scroll down and come back when you scroll up, so you see more
+• Search gives the screen to results: filters moved into a sheet, and library matches take one compact row
+• Titles without a poster no longer show their name twice
