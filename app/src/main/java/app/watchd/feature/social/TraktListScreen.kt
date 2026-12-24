@@ -14,7 +14,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +42,7 @@ import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.catalogCells
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.navigation.TraktListRoute
@@ -123,7 +123,7 @@ fun TraktListScreen(
             },
         )
     }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,

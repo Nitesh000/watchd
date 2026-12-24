@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +52,7 @@ import app.watchd.core.designsystem.component.TriStateChip
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.model.AnimeItem
 import java.time.Instant
@@ -74,7 +74,7 @@ fun AnimeBrowseScreen(
     val hideAdult by viewModel.hideAdult.collectAsStateWithLifecycle(initialValue = true)
     val results = viewModel.results.collectAsLazyPagingItems()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val now = Instant.now()
 
     Scaffold(

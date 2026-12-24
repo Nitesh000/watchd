@@ -109,7 +109,7 @@ private fun gradient(key: String): Bitmap {
     return bitmap
 }
 
-private val NAV_ITEMS = listOf(
+internal val NAV_ITEMS = listOf(
     FloatingNavItem("Continue", Symbols.Tv, Symbols.TvFilled),
     FloatingNavItem("Movies & TV", Symbols.Movie, Symbols.MovieFilled),
     FloatingNavItem("Anime", Symbols.AutoAwesome, Symbols.AutoAwesomeFilled),

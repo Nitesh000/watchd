@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -32,6 +31,7 @@ import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.navigation.PeopleRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -78,7 +78,7 @@ fun PeopleScreen(
     viewModel: PeopleViewModel = hiltViewModel(),
 ) {
     val people by viewModel.people.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val title = stringResource(if (viewModel.followers) R.string.social_followers else R.string.social_following)
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

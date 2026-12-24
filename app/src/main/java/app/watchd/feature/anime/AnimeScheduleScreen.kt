@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -46,7 +46,7 @@ fun AnimeScheduleScreen(
     viewModel: AnimeScheduleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val entries = state.byDay[state.selected].orEmpty()
 
     Scaffold(

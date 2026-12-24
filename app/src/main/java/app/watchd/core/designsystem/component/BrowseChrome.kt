@@ -2,6 +2,7 @@ package app.watchd.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +37,9 @@ import app.watchd.core.designsystem.icon.Symbols
 
 /**
  * The top of a browse screen: back, title and a filter button with the number of filters set,
- * plus an optional search field underneath.
+ * plus an optional search field underneath. The whole header collapses with [scrollBehavior]
+ * (use [rememberHeaderScrollBehavior]): it slides away as you scroll down and comes back on the
+ * first scroll up, the same on every screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +56,28 @@ fun BrowseTopBar(
     focusSearch: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Column(modifier) {
+    CollapsingHeader(scrollBehavior, modifier) {
+        BrowseHeaderContent(
+            title, onBack, filterCount, onOpenFilters, search, onSearchChange, searchHint, focusSearch, actions,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+@Suppress("LongParameterList")
+private fun BrowseHeaderContent(
+    title: String,
+    onBack: () -> Unit,
+    filterCount: Int,
+    onOpenFilters: (() -> Unit)?,
+    search: String?,
+    onSearchChange: ((String) -> Unit)?,
+    searchHint: String,
+    focusSearch: Boolean,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Column {
         TopAppBar(
             title = {
                 Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -77,8 +102,10 @@ fun BrowseTopBar(
                     )
                 }
             },
-            colors = transparentTopBarColors(),
-            scrollBehavior = scrollBehavior,
+            // The header's own backdrop handles the scrolled state (see CollapsingHeader).
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            // CollapsingHeader keeps the status bar inset.
+            windowInsets = WindowInsets(0),
         )
         if (search != null && onSearchChange != null) {
             val focus = remember { FocusRequester() }

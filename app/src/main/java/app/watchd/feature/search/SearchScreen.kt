@@ -8,17 +8,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -28,6 +26,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,10 +40,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -53,11 +58,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.database.LibraryEntity
 import app.watchd.core.designsystem.component.ChoiceChip
+import app.watchd.core.designsystem.component.CollapsingHeader
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.FilterSection
+import app.watchd.core.designsystem.component.FilterSheet
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeItem
 import app.watchd.core.model.MediaItem
@@ -95,49 +105,72 @@ fun SearchScreen(
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
-
-    Column(modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = viewModel::onQueryChange,
-            placeholder = { Text(stringResource(R.string.search_everything_hint)) },
-            singleLine = true,
-            leadingIcon = {
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
-                    Icon(
-                        Symbols.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                    )
-                }
-            },
-            trailingIcon = {
-                when {
-                    query.isNotEmpty() -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
-                        viewModel.onQueryChange("")
-                    }) {
-                        Icon(Symbols.Close, contentDescription = stringResource(R.string.search_clear))
-                    }
-                    voiceAvailable -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
-                        voice.launch(
-                            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                                .putExtra(
-                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
-                                ),
-                        )
-                    }) { Icon(Symbols.Mic, contentDescription = stringResource(R.string.search_voice)) }
-                }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {
-                keyboard?.hide()
-                viewModel.submit()
-            }),
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
+    // The search field hides while you scroll down through results and comes back on scroll up,
+    // like every other header (shared behaviour, see ScrollChrome).
+    val header = rememberHeaderScrollBehavior()
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    if (filtersOpen) {
+        SearchFilterSheet(
+            filters,
+            showManga,
+            onScope = viewModel::setScope,
+            onSort = viewModel::setSort,
+            onDismiss = { filtersOpen = false },
         )
+    }
 
-        LibraryMatches(local, onOpen = { match ->
+    Column(
+        modifier.fillMaxSize().statusBarsPadding().imePadding().nestedScroll(header.nestedScrollConnection),
+    ) {
+        // The screen already pads for the status bar.
+        CollapsingHeader(header, windowInsets = WindowInsets(0)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = viewModel::onQueryChange,
+                placeholder = { Text(stringResource(R.string.search_everything_hint)) },
+                singleLine = true,
+                leadingIcon = {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
+                        Icon(
+                            Symbols.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        when {
+                            query.isNotEmpty() -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                                viewModel.onQueryChange("")
+                            }) {
+                                Icon(Symbols.Close, contentDescription = stringResource(R.string.search_clear))
+                            }
+                            voiceAvailable -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                                voice.launch(
+                                    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                        .putExtra(
+                                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                                        ),
+                                )
+                            }) { Icon(Symbols.Mic, contentDescription = stringResource(R.string.search_voice)) }
+                        }
+                        // Type and sort live in a sheet, like the browse screens, so they never take
+                        // room from the results. The badge says how many are set.
+                        SearchFilterButton(filters.activeCount, onClick = { filtersOpen = true })
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    keyboard?.hide()
+                    viewModel.submit()
+                }),
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
+            )
+        }
+
+        val openMatch: (LibraryEntity) -> Unit = { match ->
             when (match.kind) {
                 "movie", "tv" -> onOpenTitle(
                     MediaItem(
@@ -159,60 +192,86 @@ fun SearchScreen(
                 "manga" -> openUrl(context, "https://anilist.co/manga/${match.externalId}")
                 else -> onOpenAnime(match.externalId, match.title, match.posterUrl)
             }
-        })
+        }
         when (val r = results) {
-            SearchResults.Idle -> RecentSearches(
-                recent,
-                onPick = viewModel::submit,
-                onRemove = viewModel::removeRecent,
-                onClear = viewModel::clearRecent,
-            )
-            SearchResults.Loading -> ResultGrid { items(SKELETON_COUNT) { PosterSkeleton() } }
-            is SearchResults.Error -> ErrorState(r.message, onRetry = { viewModel.submit() })
-            is SearchResults.Success -> {
-                val titles = r.items.filtered(filters)
-                val anime = r.anime.takeIf {
-                    filters.scope == SearchScope.All || filters.scope == SearchScope.Anime
-                }.orEmpty().sortedFor(filters.sort)
-                val manga = r.manga.takeIf {
-                    showManga && (filters.scope == SearchScope.All || filters.scope == SearchScope.Manga)
-                }.orEmpty().sortedFor(filters.sort)
-                SearchFilterChips(filters, showManga, viewModel::setScope, viewModel::setSort)
-                if (titles.isEmpty() && anime.isEmpty() && manga.isEmpty()) {
-                    MessageState(
-                        title = stringResource(R.string.search_no_results_title),
-                        body = stringResource(R.string.search_no_results_body, r.query),
-                        icon = Symbols.SearchOff,
-                    )
-                } else {
-                    val now = Instant.now()
-                    // Section titles only when more than one kind of result is showing.
-                    val titled = listOf(titles, anime, manga).count { it.isNotEmpty() } > 1
-                    ResultGrid {
-                        if (titled && titles.isNotEmpty()) sectionTitle(R.string.tab_movies_tv)
-                        items(titles, key = { "${it.type}-${it.tmdbId}" }) { item ->
-                            MediaPoster(item, onOpenTitle = {
-                                viewModel.submit(query)
-                                onOpenTitle(it)
-                            })
-                        }
-                        if (titled && anime.isNotEmpty()) sectionTitle(R.string.tab_anime)
-                        items(anime, key = { "anime-${it.aniListId}" }) { item ->
-                            AnimeCard(item, now, onOpen = {
-                                viewModel.submit(query)
-                                onOpenAnime(it.aniListId, it.title, it.coverUrl)
-                            })
-                        }
-                        if (titled && manga.isNotEmpty()) sectionTitle(R.string.tab_manga)
-                        items(manga, key = { "manga-${it.aniListId}" }) { item ->
-                            AnimeCard(item, now, onOpen = {
-                                viewModel.submit(query)
-                                onOpenAnime(it.aniListId, it.title, it.coverUrl)
-                            }, origin = "search-manga")
-                        }
-                    }
-                }
+            SearchResults.Idle -> {
+                LibraryMatches(local, onOpen = openMatch)
+                RecentSearches(
+                    recent,
+                    onPick = viewModel::submit,
+                    onRemove = viewModel::removeRecent,
+                    onClear = viewModel::clearRecent,
+                )
             }
+            SearchResults.Loading -> ResultGrid {
+                libraryRow(local, openMatch)
+                items(SKELETON_COUNT) { PosterSkeleton() }
+            }
+            is SearchResults.Error -> {
+                LibraryMatches(local, onOpen = openMatch)
+                ErrorState(r.message, onRetry = { viewModel.submit() })
+            }
+            is SearchResults.Success -> SearchSuccess(
+                results = r,
+                filters = filters,
+                showManga = showManga,
+                library = local,
+                onOpenMatch = openMatch,
+                onOpenTitle = {
+                    viewModel.submit(query)
+                    onOpenTitle(it)
+                },
+                onOpenAnime = { id, title, cover ->
+                    viewModel.submit(query)
+                    onOpenAnime(id, title, cover)
+                },
+            )
+        }
+    }
+}
+
+/** Results for a search. Library matches scroll with the results, so the results get the screen. */
+@Composable
+@Suppress("LongParameterList")
+internal fun SearchSuccess(
+    results: SearchResults.Success,
+    filters: SearchFilters,
+    showManga: Boolean,
+    library: List<LibraryEntity>,
+    onOpenMatch: (LibraryEntity) -> Unit,
+    onOpenTitle: (MediaItem) -> Unit,
+    onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit,
+    now: Instant = Instant.now(),
+) {
+    val titles = results.items.filtered(filters)
+    val anime = results.anime.takeIf {
+        filters.scope == SearchScope.All || filters.scope == SearchScope.Anime
+    }.orEmpty().sortedFor(filters.sort)
+    val manga = results.manga.takeIf {
+        showManga && (filters.scope == SearchScope.All || filters.scope == SearchScope.Manga)
+    }.orEmpty().sortedFor(filters.sort)
+    // Section titles only when more than one kind of result is showing.
+    val titled = listOf(titles, anime, manga).count { it.isNotEmpty() } > 1
+    ResultGrid {
+        libraryRow(library, onOpenMatch)
+        if (titles.isEmpty() && anime.isEmpty() && manga.isEmpty()) {
+            item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
+                MessageState(
+                    title = stringResource(R.string.search_no_results_title),
+                    body = stringResource(R.string.search_no_results_body, results.query),
+                    icon = Symbols.SearchOff,
+                )
+            }
+        }
+        if (titled && titles.isNotEmpty()) sectionTitle(R.string.tab_movies_tv)
+        items(titles, key = { "${it.type}-${it.tmdbId}" }) { item -> MediaPoster(item, onOpenTitle = onOpenTitle) }
+        if (titled && anime.isNotEmpty()) sectionTitle(R.string.tab_anime)
+        items(anime, key = { "anime-${it.aniListId}" }) { item ->
+            AnimeCard(item, now, onOpen = { onOpenAnime(it.aniListId, it.title, it.coverUrl) })
+        }
+        if (titled && manga.isNotEmpty()) sectionTitle(R.string.tab_manga)
+        items(manga, key = { "manga-${it.aniListId}" }) { item ->
+            AnimeCard(item, now, onOpen = { onOpenAnime(it.aniListId, it.title, it.coverUrl) }, origin = "search-manga")
         }
     }
 }
@@ -249,26 +308,56 @@ private fun List<AnimeItem>.sortedFor(sort: SearchSort): List<AnimeItem> = when 
     SearchSort.Newest -> sortedByDescending { it.nextAiringAt != null }
 }
 
-/** Type and sort chips, wrapped onto lines so every choice stays visible. */
-@OptIn(ExperimentalLayoutApi::class)
+private fun LazyGridScope.libraryRow(
+    matches: List<LibraryEntity>,
+    onOpen: (LibraryEntity) -> Unit,
+) {
+    if (matches.isEmpty()) return
+    item(key = "library", span = { GridItemSpan(maxLineSpan) }) {
+        // The grid already has side padding.
+        LibraryMatches(matches, onOpen = onOpen, edgePadding = 0.dp)
+    }
+}
+
+private val SearchFilters.activeCount: Int
+    get() = (if (scope != SearchScope.All) 1 else 0) + (if (sort != SearchSort.Relevance) 1 else 0)
+
 @Composable
-private fun SearchFilterChips(
+private fun SearchFilterButton(count: Int, onClick: () -> Unit) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick) {
+        BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
+            Icon(Symbols.Tune, contentDescription = stringResource(R.string.browse_filters))
+        }
+    }
+}
+
+/** Type and sort, in the same sheet the browse screens use. */
+@Composable
+private fun SearchFilterSheet(
     filters: SearchFilters,
     showManga: Boolean,
     onScope: (SearchScope) -> Unit,
     onSort: (SearchSort) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    FilterSheet(
+        title = stringResource(R.string.browse_filters),
+        onDismiss = onDismiss,
+        onReset = {
+            onScope(SearchScope.All)
+            onSort(SearchSort.Relevance)
+        },
+        resultsLabel = stringResource(R.string.browse_show_results),
     ) {
-        SearchScope.entries.filter { showManga || it != SearchScope.Manga }.forEach { scope ->
-            ChoiceChip(stringResource(scope.label()), filters.scope == scope, { onScope(scope) })
+        FilterSection(stringResource(R.string.filter_type)) {
+            SearchScope.entries.filter { showManga || it != SearchScope.Manga }.forEach { scope ->
+                ChoiceChip(stringResource(scope.label()), filters.scope == scope, { onScope(scope) })
+            }
         }
-        Box(Modifier.width(4.dp))
-        SearchSort.entries.forEach { sort ->
-            ChoiceChip(stringResource(sort.label()), filters.sort == sort, { onSort(sort) })
+        FilterSection(stringResource(R.string.filter_sort)) {
+            SearchSort.entries.forEach { sort ->
+                ChoiceChip(stringResource(sort.label()), filters.sort == sort, { onSort(sort) })
+            }
         }
     }
 }

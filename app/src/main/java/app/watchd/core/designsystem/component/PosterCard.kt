@@ -217,11 +217,19 @@ private fun PosterImage(
             modifier = modifier,
         )
     } else {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(12.dp),
+        // No artwork: a gradient in the theme's colours. The card already shows the title.
+        val colors = MaterialTheme.colorScheme
+        Box(
+            modifier.background(
+                Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer)),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Symbols.Movie,
+                contentDescription = title,
+                tint = colors.onPrimaryContainer.copy(alpha = NO_ART_ICON_ALPHA),
+                modifier = Modifier.size(36.dp),
             )
         }
     }
@@ -308,3 +316,5 @@ fun RailPosterSkeleton(modifier: Modifier = Modifier) {
         }
     }
 }
+
+private const val NO_ART_ICON_ALPHA = 0.5f

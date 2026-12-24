@@ -19,7 +19,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.show
 import app.watchd.feature.social.Composer
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -72,7 +72,7 @@ fun DiscussionsScreen(
     viewModel: DiscussionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val listState = rememberLazyListState()
     LoadMoreEffect(listState, viewModel::loadMore)
     val title = viewModel.route.title.ifBlank { stringResource(R.string.discussion_title) }
@@ -128,7 +128,7 @@ fun ThreadScreen(
             snackbar.show(failedText, SnackbarTone.Error)
         }
     }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val listState = rememberLazyListState()
     LoadMoreEffect(listState, viewModel::loadMore)
     val canPost = viewModel.signedIn && state.thread?.locked == false
