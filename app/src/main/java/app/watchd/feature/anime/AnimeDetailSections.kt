@@ -32,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -49,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -329,7 +331,7 @@ private fun Description(text: String) {
 }
 
 @Composable
-private fun Streaming(links: List<AnimeLink>, onOpenUrl: (String) -> Unit) {
+internal fun Streaming(links: List<AnimeLink>, onOpenUrl: (String) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.anime_where_to_watch))
         LazyRow(
@@ -341,7 +343,16 @@ private fun Streaming(links: List<AnimeLink>, onOpenUrl: (String) -> Unit) {
                     onClick = { onOpenUrl(link.url) },
                     label = { Text(link.site) },
                     leadingIcon = link.iconUrl?.let { icon ->
-                        { AsyncImage(icon, null, modifier = Modifier.size(18.dp)) }
+                        {
+                            // AniList's link icons are white glyphs: tint them with the chip's
+                            // icon colour so they follow the palette and show on light themes.
+                            AsyncImage(
+                                model = icon,
+                                contentDescription = null,
+                                colorFilter = ColorFilter.tint(LocalContentColor.current),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     },
                 )
             }

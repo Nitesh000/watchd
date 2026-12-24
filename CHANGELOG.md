@@ -4,6 +4,12 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.2] - versionCode 14
+
+### Fixed
+
+- The streaming service icons under "Where to watch" on anime pages (Netflix, HIDIVE, Crunchyroll and others) take your palette's accent colour instead of staying white, so they match the theme and show up on light themes.
+
 ## [0.6.1] - versionCode 13
 
 A warmer look out of the box, and a smoother Anime tab.
