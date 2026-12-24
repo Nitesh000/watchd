@@ -45,6 +45,9 @@ data class TraktUser(
     val vip: Boolean = false,
     val images: TraktUserImages? = null,
     @SerialName("vip_cover_image") val vipCoverImage: String? = null,
+    val private: Boolean = false,
+    /** The profile's address: can differ from [username] (spaces, capitals). */
+    val ids: TraktUserIds? = null,
 )
 
 @Serializable

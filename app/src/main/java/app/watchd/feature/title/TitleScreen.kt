@@ -34,6 +34,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdPullToRefresh
@@ -61,6 +62,7 @@ fun TitleScreen(
     modifier: Modifier = Modifier,
     onOpenPerson: (Person) -> Unit = {},
     onOpenEpisode: (showTmdbId: Long, season: Int, number: Int, showTitle: String) -> Unit = { _, _, _, _ -> },
+    onOpenUser: (SocialUser) -> Unit = {},
     viewModel: TitleViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
@@ -68,7 +70,7 @@ fun TitleScreen(
     val comments by commentsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = rememberLatestSnackbar()
-    val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting)
+    val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting, onOpenUser)
     LaunchedEffect(state.commentTarget, state.watched, state.watchStateKnown) {
         val target = state.commentTarget
         if (target != null && state.watchStateKnown) commentsViewModel.bind(target, state.watched)

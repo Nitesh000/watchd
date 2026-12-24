@@ -120,6 +120,8 @@ data class AnimeReview(
     val author: String?,
     val authorAvatar: String?,
     val url: String?,
+    /** The reviewer's AniList user id, to open their profile. */
+    val authorId: Long? = null,
 )
 
 data class AnimeDetails(

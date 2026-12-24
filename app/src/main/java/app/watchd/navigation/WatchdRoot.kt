@@ -512,6 +512,7 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
             onOpenGenre = { genre, manga -> navController.navigate(AnimeBrowseRoute(genre = genre, manga = manga)) },
             onOpenDiscussions = { id, title -> navController.navigate(DiscussionsRoute(id, title)) },
+            onOpenUser = navController::openUser,
             onOpenVoiceActor = { character ->
                 character.voiceActorId?.let { id ->
                     navController.navigate(
@@ -598,6 +599,7 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onOpenPerson = { person ->
                 navController.navigate(PersonRoute(PersonSource.Tmdb.name, person.id, person.name, person.profileUrl))
             },
+            onOpenUser = navController::openUser,
         )
     }
     episodePages(navController)
@@ -627,6 +629,7 @@ private fun NavGraphBuilder.episodePages(navController: NavController) {
                     popUpTo<EpisodeRoute> { inclusive = true }
                 }
             },
+            onOpenUser = navController::openUser,
         )
     }
 }

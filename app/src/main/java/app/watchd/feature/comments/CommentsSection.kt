@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -63,6 +64,8 @@ data class CommentActions(
     val onReport: (Comment) -> Unit,
     val onBlock: (Comment) -> Unit,
     val onLoadMore: () -> Unit,
+    /** Opens the commenter's profile. */
+    val onOpenUser: (Comment) -> Unit = {},
 )
 
 private const val SKELETON_COMMENTS = 3
@@ -177,6 +180,7 @@ private fun CommentCard(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
+                    onClick = { actions.onOpenUser(comment) },
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     modifier = Modifier.size(32.dp),
@@ -193,7 +197,10 @@ private fun CommentCard(
                         }
                     }
                 }
-                Column(Modifier.weight(1f)) {
+                // The name opens their profile too.
+                Column(
+                    Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable { actions.onOpenUser(comment) },
+                ) {
                     Text(
                         text = comment.displayName ?: comment.username,
                         style = MaterialTheme.typography.labelLarge,

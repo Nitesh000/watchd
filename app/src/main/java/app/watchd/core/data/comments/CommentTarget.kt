@@ -20,6 +20,8 @@ data class Comment(
     val displayName: String?,
     val avatarUrl: String?,
     val userRating: Int?,
+    /** The commenter's Trakt profile slug, to open their profile. */
+    val userSlug: String? = null,
 ) {
     /** Trakt also supports inline [spoiler]...[/spoiler] tags. */
     val hasInlineSpoiler: Boolean get() = SPOILER_TAG.containsMatchIn(text)
