@@ -11,6 +11,13 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 - Settings, Trailers: "Play trailers in Watchd" (on by default). Turn it off to open trailers in the YouTube app.
 - Your AniList card: tap the progress ("Ep 15 of 52") to jump straight to any episode or chapter with a slider or by typing the number, instead of tapping + over and over.
 
+- Settings, Content: "Anime & manga". Turn it off and Watchd is just for movies and TV: the Anime tab, anime and manga in search, the Continue filter, AniList Planning in the watchlist, anime in Calendar, Stats and Community, MyAnimeList import and export, and every AniList sign-in prompt go away. Your AniList sign-in stays saved for when you turn it back on.
+- AniList reviews in the app: open a review to read it in full (spoilers hidden until you tap), vote it helpful or not, and write your own from the Reviews heading on an anime or manga page.
+- Tap a tag on an anime or manga page to browse other titles with that tag.
+
+### Fixed
+- Trakt profiles no longer show 0 movies, shows, episodes and hours: Trakt only gives its totals to VIP members, so Watchd now counts them from what the person has watched.
+
 ### Changed
 - Custom lists on the Your AniList card are a small button beside the status (with a count of the lists the title is on), opening a sheet to tick lists or make a new one, instead of a row of chips.
 

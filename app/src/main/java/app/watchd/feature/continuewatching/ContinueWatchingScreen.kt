@@ -41,6 +41,7 @@ import app.watchd.core.data.settings.ContinueFilter
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.designsystem.component.EditorialHeader
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
@@ -172,6 +173,7 @@ internal fun ContinueContent(
     onHide: (app.watchd.core.database.UpNextEntity) -> Unit = {},
 ) {
     val loadingEmpty = state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty()
+    val anime = LocalDisplayPrefs.current.anime
     val allEmpty = !state.firstLoad && state.upNext.isEmpty() && state.upcoming.isEmpty() && state.watchlist.isEmpty()
     LazyColumn(
         contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
@@ -179,14 +181,17 @@ internal fun ContinueContent(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header") { ContinueHeader(now) }
-        item(key = "filter") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)) {
-                PillToggle(
-                    options = ContinueFilter.entries.map { stringResource(it.label()) },
-                    selectedIndex = state.filter.ordinal,
-                    onSelect = { onFilter(ContinueFilter.entries[it]) },
-                    icons = listOf(TagSymbols.Apps, Symbols.Movie, Symbols.AutoAwesome),
-                )
+        // With anime turned off there's nothing to split, so no filter.
+        if (anime) {
+            item(key = "filter") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)) {
+                    PillToggle(
+                        options = ContinueFilter.entries.map { stringResource(it.label()) },
+                        selectedIndex = state.filter.ordinal,
+                        onSelect = { onFilter(ContinueFilter.entries[it]) },
+                        icons = listOf(TagSymbols.Apps, Symbols.Movie, Symbols.AutoAwesome),
+                    )
+                }
             }
         }
         when {

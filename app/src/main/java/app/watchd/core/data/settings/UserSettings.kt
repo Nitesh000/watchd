@@ -107,11 +107,20 @@ data class UserSettings(
     val widgetTranslucent: Boolean = false,
     /** Play trailers in the app; off opens them in YouTube. */
     val inAppTrailers: Boolean = true,
+    /**
+     * Anime and manga at all. Off, Watchd is for movies and TV only: no Anime tab, no anime in
+     * search, lists or stats, and AniList counts as signed out (the sign-in stays saved).
+     */
+    val animeEnabled: Boolean = true,
 ) {
+    /** The Anime tab shows only while anime is on; Movies & TV then can't be hidden. */
+    val animeTabVisible: Boolean get() = animeEnabled && showAnimeTab
+    val moviesTvTabVisible: Boolean get() = showMoviesTvTab || !animeTabVisible
+
     /** The start tab, falling back to Continue when the chosen tab is hidden. */
     val effectiveStartTab: StartTab get() = when {
-        startTab == StartTab.MoviesTv && !showMoviesTvTab -> StartTab.Continue
-        startTab == StartTab.Anime && !showAnimeTab -> StartTab.Continue
+        startTab == StartTab.MoviesTv && !moviesTvTabVisible -> StartTab.Continue
+        startTab == StartTab.Anime && !animeTabVisible -> StartTab.Continue
         else -> startTab
     }
 
@@ -122,5 +131,6 @@ data class UserSettings(
         showRatings,
         progressStyle,
         inAppTrailers,
+        animeEnabled,
     )
 }

@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.data.watchlist.WatchlistEntry
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
@@ -112,7 +113,7 @@ fun ProfileScreen(
             item(key = "actions") {
                 ProfileActions(
                     showStats = state.signedIn,
-                    aniListConfigured = aniList.configured,
+                    aniListConfigured = aniList.configured && LocalDisplayPrefs.current.anime,
                     aniListSignedIn = aniListSession != null,
                     onOpenStats = onOpenStats,
                     onOpenLibrary = onOpenLibrary,

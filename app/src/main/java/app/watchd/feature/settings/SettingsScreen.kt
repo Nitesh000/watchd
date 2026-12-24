@@ -137,8 +137,9 @@ fun SettingsCategoryScreen(
             when (category) {
                 SettingsCategory.Accounts -> {
                     if (viewModel.traktConfigured) item(key = "trakt") { TraktAccountRow(session, viewModel) }
-                    aniListAccountItems(aniListViewModel)
-                    if (session != null && aniListSession != null) {
+                    // With anime off, AniList isn't needed: no account row and no identity choice.
+                    if (s.animeEnabled) aniListAccountItems(aniListViewModel)
+                    if (s.animeEnabled && session != null && aniListSession != null) {
                         section(R.string.settings_profile_identity)
                         item(key = "profile-identity") {
                             ProfileIdentityPicker(s.profileIdentity, viewModel::setProfileIdentity)
@@ -153,7 +154,7 @@ fun SettingsCategoryScreen(
                     blockedItems(blocked, dataViewModel::unblock)
                 }
                 SettingsCategory.Sync -> syncItems(s, viewModel, dataViewModel::syncNow)
-                SettingsCategory.Data -> dataItems(dataActions, job, autoBackup)
+                SettingsCategory.Data -> dataItems(dataActions, job, autoBackup, s.animeEnabled)
                 SettingsCategory.Privacy -> privacyItems(s, viewModel, snackbar)
             }
         }
@@ -327,6 +328,11 @@ private fun VibrationPicker(selected: VibrationLevel, onSelect: (VibrationLevel)
 }
 
 private fun LazyListScope.contentItems(s: UserSettings, viewModel: SettingsViewModel) {
+    item(key = "anime-enabled") {
+        SwitchRow(R.string.settings_anime_enabled, R.string.settings_anime_enabled_summary, s.animeEnabled) { on ->
+            viewModel.update { setAnimeEnabled(on) }
+        }
+    }
     item {
         SwitchRow(
             R.string.settings_spoiler_safe,

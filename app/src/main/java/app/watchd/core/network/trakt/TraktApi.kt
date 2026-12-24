@@ -181,6 +181,19 @@ interface TraktApi {
     @GET("users/{id}/stats")
     suspend fun userStats(@Path("id") id: String): TraktStats
 
+    /** What a user has watched; with "full" each title carries its runtime. */
+    @GET("users/{id}/watched/movies")
+    suspend fun userWatchedMovies(
+        @Path("id") id: String,
+        @Query("extended") extended: String = "full",
+    ): List<TraktWatchedMovie>
+
+    @GET("users/{id}/watched/shows")
+    suspend fun userWatchedShows(
+        @Path("id") id: String,
+        @Query("extended") extended: String = "full,noseasons",
+    ): List<TraktWatchedShow>
+
     @GET("users/{id}/followers")
     suspend fun followers(@Path("id") id: String, @Query("extended") extended: String = "full"): List<TraktFollow>
 

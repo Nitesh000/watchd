@@ -338,7 +338,10 @@ private fun SearchFilterSheet(
         resultsLabel = stringResource(R.string.browse_show_results),
     ) {
         FilterSection(stringResource(R.string.filter_type)) {
-            SearchScope.entries.filter { showManga || it != SearchScope.Manga }.forEach { scope ->
+            val anime = LocalDisplayPrefs.current.anime
+            SearchScope.entries.filter {
+                (showManga || it != SearchScope.Manga) && (anime || it != SearchScope.Anime)
+            }.forEach { scope ->
                 ChoiceChip(stringResource(scope.label()), filters.scope == scope, { onScope(scope) })
             }
         }
@@ -377,7 +380,12 @@ private fun MoreFilters(showManga: Boolean, onOpen: (SearchScope) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SearchScope.entries.filter { it != SearchScope.All && (showManga || it != SearchScope.Manga) }
+                val anime = LocalDisplayPrefs.current.anime
+                SearchScope.entries.filter {
+                    it != SearchScope.All &&
+                        (showManga || it != SearchScope.Manga) &&
+                        (anime || it != SearchScope.Anime)
+                }
                     .forEach { scope ->
                         FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onOpen(scope) }) {
                             Text(stringResource(scope.label()))

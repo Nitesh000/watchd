@@ -67,6 +67,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setWidgetTranslucent(on: Boolean) = dataStore.edit { it[Keys.WidgetTranslucent] = on }
 
     suspend fun setInAppTrailers(on: Boolean) = dataStore.edit { it[Keys.InAppTrailers] = on }
+    suspend fun setAnimeEnabled(on: Boolean) = dataStore.edit { it[Keys.AnimeEnabled] = on }
     suspend fun setCatalogLayout(layout: CatalogLayout) = dataStore.edit { it[Keys.CatalogLayout] = layout.name }
     suspend fun setShowRatings(enabled: Boolean) = dataStore.edit { it[Keys.ShowRatings] = enabled }
 
@@ -121,6 +122,7 @@ private fun Preferences.toSettings(): UserSettings {
         widgetMode = enumOr(this[Keys.WidgetMode], defaults.widgetMode),
         widgetTranslucent = getOr(Keys.WidgetTranslucent, defaults.widgetTranslucent),
         inAppTrailers = getOr(Keys.InAppTrailers, defaults.inAppTrailers),
+        animeEnabled = getOr(Keys.AnimeEnabled, defaults.animeEnabled),
         catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
         showRatings = getOr(Keys.ShowRatings, defaults.showRatings),
         syncAniListProgress = getOr(Keys.SyncAniList, defaults.syncAniListProgress),
@@ -167,6 +169,7 @@ private object Keys {
     val WidgetMode = stringPreferencesKey("widget_mode")
     val WidgetTranslucent = booleanPreferencesKey("widget_translucent")
     val InAppTrailers = booleanPreferencesKey("in_app_trailers")
+    val AnimeEnabled = booleanPreferencesKey("anime_enabled")
     val CatalogLayout = stringPreferencesKey("catalog_layout")
     val ShowRatings = booleanPreferencesKey("show_ratings")
     val SyncAniList = booleanPreferencesKey("sync_anilist_progress")

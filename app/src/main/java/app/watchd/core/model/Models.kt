@@ -136,6 +136,8 @@ data class AnimeReview(
     val url: String?,
     /** The reviewer's AniList user id, to open their profile. */
     val authorId: Long? = null,
+    /** Your vote on it: 1 helpful, -1 not, 0 none. */
+    val mine: Int = 0,
 )
 
 data class AnimeDetails(

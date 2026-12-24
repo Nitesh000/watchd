@@ -34,6 +34,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -86,6 +87,7 @@ import app.watchd.core.model.RecommendationVote
 import app.watchd.core.model.Video
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
+import app.watchd.feature.review.WriteReviewButton
 import app.watchd.feature.video.TrailerRow
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
@@ -268,6 +270,10 @@ internal fun LazyListScope.animeSections(
     onOpenGenre: (String) -> Unit,
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     onOpenReviewer: (AnimeReview) -> Unit = {},
+    onOpenTag: (String) -> Unit = {},
+    onOpenReview: (Long) -> Unit = {},
+    /** Signed in to AniList: write a review of this title. */
+    onWriteReview: (() -> Unit)? = null,
     /** Signed in to AniList: heart characters and vote on recommendations. */
     onToggleFavourite: ((AnimeCharacter) -> Unit)? = null,
     onRateRecommendation: ((AnimeRef, Boolean) -> Unit)? = null,
@@ -276,7 +282,11 @@ internal fun LazyListScope.animeSections(
     if (details.streamingLinks.isNotEmpty()) item(key = "streaming") { Streaming(details.streamingLinks, onOpenUrl) }
     if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
     if (details.statusDistribution.isNotEmpty()) item(key = "status") { StatusBar(details.statusDistribution) }
-    if (details.tags.isNotEmpty()) item(key = "tags") { Tags(details.tags, showSpoilerTags, onToggleSpoilerTags) }
+    if (details.tags.isNotEmpty()) {
+        item(key = "tags") {
+            Tags(details.tags, showSpoilerTags, onToggleSpoilerTags, onOpenTag)
+        }
+    }
     if (details.characters.isNotEmpty()) {
         item(key = "characters") {
             Characters(details.characters, onOpenVoiceActor, onToggleFavourite)
@@ -290,7 +300,9 @@ internal fun LazyListScope.animeSections(
             Recommendations(details.recommendations, onOpenAnime, onRateRecommendation)
         }
     }
-    if (details.reviews.isNotEmpty()) item(key = "reviews") { Reviews(details.reviews, onOpenUrl, onOpenReviewer) }
+    if (details.reviews.isNotEmpty() || onWriteReview != null) {
+        item(key = "reviews") { Reviews(details.reviews, onOpenReview, onOpenReviewer, onWriteReview) }
+    }
     item(key = "attribution") {
         Column(Modifier.padding(16.dp)) {
             details.siteUrl?.let { url ->
@@ -476,7 +488,12 @@ private fun statusLabel(key: String): String = stringResource(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: () -> Unit) {
+private fun Tags(
+    tags: List<AnimeTag>,
+    showSpoilers: Boolean,
+    onToggleSpoilers: () -> Unit,
+    onOpenTag: (String) -> Unit,
+) {
     val visible = tags.filter { showSpoilers || !it.spoiler }
     Column {
         SectionHeader(stringResource(R.string.anime_tags))
@@ -485,7 +502,9 @@ private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: 
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(horizontal = 16.dp).animateContentSize(),
         ) {
-            visible.forEach { tag -> TagMeter(tag.name, tag.rank, tag.spoiler, category = tag.category) }
+            visible.forEach { tag ->
+                TagMeter(tag.name, tag.rank, tag.spoiler, category = tag.category, onClick = { onOpenTag(tag.name) })
+            }
         }
         if (tags.any { it.spoiler }) {
             FilterChip(
@@ -718,22 +737,37 @@ private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit
 }
 
 @Composable
-private fun Reviews(reviews: List<AnimeReview>, onOpenUrl: (String) -> Unit, onOpenReviewer: (AnimeReview) -> Unit) {
+private fun Reviews(
+    reviews: List<AnimeReview>,
+    onOpenReview: (Long) -> Unit,
+    onOpenReviewer: (AnimeReview) -> Unit,
+    onWriteReview: (() -> Unit)?,
+) {
     Column {
-        SectionHeader(stringResource(R.string.anime_reviews))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.weight(1f)) { SectionHeader(stringResource(R.string.anime_reviews)) }
+            onWriteReview?.let { WriteReviewButton(it, Modifier.padding(end = 8.dp, top = 12.dp)) }
+        }
+        if (reviews.isNotEmpty()) ReviewRow(reviews, onOpenReview, onOpenReviewer)
+    }
+}
+
+@Composable
+private fun ReviewRow(reviews: List<AnimeReview>, onOpenReview: (Long) -> Unit, onOpenReviewer: (AnimeReview) -> Unit) {
+    Column {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(reviews, key = { it.id }) { review -> ReviewCard(review, onOpenUrl, onOpenReviewer) }
+            items(reviews, key = { it.id }) { review -> ReviewCard(review, onOpenReview, onOpenReviewer) }
         }
     }
 }
 
 @Composable
-private fun ReviewCard(review: AnimeReview, onOpenUrl: (String) -> Unit, onOpenReviewer: (AnimeReview) -> Unit) {
+private fun ReviewCard(review: AnimeReview, onOpenReview: (Long) -> Unit, onOpenReviewer: (AnimeReview) -> Unit) {
     Card(
-        onClick = { review.url?.let(onOpenUrl) },
+        onClick = { onOpenReview(review.id) },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.width(REVIEW_WIDTH),
     ) {
@@ -763,9 +797,19 @@ private fun ReviewCard(review: AnimeReview, onOpenUrl: (String) -> Unit, onOpenR
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Symbols.ThumbUp, null, modifier = Modifier.size(14.dp))
+                Icon(
+                    Symbols.ThumbUp,
+                    null,
+                    tint = if (review.mine > 0) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    modifier = Modifier.size(14.dp),
+                )
                 Text("${review.upVotes}", style = MaterialTheme.typography.labelMedium)
-                Icon(Symbols.ThumbDown, null, modifier = Modifier.size(14.dp))
+                Icon(
+                    Symbols.ThumbDown,
+                    null,
+                    tint = if (review.mine < 0) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    modifier = Modifier.size(14.dp),
+                )
                 Text("${review.downVotes}", style = MaterialTheme.typography.labelMedium)
             }
         }

@@ -82,7 +82,7 @@ class ContinueWatchingViewModel @Inject constructor(
         progress.watchlist(),
         combine(settings.settings, transient, animeIds, ::Triple),
     ) { signedIn, upNext, upcoming, watchlist, (userSettings, t, anime) ->
-        val filter = userSettings.continueFilter
+        val filter = if (userSettings.animeEnabled) userSettings.continueFilter else ContinueFilter.All
         val watchingIds = upNext.mapTo(HashSet()) { it.showTraktId }
         fun keepShow(tmdbId: Long?) = when (filter) {
             ContinueFilter.All -> true

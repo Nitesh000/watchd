@@ -5,6 +5,7 @@ import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.data.auth.AniListAuthStore
 import app.watchd.core.data.auth.TraktAuthRepository
+import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.anilist.AniActivity
@@ -22,12 +23,15 @@ import app.watchd.core.network.trakt.TraktProfile
 import app.watchd.core.network.trakt.TraktSyncItems
 import app.watchd.core.network.trakt.TraktSyncMovie
 import app.watchd.core.network.trakt.TraktSyncShow
+import app.watchd.core.network.trakt.TraktWatchedMovie
+import app.watchd.core.network.trakt.TraktWatchedShow
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import retrofit2.HttpException
@@ -40,6 +44,7 @@ class SocialRepository @Inject constructor(
     private val traktAuth: TraktAuthRepository,
     private val aniList: AniListApi,
     private val aniListAuth: AniListAuthStore,
+    private val settings: SettingsRepository,
 ) {
     val traktSignedIn: Boolean get() = traktAuth.session.value != null
 
@@ -63,7 +68,7 @@ class SocialRepository @Inject constructor(
             if (e.code() !in PRIVATE_CODES) throw e
             return@coroutineScope UserProfile(user, null, null, false, false, me.await() == id, null)
         }
-        val stats = runCatching { trakt.userStats(id) }.getOrNull()
+        val stats = traktStats(id)
         val myFollowing = if (traktSignedIn) {
             runCatching {
                 trakt.following("me")
@@ -86,15 +91,28 @@ class SocialRepository @Inject constructor(
             following = myFollowing.any { it.user.ids.slug == slug },
             followsYou = myFollowers.any { it.user.ids.slug == slug },
             isMe = me.await() == slug,
-            stats = stats?.let {
-                UserStats(
-                    movies = it.movies.watched,
-                    shows = it.shows.watched,
-                    episodes = it.episodes.watched,
-                    minutes = it.movies.minutes + it.episodes.minutes,
-                )
-            },
+            stats = stats,
         )
+    }
+
+    /**
+     * Trakt's totals, which only VIP members get: everyone else's come back as zeros. Then the
+     * numbers are counted from what the user has watched instead (public unless the profile is
+     * private).
+     */
+    private suspend fun traktStats(id: String): UserStats? = coroutineScope {
+        val totals = runCatching { trakt.userStats(id) }.getOrNull()
+        if (totals != null && (totals.movies.watched > 0 || totals.episodes.watched > 0)) {
+            return@coroutineScope UserStats(
+                movies = totals.movies.watched,
+                shows = totals.shows.watched,
+                episodes = totals.episodes.watched,
+                minutes = totals.movies.minutes + totals.episodes.minutes,
+            )
+        }
+        val movies = async { runCatching { trakt.userWatchedMovies(id) }.getOrNull() }
+        val shows = async { runCatching { trakt.userWatchedShows(id) }.getOrNull() }
+        countedStats(movies.await(), shows.await()) ?: totals?.let { UserStats(movies = 0, shows = 0) }
     }
 
     private suspend fun aniListProfile(id: String, name: String): UserProfile {
@@ -177,7 +195,10 @@ class SocialRepository @Inject constructor(
 
     /** AniList searches by name; Trakt has no user search, so it looks up the exact username. */
     suspend fun search(query: String): List<SocialUser> = coroutineScope {
+        val anime = settings.settings.first().animeEnabled
         val ani = async {
+            // With anime off, AniList people stay out of it.
+            if (!anime) return@async emptyList()
             val vars = buildJsonObject { put("search", query) }
             runCatching { aniList.users(GraphQlRequest(AniListQueries.SEARCH_USERS, vars)).orThrow().page?.users }
                 .getOrNull().orEmpty().filterNotNull().map { it.toSocial() }
@@ -432,3 +453,17 @@ internal fun plainText(text: String): String = text
     .replace("&quot;", "\"").replace("&#039;", "'").replace("&amp;", "&")
     .replace(Regex("\n{3,}"), "\n\n")
     .trim()
+
+/** Totals worked out from watched lists: each play times the runtime (episodes use the show's). */
+internal fun countedStats(movies: List<TraktWatchedMovie>?, shows: List<TraktWatchedShow>?): UserStats? {
+    if (movies == null && shows == null) return null
+    val m = movies.orEmpty()
+    val s = shows.orEmpty()
+    return UserStats(
+        movies = m.size,
+        shows = s.size,
+        episodes = s.sumOf { it.plays },
+        minutes = m.sumOf { it.plays.toLong() * (it.movie.runtime ?: 0) } +
+            s.sumOf { it.plays.toLong() * (it.show.runtime ?: 0) },
+    )
+}

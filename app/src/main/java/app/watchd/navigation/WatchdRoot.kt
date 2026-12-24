@@ -94,6 +94,8 @@ import app.watchd.feature.profile.ProfileListScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.quick.QuickActionsHost
 import app.watchd.feature.quick.QuickTarget
+import app.watchd.feature.review.ReviewScreen
+import app.watchd.feature.review.WriteReviewScreen
 import app.watchd.feature.search.SearchScope
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.AboutScreen
@@ -417,6 +419,7 @@ private fun NavGraphBuilder.graph(navController: NavController) {
     personPage(navController)
     animePage(navController)
     socialPages(navController)
+    reviewPages(navController)
     timelinePages(navController)
 }
 
@@ -511,6 +514,9 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             onBack = navController::navigateUp,
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
             onOpenGenre = { genre, manga -> navController.navigate(AnimeBrowseRoute(genre = genre, manga = manga)) },
+            onOpenTag = { tag, manga -> navController.navigate(AnimeBrowseRoute(tag = tag, manga = manga)) },
+            onOpenReview = { navController.navigate(ReviewRoute(it)) },
+            onWriteReview = { id, title -> navController.navigate(WriteReviewRoute(id, title)) },
             onOpenDiscussions = { id, title, manga -> navController.navigate(DiscussionsRoute(id, title, manga)) },
             onOpenUser = navController::openUser,
             onOpenVoiceActor = { character ->
@@ -804,5 +810,24 @@ private fun browseRoute(scope: SearchScope, query: String): Any {
         SearchScope.Anime -> AnimeBrowseRoute(query = text)
         SearchScope.Manga -> AnimeBrowseRoute(manga = true, query = text)
         SearchScope.Movies, SearchScope.All -> MediaBrowseRoute(MediaType.Movie.name, query = text)
+    }
+}
+
+/** AniList reviews: one in full, and writing your own. */
+private fun NavGraphBuilder.reviewPages(navController: NavController) {
+    destination<ReviewRoute> {
+        ReviewScreen(
+            onBack = navController::navigateUp,
+            onOpenUser = navController::openUser,
+            onOpenMedia = { id, _ -> navController.navigate(AnimeDetailRoute(id, "", null)) },
+        )
+    }
+    destination<WriteReviewRoute> {
+        WriteReviewScreen(
+            onBack = navController::navigateUp,
+            onOpenReview = { id ->
+                navController.navigate(ReviewRoute(id)) { popUpTo<WriteReviewRoute> { inclusive = true } }
+            },
+        )
     }
 }

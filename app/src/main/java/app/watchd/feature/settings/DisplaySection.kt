@@ -72,7 +72,7 @@ internal fun LazyListScope.displayItems(s: UserSettings, viewModel: DisplaySetti
             TabSections(s, viewModel)
             FilterSection(stringResource(R.string.display_start_tab)) {
                 StartTab.entries.filter {
-                    (it != StartTab.MoviesTv || s.showMoviesTvTab) && (it != StartTab.Anime || s.showAnimeTab)
+                    (it != StartTab.MoviesTv || s.moviesTvTabVisible) && (it != StartTab.Anime || s.animeTabVisible)
                 }.forEach { tab ->
                     ChoiceChip(stringResource(tab.label()), s.effectiveStartTab == tab, { viewModel.setStartTab(tab) })
                 }
@@ -84,6 +84,8 @@ internal fun LazyListScope.displayItems(s: UserSettings, viewModel: DisplaySetti
 /** Which tabs show, and manga in the Anime tab. */
 @Composable
 private fun TabSections(s: UserSettings, viewModel: DisplaySettingsViewModel) {
+    // With anime off there's only Movies & TV: nothing to choose.
+    if (!s.animeEnabled) return
     FilterSection(stringResource(R.string.display_tabs)) {
         ChoiceChip(stringResource(R.string.tab_movies_tv), s.showMoviesTvTab, {
             viewModel.setShowMoviesTvTab(!s.showMoviesTvTab)

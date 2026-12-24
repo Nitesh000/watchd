@@ -76,8 +76,8 @@ class MainActivity : ComponentActivity() {
                     WatchdHaptics(settings.vibration, settings.tapVibration) {
                         WatchdRoot(
                             startTab = startTab,
-                            showMoviesTv = settings.showMoviesTvTab,
-                            showAnime = settings.showAnimeTab,
+                            showMoviesTv = settings.moviesTvTabVisible,
+                            showAnime = settings.animeTabVisible,
                             deepLinks = deepLinks.receiveAsFlow(),
                         )
                     }
