@@ -4,6 +4,13 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Changed
+- One scroll behaviour for the app's chrome. The floating navigation slides away as you scroll down any tab and comes back when you scroll up or reach the end. Browse and search headers, search field included, do the same.
+- Search gives the screen to results: type and sort moved into a filter sheet behind a button in the search field (with a count of filters set), and "In your library" is a single row of compact cards that scrolls with the results.
+
+### Fixed
+- A title without a poster showed its name twice; it now shows a themed placeholder.
+
 ## [0.6.4] - versionCode 16
 
 ### Changed

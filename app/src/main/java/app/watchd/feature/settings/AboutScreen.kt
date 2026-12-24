@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,6 +42,7 @@ import app.watchd.R
 import app.watchd.core.common.Links
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ScreenGutter
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.title.openUrl
 
@@ -61,7 +61,7 @@ private val CREDITS = listOf(
 @Composable
 fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,

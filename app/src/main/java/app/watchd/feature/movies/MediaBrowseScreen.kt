@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +28,7 @@ import app.watchd.core.designsystem.component.FilterSheet
 import app.watchd.core.designsystem.component.TriState
 import app.watchd.core.designsystem.component.TriStateChip
 import app.watchd.core.designsystem.component.currentLocale
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
@@ -51,7 +51,7 @@ fun MediaBrowseScreen(
     val genres by viewModel.genres.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val locale = currentLocale()
 
     Scaffold(

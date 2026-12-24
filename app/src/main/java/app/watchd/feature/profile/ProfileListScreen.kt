@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.model.MediaItem
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,7 +45,7 @@ fun ProfileListScreen(
     viewModel: ProfileListViewModel = hiltViewModel(),
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val gridState = rememberLazyGridState()
     LaunchedEffect(gridState, items) {
         val all = items ?: return@LaunchedEffect

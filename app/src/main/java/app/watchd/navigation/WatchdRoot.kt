@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,8 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.LocalNavAnimatedScope
 import app.watchd.core.designsystem.component.LocalSharedTransitionScope
 import app.watchd.core.designsystem.component.emberGlow
+import app.watchd.core.designsystem.component.hideOnScroll
+import app.watchd.core.designsystem.component.rememberNavScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -306,7 +309,11 @@ private fun MainTabs(
         }
     }
     val start = remember { startTab.route() }
-    Box(Modifier.fillMaxSize()) {
+    // The pill hides while you scroll down through any tab and comes back on scroll up (shared
+    // behaviour, see ScrollChrome). A new tab always starts with it showing.
+    val navScroll = rememberNavScrollBehavior()
+    LaunchedEffect(selected) { navScroll.show() }
+    Box(Modifier.fillMaxSize().nestedScroll(navScroll.nestedScrollConnection)) {
         NavHost(
             navController = tabsController,
             startDestination = start,
@@ -324,7 +331,7 @@ private fun MainTabs(
             items = navItems,
             selectedIndex = selected,
             onSelect = { index -> tabsController.showTab(tabs[index].route) },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).hideOnScroll(navScroll),
         )
     }
 }

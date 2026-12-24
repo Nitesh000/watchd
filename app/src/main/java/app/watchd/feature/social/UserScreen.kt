@@ -29,7 +29,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +63,7 @@ import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
@@ -90,7 +90,7 @@ data class UserNav(
 fun UserScreen(nav: UserNav, modifier: Modifier = Modifier, viewModel: UserViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val feed by viewModel.feed.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = rememberHeaderScrollBehavior()
     val listState = rememberLazyListState()
     val onFeed = viewModel.user.source == SocialSource.AniList && state.tab == UserTab.Activity
     LaunchedEffect(listState, onFeed) {
