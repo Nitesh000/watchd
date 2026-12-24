@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -93,6 +94,18 @@ class Discussions @Inject constructor(
             ?: return emptyList<ForumComment>() to false
         val flat = flattenComments(result.threadComments.filterNotNull(), json)
         return flat to result.pageInfo.hasNextPage
+    }
+
+    /** Starts a thread about [mediaId] in [categories]; returns the new thread's id. */
+    suspend fun startThread(mediaId: Long, title: String, body: String, categories: List<Int>): Long {
+        val vars = buildJsonObject {
+            put("title", title)
+            put("body", body)
+            put("categories", JsonArray(categories.map { JsonPrimitive(it) }))
+            put("media", JsonArray(listOf(JsonPrimitive(mediaId))))
+        }
+        return api.save(GraphQlRequest(AniListQueries.NEW_THREAD, vars)).orThrow().saved?.id
+            ?: throw IOException("No thread")
     }
 
     suspend fun post(threadId: Long, text: String, parentId: Long? = null) {

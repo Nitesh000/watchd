@@ -128,7 +128,7 @@ data object CalendarRoute
 
 /** AniList forum threads about one anime or manga. */
 @Serializable
-data class DiscussionsRoute(val mediaId: Long, val title: String = "")
+data class DiscussionsRoute(val mediaId: Long, val title: String = "", val manga: Boolean = false)
 
 /** One AniList forum thread with its comments. */
 @Serializable
