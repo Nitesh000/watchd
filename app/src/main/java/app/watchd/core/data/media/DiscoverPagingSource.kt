@@ -72,6 +72,10 @@ data class DiscoverFilters(
     val query: String = "",
     // Advanced filters. Discover honours them; a typed search can't.
     val keywords: Set<Keyword> = emptySet(),
+    /** Titles with any of the chosen keywords, not all of them. */
+    val anyKeyword: Boolean = false,
+    /** Titles with any of the chosen genres, not all of them. */
+    val anyGenre: Boolean = false,
     val excludedKeywords: Set<Keyword> = emptySet(),
     /** Runtime in minutes (episode runtime for TV). Either end can be open. */
     val runtimeMin: Int? = null,
@@ -112,7 +116,15 @@ data class DiscoverFilters(
 
     /** Whether a search result passes the filters TMDB's search endpoint can't apply. */
     fun matches(dto: TmdbMediaDto): Boolean =
-        dto.genreIds.containsAll(genreIds) &&
+        (
+            if (anyGenre &&
+                genreIds.isNotEmpty()
+            ) {
+                dto.genreIds.any { it in genreIds }
+            } else {
+                dto.genreIds.containsAll(genreIds)
+            }
+            ) &&
             dto.genreIds.none { it in excludedGenreIds } &&
             (language == null || dto.originalLanguage == language) &&
             (country == null || dto.originCountry.isEmpty() || country in dto.originCountry) &&
@@ -183,7 +195,8 @@ class DiscoverPagingSource(
             mediaType = mediaType,
             page = page,
             sortBy = sort,
-            withGenres = filters.genreIds.takeIf { it.isNotEmpty() }?.joinToString(","),
+            // TMDB: "," needs every one, "|" any of them.
+            withGenres = filters.genreIds.joined(if (filters.anyGenre) "|" else ",") { it },
             withoutGenres = filters.excludedGenreIds.takeIf { it.isNotEmpty() }?.joinToString(","),
             language = filters.language,
             country = filters.country,
@@ -192,7 +205,7 @@ class DiscoverPagingSource(
             tvYear = filters.year.takeIf { isTv && from == null && to == null },
             includeAdult = filters.includeAdult,
             minRating = filters.minRating?.toDouble(),
-            withKeywords = filters.keywords.joined { it.id },
+            withKeywords = filters.keywords.joined(if (filters.anyKeyword) "|" else ",") { it.id },
             withoutKeywords = filters.excludedKeywords.joined { it.id },
             runtimeMin = filters.runtimeMin,
             runtimeMax = filters.runtimeMax,

@@ -98,6 +98,8 @@ data class AnimeQuery(
     // Advanced filters.
     val tags: Set<String> = emptySet(),
     val excludedTags: Set<String> = emptySet(),
+    /** Titles with any of the included tags, not all of them. AniList only matches all, so the app merges. */
+    val anyTag: Boolean = false,
     /** Only titles where the tags are central (AniList tag rank 60% or more). */
     val strongTags: Boolean = false,
     val sources: Set<AnimeSource> = emptySet(),

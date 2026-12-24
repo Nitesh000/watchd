@@ -131,6 +131,7 @@ class AnimeBrowseViewModel @Inject constructor(
             else -> it.copy(tags = it.tags + tag)
         }
     }
+    override fun setAnyTag(any: Boolean) = update { it.copy(anyTag = any) }
     override fun setStrongTags(on: Boolean) = update { it.copy(strongTags = on) }
     override fun toggleSource(source: AnimeSource) = update { it.copy(sources = it.sources.toggle(source)) }
     override fun setLength(min: Int?, max: Int?) = update { it.copy(lengthMin = min, lengthMax = max) }

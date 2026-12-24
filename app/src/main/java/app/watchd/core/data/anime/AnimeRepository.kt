@@ -69,6 +69,16 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
 
     /** One page of the browse screen. Only the filters that are set go into the request. */
     suspend fun browse(query: AnimeQuery, page: Int, perPage: Int = BROWSE_PAGE): AnimePage {
+        val (media, hasNext) = browseMedia(query, page, perPage)
+        return AnimePage(media.map { it.toAnimeItem() }, hasNext)
+    }
+
+    /** [browse] with AniList's own records, which carry the sort keys for merging lists. */
+    suspend fun browseMedia(
+        query: AnimeQuery,
+        page: Int,
+        perPage: Int = BROWSE_PAGE,
+    ): Pair<List<AniMediaDto>, Boolean> {
         val response = api.seasonal(
             GraphQlRequest(
                 query = AniListQueries.BROWSE,
@@ -97,7 +107,7 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         )
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
         val data = response.data?.page
-        return AnimePage(data?.media.orEmpty().map { it.toAnimeItem() }, data?.pageInfo?.hasNextPage == true)
+        return data?.media.orEmpty() to (data?.pageInfo?.hasNextPage == true)
     }
 
     /**

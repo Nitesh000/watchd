@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** The movie and TV browse screen: every TMDB discover filter, applied as it changes. */
+@Suppress("TooManyFunctions")
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MediaBrowseViewModel @Inject constructor(
@@ -158,6 +160,9 @@ class MediaBrowseViewModel @Inject constructor(
             else -> it.copy(excludedKeywords = it.excludedKeywords - keyword)
         }
     }
+
+    override fun setAnyKeyword(any: Boolean) = _filters.update { it.copy(anyKeyword = any) }
+    fun setAnyGenre(any: Boolean) = _filters.update { it.copy(anyGenre = any) }
 
     override fun setRuntime(min: Int?, max: Int?) = _filters.update { it.copy(runtimeMin = min, runtimeMax = max) }
     override fun setMinVotes(votes: Int?) = _filters.update { it.copy(minVotes = votes) }

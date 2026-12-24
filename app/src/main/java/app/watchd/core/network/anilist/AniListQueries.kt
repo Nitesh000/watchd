@@ -118,6 +118,7 @@ object AniListQueries {
               popularity_greater: ${'$'}popularityMore, onList: ${'$'}onList
             ) {
               $MEDIA_CARD_FIELDS
+              popularity trending favourites duration updatedAt startDate { year month day }
             }
           }
         }

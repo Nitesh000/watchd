@@ -244,6 +244,26 @@ fun TriStatePicker(
     }
 }
 
+/**
+ * Whether results need every chosen tag (all) or at least one (any), with a line saying which.
+ * Shown once two or more are included.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MatchToggle(any: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip(stringResource(R.string.filter_match_all), !any, { onChange(false) })
+            ChoiceChip(stringResource(R.string.filter_match_any), any, { onChange(true) })
+        }
+        Text(
+            stringResource(if (any) R.string.filter_match_any_summary else R.string.filter_match_all_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** A switch with a title and a line of explanation, sized for a filter sheet. */
 @Composable
 fun SwitchLine(

@@ -25,6 +25,7 @@ import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.FilterSection
 import app.watchd.core.designsystem.component.FilterSheet
+import app.watchd.core.designsystem.component.MatchToggle
 import app.watchd.core.designsystem.component.TriState
 import app.watchd.core.designsystem.component.TriStateChip
 import app.watchd.core.designsystem.component.currentLocale
@@ -140,6 +141,7 @@ private fun MediaFilterSections(
                 TriStateChip(genre.name, state, { vm.toggleGenre(genre.id) })
             }
         }
+        if (filters.genreIds.size > 1) MatchToggle(filters.anyGenre, vm::setAnyGenre)
     }
     FilterSection(stringResource(R.string.filter_year)) {
         ChoiceChip(stringResource(R.string.filter_any), filters.year == null, { vm.setYear(null) })
