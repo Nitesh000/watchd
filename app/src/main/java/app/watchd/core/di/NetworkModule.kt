@@ -101,9 +101,11 @@ object NetworkModule {
                 val request = chain.request()
                 if (token == null) return@addInterceptor chain.proceed(request)
                 val response = chain.proceed(request.newBuilder().header("Authorization", "Bearer $token").build())
-                // A revoked token must not break browsing: retry the request signed out.
+                // A revoked or expired token must not break browsing: retry the request signed out,
+                // and mark the sign-in expired so the app asks the user to sign in again.
                 if (response.code != HTTP_UNAUTHORIZED) return@addInterceptor response
                 response.close()
+                auth.expire(token)
                 chain.proceed(request)
             }
             .build(),

@@ -3,6 +3,7 @@ package app.watchd.core.data.auth
 import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class AniListSession(
     val accessToken: String,
@@ -36,7 +38,7 @@ data class AniListSession(
 @Singleton
 class AniListAuthStore @Inject constructor(
     @AniListAuthPreferences private val dataStore: DataStore<Preferences>,
-    @ApplicationScope scope: CoroutineScope,
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     val session: StateFlow<AniListSession?> = dataStore.data
         .map { prefs ->
@@ -52,10 +54,41 @@ class AniListAuthStore @Inject constructor(
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** Synchronous read for the OkHttp interceptor. */
-    fun currentToken(): String? = session.value
-        ?.takeIf { it.expiresAt == 0L || it.expiresAt > System.currentTimeMillis() / MILLIS }
-        ?.accessToken
+    /** True after the saved AniList sign-in expired or was refused, until the user signs in again or dismisses it. */
+    val expired: StateFlow<Boolean> = dataStore.data
+        .map { it[Keys.Expired] == true }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    /**
+     * Synchronous read for the OkHttp interceptor. A token past its expiry date isn't sent; the
+     * sign-in is marked expired instead, so the app asks the user to sign in again.
+     */
+    fun currentToken(): String? {
+        val current = session.value ?: return null
+        if (current.expiresAt != 0L && current.expiresAt <= System.currentTimeMillis() / MILLIS) {
+            expire(current.accessToken)
+            return null
+        }
+        return current.accessToken
+    }
+
+    /**
+     * AniList refused [token] (or it ran out): drop it and remember that the sign-in expired. Does
+     * nothing if the user has signed in again since, with a different token.
+     */
+    fun expire(token: String) {
+        scope.launch {
+            dataStore.edit {
+                if (it[Keys.Token] != token) return@edit
+                it.clear()
+                it[Keys.Expired] = true
+            }
+        }
+    }
+
+    suspend fun dismissExpired() {
+        dataStore.edit { it.remove(Keys.Expired) }
+    }
 
     suspend fun save(session: AniListSession) {
         dataStore.edit {
@@ -65,6 +98,7 @@ class AniListAuthStore @Inject constructor(
             session.name?.let { name -> it[Keys.Name] = name }
             session.avatarUrl?.let { url -> it[Keys.Avatar] = url }
             session.bannerUrl?.let { url -> it[Keys.Banner] = url }
+            it.remove(Keys.Expired)
         }
     }
 
@@ -88,6 +122,7 @@ class AniListAuthStore @Inject constructor(
         val Avatar = stringPreferencesKey("avatar_url")
         val Banner = stringPreferencesKey("banner_url")
         val PendingSince = longPreferencesKey("pending_since")
+        val Expired = booleanPreferencesKey("expired")
     }
 }
 
@@ -154,6 +189,11 @@ class AniListAuthRepository @Inject constructor(
     }
 
     suspend fun signOut() = store.clear()
+
+    /** True after the saved sign-in expired or AniList refused it. */
+    val expired: StateFlow<Boolean> = store.expired
+
+    suspend fun dismissExpired() = store.dismissExpired()
 
     companion object {
         const val AUTHORIZE_URL = "https://anilist.co/api/v2/oauth/authorize"

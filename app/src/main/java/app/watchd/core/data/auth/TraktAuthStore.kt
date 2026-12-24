@@ -63,6 +63,23 @@ class TraktAuthStore @Inject constructor(
     /** Synchronous read for the OkHttp interceptor. */
     fun currentAccessToken(): String? = session.value?.accessToken
 
+    /** True after Trakt refused the saved sign-in, until the user signs in again or dismisses it. */
+    val expired: StateFlow<Boolean> = dataStore.data
+        .map { it[Keys.Expired] == true }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** Drops the tokens and remembers that the sign-in expired, so the app can ask to sign in again. */
+    suspend fun markExpired() {
+        dataStore.edit {
+            it.clear()
+            it[Keys.Expired] = true
+        }
+    }
+
+    suspend fun dismissExpired() {
+        dataStore.edit { it.remove(Keys.Expired) }
+    }
+
     suspend fun save(session: TraktSession) {
         dataStore.edit {
             it[Keys.Access] = session.accessToken
@@ -73,6 +90,7 @@ class TraktAuthStore @Inject constructor(
             session.avatarUrl?.let { url -> it[Keys.Avatar] = url }
             session.coverUrl?.let { url -> it[Keys.Cover] = url }
             it[Keys.Vip] = session.vip
+            it.remove(Keys.Expired)
         }
     }
 
@@ -118,5 +136,6 @@ class TraktAuthStore @Inject constructor(
         val Vip = booleanPreferencesKey("vip")
         val PendingState = stringPreferencesKey("pending_state")
         val PendingVerifier = stringPreferencesKey("pending_code_verifier")
+        val Expired = booleanPreferencesKey("expired")
     }
 }

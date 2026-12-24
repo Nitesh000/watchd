@@ -4,6 +4,11 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Fixed
+
+- When your Trakt or AniList sign-in expires or is refused, Watchd now asks you to sign in again, from wherever you are in the app. If it happened during a background sync, you're asked the next time you open Watchd. Before, Trakt signed you out without a word and AniList quietly carried on signed out.
+- A Trakt token refresh that fails because the network is down no longer signs you out; Watchd tries again later.
+
 ## [0.6.2] - versionCode 14
 
 ### Fixed

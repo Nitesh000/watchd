@@ -73,6 +73,7 @@ import app.watchd.feature.anime.AnimeBrowseScreen
 import app.watchd.feature.anime.AnimeDetailScreen
 import app.watchd.feature.anime.AnimeScheduleScreen
 import app.watchd.feature.anime.AnimeScreen
+import app.watchd.feature.auth.SignInExpiredPrompt
 import app.watchd.feature.calendar.CalendarScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
 import app.watchd.feature.discussion.DiscussionsScreen
@@ -272,6 +273,7 @@ fun WatchdRoot(
                 }
             }
         }
+        SignInExpiredPrompt()
     }
 }
 

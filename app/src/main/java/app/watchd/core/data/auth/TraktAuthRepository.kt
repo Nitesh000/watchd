@@ -119,17 +119,25 @@ class TraktAuthRepository @Inject constructor(
 
     /**
      * Refreshes the access token. Concurrent callers share one refresh; returns the new access
-     * token, or null when the refresh token is no longer valid (the user is signed out).
+     * token, or null when it couldn't. When Trakt refuses the refresh token the sign-in has
+     * expired: the user is signed out and [expired] asks them to sign in again. A network failure
+     * keeps the session, so the next request tries again.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun refresh(failedAccessToken: String?): String? = refreshMutex.withLock {
         val current = store.session.value ?: return null
         // Another request already refreshed while we waited for the lock.
         if (current.accessToken != failedAccessToken) return current.accessToken
-        val token = runCatching {
+        val token = try {
             api.exchangeCode(tokenRequest(refreshToken = current.refreshToken, grantType = "refresh_token"))
-        }.getOrNull()
-        if (token == null) {
-            signOutLocally()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() in REFUSED) expire()
+            return null
+        } catch (e: Exception) {
+            // Offline or Trakt is down: keep the session, so a later request refreshes again.
+            android.util.Log.w(TAG, "Trakt token refresh failed; keeping the sign-in", e)
             return null
         }
         store.save(
@@ -161,6 +169,17 @@ class TraktAuthRepository @Inject constructor(
             }
         }
         signOutLocally()
+    }
+
+    /** True after Trakt refused the saved sign-in; cleared by signing in again or [dismissExpired]. */
+    val expired: StateFlow<Boolean> = store.expired
+
+    suspend fun dismissExpired() = store.dismissExpired()
+
+    private suspend fun expire() {
+        store.markExpired()
+        progressDao.clearAll()
+        historyDao.clear()
     }
 
     private suspend fun signOutLocally() {
@@ -219,6 +238,9 @@ class TraktAuthRepository @Inject constructor(
     )
 
     private companion object {
+        /** Token-endpoint answers that mean the refresh token is no longer valid. */
+        val REFUSED = setOf(400, 401, 403)
+        const val TAG = "TraktAuth"
         const val STATE_BYTES = 24
         const val FALLBACK_REDIRECT_URI = "watchd://auth/trakt"
         const val ONE_DAY_SECONDS = 86_400L
