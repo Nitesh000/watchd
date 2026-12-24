@@ -1,0 +1,5 @@
+- Redesigned widgets: rounded Expressive look, live updates, mark watched, shuffle, countdown carousel, own theme option
+- One watchlist for Trakt and AniList Planning, on your Profile
+- Advanced filters: include or exclude tags and keywords, match all or any, ranges, streaming services, more sorts
+- Vibration strength setting
+- Streak counts AniList activity
