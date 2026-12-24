@@ -2,7 +2,9 @@ package app.watchd.feature.movies
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +20,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import app.watchd.R
 import app.watchd.core.data.media.DiscoverFilters
 import app.watchd.core.data.media.DiscoverSort
+import app.watchd.core.designsystem.component.AdvancedFilters
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.FilterSection
@@ -84,6 +87,26 @@ fun MediaBrowseScreen(
             resultsLabel = stringResource(R.string.browse_show_results),
         ) {
             MediaFilterSections(filters, genres, viewModel, locale)
+            val services by viewModel.services.collectAsStateWithLifecycle()
+            val keywordQuery by viewModel.keywordQuery.collectAsStateWithLifecycle()
+            val suggestions by viewModel.keywordSuggestions.collectAsStateWithLifecycle()
+            AdvancedFilters(
+                count = filters.advancedCount,
+                summary = stringResource(R.string.filter_advanced_tmdb),
+            ) {
+                if (filters.query.isNotBlank()) {
+                    Text(
+                        stringResource(R.string.filter_advanced_search_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+                MediaAdvancedSections(
+                    filters = filters,
+                    state = TmdbAdvancedState(services, keywordQuery, suggestions, viewModel.currentYear),
+                    actions = viewModel,
+                )
+            }
         }
     }
 }
@@ -102,7 +125,7 @@ private fun MediaFilterSections(
         ChoiceChip(stringResource(R.string.movies_type_tv), filters.type == MediaType.Tv, { vm.setType(MediaType.Tv) })
     }
     FilterSection(stringResource(R.string.filter_sort)) {
-        DiscoverSort.entries.forEach { sort ->
+        DiscoverSort.entries.filter { filters.type == MediaType.Movie || !it.movieOnly }.forEach { sort ->
             ChoiceChip(stringResource(sort.label()), filters.sort == sort, { vm.setSort(sort) })
         }
     }
@@ -153,7 +176,10 @@ internal fun DiscoverSort.label(): Int = when (this) {
     DiscoverSort.Popular -> R.string.sort_popular
     DiscoverSort.TopRated -> R.string.sort_top_rated
     DiscoverSort.Newest -> R.string.sort_newest
+    DiscoverSort.Oldest -> R.string.sort_oldest
     DiscoverSort.MostVoted -> R.string.sort_most_voted
+    DiscoverSort.Title -> R.string.sort_title
+    DiscoverSort.Revenue -> R.string.sort_revenue
 }
 
 private fun languageName(code: String, locale: Locale): String =

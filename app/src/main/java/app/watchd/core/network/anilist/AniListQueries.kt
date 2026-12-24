@@ -99,7 +99,10 @@ object AniListQueries {
           ${'$'}page: Int, ${'$'}perPage: Int, ${'$'}search: String, ${'$'}sort: [MediaSort], ${'$'}format: [MediaFormat],
           ${'$'}status: MediaStatus, ${'$'}season: MediaSeason, ${'$'}year: Int, ${'$'}genres: [String],
           ${'$'}isAdult: Boolean, ${'$'}minScore: Int, ${'$'}country: CountryCode, ${'$'}type: MediaType,
-          ${'$'}genresNot: [String], ${'$'}startFrom: FuzzyDateInt, ${'$'}startTo: FuzzyDateInt
+          ${'$'}genresNot: [String], ${'$'}startFrom: FuzzyDateInt, ${'$'}startTo: FuzzyDateInt,
+          ${'$'}tags: [String], ${'$'}tagsNot: [String], ${'$'}tagRank: Int, ${'$'}sources: [MediaSource],
+          ${'$'}episodesMore: Int, ${'$'}episodesLess: Int, ${'$'}chaptersMore: Int, ${'$'}chaptersLess: Int,
+          ${'$'}durationMore: Int, ${'$'}durationLess: Int, ${'$'}popularityMore: Int, ${'$'}onList: Boolean
         ) {
           page: Page(page: ${'$'}page, perPage: ${'$'}perPage) {
             pageInfo { hasNextPage currentPage }
@@ -107,12 +110,22 @@ object AniListQueries {
               type: ${'$'}type, search: ${'$'}search, sort: ${'$'}sort, format_in: ${'$'}format, status: ${'$'}status,
               season: ${'$'}season, seasonYear: ${'$'}year, genre_in: ${'$'}genres, genre_not_in: ${'$'}genresNot,
               isAdult: ${'$'}isAdult, averageScore_greater: ${'$'}minScore, countryOfOrigin: ${'$'}country,
-              startDate_greater: ${'$'}startFrom, startDate_lesser: ${'$'}startTo
+              startDate_greater: ${'$'}startFrom, startDate_lesser: ${'$'}startTo,
+              tag_in: ${'$'}tags, tag_not_in: ${'$'}tagsNot, minimumTagRank: ${'$'}tagRank, source_in: ${'$'}sources,
+              episodes_greater: ${'$'}episodesMore, episodes_lesser: ${'$'}episodesLess,
+              chapters_greater: ${'$'}chaptersMore, chapters_lesser: ${'$'}chaptersLess,
+              duration_greater: ${'$'}durationMore, duration_lesser: ${'$'}durationLess,
+              popularity_greater: ${'$'}popularityMore, onList: ${'$'}onList
             ) {
               $MEDIA_CARD_FIELDS
             }
           }
         }
+    """.trimIndent()
+
+    /** Every AniList tag with its category, for the tag filter. */
+    val TAGS = """
+        query { MediaTagCollection { name category isAdult } }
     """.trimIndent()
 
     /** Daily trend points since a time; the caller sums them per show to rank a day, week or month. */

@@ -53,6 +53,20 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
         return response.data?.page?.media.orEmpty().map { it.toAnimeItem() }
     }
 
+    @Volatile private var tagCache: List<FilterTag>? = null
+
+    /** AniList's tags, fetched once per run. Groups are short: "Theme-Romance" becomes "Romance". */
+    suspend fun tags(): List<FilterTag> {
+        tagCache?.let { return it }
+        val response = api.tags(GraphQlRequest(AniListQueries.TAGS, buildJsonObject {}))
+        response.errors.firstOrNull()?.let { throw IOException(it.message) }
+        return response.data?.tags.orEmpty().map { tag ->
+            val parts = tag.category.orEmpty().split('-')
+            val group = if (parts.firstOrNull() == "Theme" && parts.size > 1) parts[1] else parts.first()
+            FilterTag(tag.name, group.ifBlank { "Other" }, tag.isAdult)
+        }.also { tagCache = it }
+    }
+
     /** One page of the browse screen. Only the filters that are set go into the request. */
     suspend fun browse(query: AnimeQuery, page: Int, perPage: Int = BROWSE_PAGE): AnimePage {
         val response = api.seasonal(
@@ -77,6 +91,7 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
                     query.minScore?.let { put("minScore", it) }
                     query.country?.let { put("country", it.code) }
                     if (!query.includeAdult) put("isAdult", false)
+                    putAdvanced(query)
                 },
             ),
         )
@@ -232,6 +247,35 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putWhen(query: AnimeQue
     }
 }
 
+/**
+ * The advanced filters. AniList's `_greater` and `_lesser` are strict, so inclusive bounds move
+ * out by one.
+ */
+private fun kotlinx.serialization.json.JsonObjectBuilder.putAdvanced(query: AnimeQuery) {
+    fun strings(values: Collection<String>) = JsonArray(values.map { JsonPrimitive(it) })
+    if (query.tags.isNotEmpty()) put("tags", strings(query.tags))
+    if (query.excludedTags.isNotEmpty()) put("tagsNot", strings(query.excludedTags))
+    if (query.strongTags && query.tags.isNotEmpty()) put("tagRank", STRONG_TAG_RANK)
+    if (query.sources.isNotEmpty()) put("sources", strings(query.sources.map { it.aniList }))
+    putRanges(query)
+    if (query.hideOnList) put("onList", false)
+}
+
+private fun kotlinx.serialization.json.JsonObjectBuilder.putRanges(query: AnimeQuery) {
+    val (more, less) = if (query.manga) "chaptersMore" to "chaptersLess" else "episodesMore" to "episodesLess"
+    query.lengthMin?.let { put(more, it - 1) }
+    query.lengthMax?.let { put(less, it + 1) }
+    if (!query.manga) {
+        query.durationMin?.let { put("durationMore", it - 1) }
+        query.durationMax?.let { put("durationLess", it + 1) }
+    }
+    // A window replaces the single year (and season).
+    query.yearFrom?.let { put("startFrom", it * FUZZY_YEAR - 1) }
+    query.yearTo?.let { put("startTo", (it + 1) * FUZZY_YEAR) }
+    query.minPopularity?.let { put("popularityMore", it - 1) }
+}
+
+private const val STRONG_TAG_RANK = 60
 private const val FUZZY_YEAR = 10_000
 
 data class AnimePage(val items: List<AnimeItem>, val hasNext: Boolean)

@@ -3,15 +3,47 @@ package app.watchd.core.data.anime
 import app.watchd.core.common.AnimeSeason
 import app.watchd.core.common.Season
 
-/** AniList `MediaSort` values offered in the browse filters. */
-enum class AnimeSort(val aniList: String) {
+/** AniList `MediaSort` values offered in the browse filters. [anime]/[manga] say where each applies. */
+enum class AnimeSort(val aniList: String, val anime: Boolean = true, val manga: Boolean = true) {
     Trending("TRENDING_DESC"),
     Popularity("POPULARITY_DESC"),
     Score("SCORE_DESC"),
     Favourites("FAVOURITES_DESC"),
     Newest("START_DATE_DESC"),
+    Oldest("START_DATE"),
     Title("TITLE_ROMAJI"),
+    MostEpisodes("EPISODES_DESC", manga = false),
+    MostChapters("CHAPTERS_DESC", anime = false),
+    Longest("DURATION_DESC", manga = false),
+    RecentlyUpdated("UPDATED_AT_DESC"),
+    RecentlyAdded("ID_DESC"),
+    ;
+
+    companion object {
+        fun forMedium(manga: Boolean): List<AnimeSort> = entries.filter { if (manga) it.manga else it.anime }
+    }
 }
+
+/** AniList `MediaSource`: what the anime or manga was adapted from. */
+enum class AnimeSource(val aniList: String) {
+    Original("ORIGINAL"),
+    Manga("MANGA"),
+    LightNovel("LIGHT_NOVEL"),
+    WebNovel("WEB_NOVEL"),
+    Novel("NOVEL"),
+    VisualNovel("VISUAL_NOVEL"),
+    VideoGame("VIDEO_GAME"),
+    Anime("ANIME"),
+    Comic("COMIC"),
+    Doujinshi("DOUJINSHI"),
+    LiveAction("LIVE_ACTION"),
+    PictureBook("PICTURE_BOOK"),
+    MultimediaProject("MULTIMEDIA_PROJECT"),
+    Other("OTHER"),
+}
+
+/** An AniList tag, from `MediaTagCollection`. [group] is a short heading such as Setting or Romance. */
+data class FilterTag(val name: String, val group: String, val adult: Boolean)
 
 enum class AnimeFormat(val aniList: String, val manga: Boolean = false) {
     Tv("TV"),
@@ -63,7 +95,36 @@ data class AnimeQuery(
     val minScore: Int? = null,
     val country: AnimeCountry? = null,
     val includeAdult: Boolean = false,
+    // Advanced filters.
+    val tags: Set<String> = emptySet(),
+    val excludedTags: Set<String> = emptySet(),
+    /** Only titles where the tags are central (AniList tag rank 60% or more). */
+    val strongTags: Boolean = false,
+    val sources: Set<AnimeSource> = emptySet(),
+    /** Episodes for anime, chapters for manga. Either end can be open. */
+    val lengthMin: Int? = null,
+    val lengthMax: Int? = null,
+    /** Episode length in minutes (anime only). */
+    val durationMin: Int? = null,
+    val durationMax: Int? = null,
+    /** A release window, used instead of a single [year]. */
+    val yearFrom: Int? = null,
+    val yearTo: Int? = null,
+    /** At least this many AniList users have it on a list. */
+    val minPopularity: Int? = null,
+    /** Leave out what's already on your AniList lists (signed in only). */
+    val hideOnList: Boolean = false,
 ) {
+    /** How many advanced filters are set, for the Advanced section's badge. */
+    val advancedCount: Int get() = tags.size + excludedTags.size + sources.size + listOf(
+        strongTags,
+        lengthMin != null || lengthMax != null,
+        durationMin != null || durationMax != null,
+        yearFrom != null || yearTo != null,
+        minPopularity != null,
+        hideOnList,
+    ).count { it }
+
     /** How many filters are set, for the badge on the filter button. Sort and search don't count. */
     val activeCount: Int get() = listOf(
         formats.isNotEmpty(),
@@ -72,7 +133,7 @@ data class AnimeQuery(
         year != null,
         minScore != null,
         country != null,
-    ).count { it } + genres.size + excludedGenres.size
+    ).count { it } + genres.size + excludedGenres.size + advancedCount
 
     fun cleared(): AnimeQuery = AnimeQuery(search = search, manga = manga, sort = sort, includeAdult = includeAdult)
 }

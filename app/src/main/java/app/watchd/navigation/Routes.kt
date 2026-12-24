@@ -58,6 +58,8 @@ data class AnimeBrowseRoute(
     val search: Boolean = false,
     /** Browse manga instead; [shelf] is then a MangaShelf name. */
     val manga: Boolean = false,
+    /** A search to start with, from the search screen's "More filters". */
+    val query: String? = null,
 )
 
 @Serializable
@@ -69,7 +71,13 @@ data class MediaShelfRoute(val type: String, val shelf: String)
 
 /** Movies & TV browse with filters, optionally starting from one genre. */
 @Serializable
-data class MediaBrowseRoute(val type: String, val genreId: Int? = null, val genreName: String? = null)
+data class MediaBrowseRoute(
+    val type: String,
+    val genreId: Int? = null,
+    val genreName: String? = null,
+    /** A search to start with, from the search screen's "More filters". */
+    val query: String? = null,
+)
 
 @Serializable
 data object AboutRoute

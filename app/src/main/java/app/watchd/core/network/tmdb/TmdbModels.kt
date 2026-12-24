@@ -139,7 +139,14 @@ data class TmdbProvider(
     @SerialName("provider_id") val id: Int,
     @SerialName("provider_name") val name: String,
     @SerialName("logo_path") val logoPath: String? = null,
+    @SerialName("display_priority") val priority: Int = Int.MAX_VALUE,
 )
+
+@Serializable
+data class TmdbProviderList(val results: List<TmdbProvider> = emptyList())
+
+@Serializable
+data class TmdbKeyword(val id: Int, val name: String)
 
 @Serializable
 data class TmdbSeasonDto(

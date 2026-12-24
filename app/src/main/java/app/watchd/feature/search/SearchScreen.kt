@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -86,6 +89,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenAnime: (id: Long, title: String, coverUrl: String?) -> Unit = { _, _, _ -> },
+    onOpenFilters: (scope: SearchScope, query: String) -> Unit = { _, _ -> },
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -117,6 +121,10 @@ fun SearchScreen(
             onScope = viewModel::setScope,
             onSort = viewModel::setSort,
             onDismiss = { filtersOpen = false },
+            onMoreFilters = { scope ->
+                filtersOpen = false
+                onOpenFilters(scope, query)
+            },
         )
     }
 
@@ -318,6 +326,7 @@ private fun SearchFilterSheet(
     onScope: (SearchScope) -> Unit,
     onSort: (SearchSort) -> Unit,
     onDismiss: () -> Unit,
+    onMoreFilters: (SearchScope) -> Unit,
 ) {
     FilterSheet(
         title = stringResource(R.string.browse_filters),
@@ -336,6 +345,44 @@ private fun SearchFilterSheet(
         FilterSection(stringResource(R.string.filter_sort)) {
             SearchSort.entries.forEach { sort ->
                 ChoiceChip(stringResource(sort.label()), filters.sort == sort, { onSort(sort) })
+            }
+        }
+        MoreFilters(showManga, onMoreFilters)
+    }
+}
+
+/** Search itself can only narrow by type; the browse screens take every filter the APIs offer. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoreFilters(showManga: Boolean, onOpen: (SearchScope) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(color = colors.primary, contentColor = colors.onPrimary, shape = MaterialTheme.shapes.large) {
+                    Icon(Symbols.Tune, contentDescription = null, modifier = Modifier.padding(8.dp).size(20.dp))
+                }
+                Text(
+                    stringResource(R.string.filter_more_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                stringResource(R.string.filter_more_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchScope.entries.filter { it != SearchScope.All && (showManga || it != SearchScope.Manga) }
+                    .forEach { scope ->
+                        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onOpen(scope) }) {
+                            Text(stringResource(scope.label()))
+                        }
+                    }
             }
         }
     }

@@ -34,10 +34,13 @@ import app.watchd.core.data.anime.AnimeCountry
 import app.watchd.core.data.anime.AnimeFormat
 import app.watchd.core.data.anime.AnimeQuery
 import app.watchd.core.data.anime.AnimeSort
+import app.watchd.core.data.anime.AnimeSource
 import app.watchd.core.data.anime.AnimeStatus
+import app.watchd.core.data.anime.FilterTag
 import app.watchd.core.data.anime.MangaShelf
 import app.watchd.core.designsystem.component.ActiveFilter
 import app.watchd.core.designsystem.component.ActiveFilters
+import app.watchd.core.designsystem.component.AdvancedFilters
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.CatalogItem
 import app.watchd.core.designsystem.component.ChoiceChip
@@ -46,14 +49,21 @@ import app.watchd.core.designsystem.component.FilterSection
 import app.watchd.core.designsystem.component.FilterSheet
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.RangeFilter
 import app.watchd.core.designsystem.component.ScreenGutter
+import app.watchd.core.designsystem.component.SwitchLine
 import app.watchd.core.designsystem.component.TriState
 import app.watchd.core.designsystem.component.TriStateChip
+import app.watchd.core.designsystem.component.TriStatePicker
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.catalogCells
+import app.watchd.core.designsystem.component.compactCount
+import app.watchd.core.designsystem.component.countRange
 import app.watchd.core.designsystem.component.countdownLabel
+import app.watchd.core.designsystem.component.minutesRange
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.component.yearsRange
 import app.watchd.core.model.AnimeItem
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
@@ -74,6 +84,7 @@ fun AnimeBrowseScreen(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val hideAdult by viewModel.hideAdult.collectAsStateWithLifecycle(initialValue = true)
+    val tags by viewModel.tags.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = rememberHeaderScrollBehavior()
@@ -130,7 +141,7 @@ fun AnimeBrowseScreen(
             onReset = viewModel::clearFilters,
             resultsLabel = stringResource(R.string.browse_show_results),
         ) {
-            AnimeFilterSections(query, viewModel, hideAdult)
+            AnimeFilterSections(query, viewModel, hideAdult, tags, viewModel.signedIn)
         }
     }
 }
@@ -209,9 +220,16 @@ private fun activeFilters(query: AnimeQuery, vm: AnimeFilterActions): List<Activ
 }
 
 @Composable
-private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeFilterActions, hideAdult: Boolean) {
+@Suppress("LongMethod")
+private fun AnimeFilterSections(
+    query: AnimeQuery,
+    vm: AnimeFilterActions,
+    hideAdult: Boolean,
+    tags: List<FilterTag>,
+    signedIn: Boolean,
+) {
     FilterSection(stringResource(R.string.filter_sort)) {
-        AnimeSort.entries.forEach { sort ->
+        AnimeSort.forMedium(query.manga).forEach { sort ->
             ChoiceChip(stringResource(sort.label()), query.sort == sort, { vm.setSort(sort) })
         }
     }
@@ -266,6 +284,94 @@ private fun AnimeFilterSections(query: AnimeQuery, vm: AnimeFilterActions, hideA
             })
         }
     }
+    AdvancedFilters(
+        count = query.advancedCount,
+        summary = stringResource(if (query.manga) R.string.filter_advanced_manga else R.string.filter_advanced_anime),
+    ) {
+        AnimeAdvancedSections(query, vm, tags.filter { !hideAdult || !it.adult }, signedIn)
+    }
+}
+
+@Composable
+@Suppress("LongMethod")
+private fun AnimeAdvancedSections(query: AnimeQuery, vm: AnimeFilterActions, tags: List<FilterTag>, signedIn: Boolean) {
+    if (tags.isNotEmpty() || query.tags.isNotEmpty() || query.excludedTags.isNotEmpty()) {
+        val names = (tags.map { it.name } + query.tags + query.excludedTags).distinct()
+        TriStatePicker(
+            title = stringResource(R.string.filter_tags_tristate),
+            options = names,
+            stateOf = { tag ->
+                when (tag) {
+                    in query.tags -> TriState.Included
+                    in query.excludedTags -> TriState.Excluded
+                    else -> TriState.Off
+                }
+            },
+            onToggle = vm::toggleTag,
+            searchHint = stringResource(R.string.filter_tags_search),
+            groups = tags.groupBy({ it.group }, { it.name }),
+        )
+        if (query.tags.isNotEmpty()) {
+            SwitchLine(
+                stringResource(R.string.filter_strong_tags),
+                stringResource(R.string.filter_strong_tags_summary),
+                query.strongTags,
+                vm::setStrongTags,
+            )
+        }
+    }
+    FilterSection(stringResource(R.string.filter_source)) {
+        AnimeSource.entries.forEach { source ->
+            ChoiceChip(stringResource(source.label()), source in query.sources, { vm.toggleSource(source) })
+        }
+    }
+    RangeFilter(
+        title = stringResource(if (query.manga) R.string.filter_chapters else R.string.filter_episodes),
+        min = query.lengthMin,
+        max = query.lengthMax,
+        bounds = if (query.manga) 0..MAX_CHAPTERS else 0..MAX_EPISODES,
+        step = if (query.manga) CHAPTER_STEP else 1,
+        label = { min, max -> countRange(min, max) },
+        onChange = vm::setLength,
+    )
+    if (!query.manga) {
+        RangeFilter(
+            title = stringResource(R.string.filter_episode_length),
+            min = query.durationMin,
+            max = query.durationMax,
+            bounds = 0..MAX_DURATION,
+            step = DURATION_STEP,
+            label = { min, max -> minutesRange(min, max) },
+            onChange = vm::setDuration,
+        )
+    }
+    RangeFilter(
+        title = stringResource(R.string.filter_years),
+        min = query.yearFrom,
+        max = query.yearTo,
+        bounds = FIRST_YEAR..vm.currentYear + 1,
+        step = 1,
+        label = { from, to -> yearsRange(from, to) },
+        onChange = vm::setYears,
+    )
+    FilterSection(stringResource(R.string.filter_min_popularity)) {
+        ChoiceChip(stringResource(R.string.filter_any), query.minPopularity == null, { vm.setMinPopularity(null) })
+        MIN_POPULARITY.forEach { value ->
+            ChoiceChip(
+                stringResource(R.string.popularity_at_least, compactCount(value)),
+                query.minPopularity == value,
+                { vm.setMinPopularity(value) },
+            )
+        }
+    }
+    if (signedIn) {
+        SwitchLine(
+            stringResource(R.string.filter_hide_on_list),
+            stringResource(R.string.filter_hide_on_list_summary),
+            query.hideOnList,
+            vm::setHideOnList,
+        )
+    }
 }
 
 /** What the filter sheet can change; the view model implements it. */
@@ -280,6 +386,14 @@ internal interface AnimeFilterActions {
     fun removeGenre(genre: String)
     fun setMinScore(score: Int?)
     fun setCountry(country: AnimeCountry?)
+    fun toggleTag(tag: String) = Unit
+    fun setStrongTags(on: Boolean) = Unit
+    fun toggleSource(source: AnimeSource) = Unit
+    fun setLength(min: Int?, max: Int?) = Unit
+    fun setDuration(min: Int?, max: Int?) = Unit
+    fun setYears(from: Int?, to: Int?) = Unit
+    fun setMinPopularity(value: Int?) = Unit
+    fun setHideOnList(on: Boolean) = Unit
 }
 
 /** The filter sheet's sections with sample selections, for screenshot tests. */
@@ -294,6 +408,12 @@ internal fun AnimeFilterPreview(modifier: Modifier = Modifier) {
         minScore = 80,
         year = 2026,
         season = Season.FALL,
+        tags = setOf("Time Skip"),
+        excludedTags = setOf("Isekai"),
+        sources = setOf(AnimeSource.Manga),
+        lengthMin = 12,
+        lengthMax = 26,
+        minPopularity = 10_000,
     )
     val actions = object : AnimeFilterActions {
         override val currentYear = 2026
@@ -317,7 +437,7 @@ internal fun AnimeFilterPreview(modifier: Modifier = Modifier) {
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         )
         ActiveFilters(stringResource(query.sort.label()), activeFilters(query, actions), {}, {})
-        AnimeFilterSections(query, actions, hideAdult = true)
+        AnimeFilterSections(query, actions, hideAdult = true, tags = PREVIEW_TAGS, signedIn = true)
     }
 }
 
@@ -342,8 +462,48 @@ internal fun AnimeSort.label(): Int = when (this) {
     AnimeSort.Score -> R.string.sort_top_rated
     AnimeSort.Favourites -> R.string.sort_favourites
     AnimeSort.Newest -> R.string.sort_newest
+    AnimeSort.Oldest -> R.string.sort_oldest
     AnimeSort.Title -> R.string.sort_title
+    AnimeSort.MostEpisodes -> R.string.sort_most_episodes
+    AnimeSort.MostChapters -> R.string.sort_most_chapters
+    AnimeSort.Longest -> R.string.sort_longest
+    AnimeSort.RecentlyUpdated -> R.string.sort_recently_updated
+    AnimeSort.RecentlyAdded -> R.string.sort_recently_added
 }
+
+@StringRes
+private fun AnimeSource.label(): Int = when (this) {
+    AnimeSource.Original -> R.string.source_original
+    AnimeSource.Manga -> R.string.source_manga
+    AnimeSource.LightNovel -> R.string.source_light_novel
+    AnimeSource.WebNovel -> R.string.source_web_novel
+    AnimeSource.Novel -> R.string.source_novel
+    AnimeSource.VisualNovel -> R.string.source_visual_novel
+    AnimeSource.VideoGame -> R.string.source_video_game
+    AnimeSource.Anime -> R.string.source_anime
+    AnimeSource.Comic -> R.string.source_comic
+    AnimeSource.Doujinshi -> R.string.source_doujinshi
+    AnimeSource.LiveAction -> R.string.source_live_action
+    AnimeSource.PictureBook -> R.string.source_picture_book
+    AnimeSource.MultimediaProject -> R.string.source_multimedia
+    AnimeSource.Other -> R.string.source_other
+}
+
+private const val MAX_EPISODES = 100
+private const val MAX_CHAPTERS = 500
+private const val CHAPTER_STEP = 10
+private const val MAX_DURATION = 120
+private const val DURATION_STEP = 5
+private const val FIRST_YEAR = 1960
+private val MIN_POPULARITY = listOf(1_000, 10_000, 50_000, 100_000)
+
+private val PREVIEW_TAGS = listOf(
+    FilterTag("Time Skip", "Setting", adult = false),
+    FilterTag("Isekai", "Fantasy", adult = false),
+    FilterTag("Found Family", "Drama", adult = false),
+    FilterTag("Heist", "Action", adult = false),
+    FilterTag("Time Loop", "Sci-Fi", adult = false),
+)
 
 @StringRes
 private fun AnimeFormat.label(): Int = when (this) {

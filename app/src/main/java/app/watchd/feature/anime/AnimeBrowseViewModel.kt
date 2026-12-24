@@ -10,6 +10,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import app.watchd.core.common.AnimeSeason
 import app.watchd.core.common.Season
+import app.watchd.core.data.anime.AniListLibrary
 import app.watchd.core.data.anime.AnimeBrowsePagingSource
 import app.watchd.core.data.anime.AnimeCountry
 import app.watchd.core.data.anime.AnimeFormat
@@ -17,7 +18,9 @@ import app.watchd.core.data.anime.AnimeQuery
 import app.watchd.core.data.anime.AnimeRepository
 import app.watchd.core.data.anime.AnimeShelf
 import app.watchd.core.data.anime.AnimeSort
+import app.watchd.core.data.anime.AnimeSource
 import app.watchd.core.data.anime.AnimeStatus
+import app.watchd.core.data.anime.FilterTag
 import app.watchd.core.data.anime.MangaShelf
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.model.AnimeItem
@@ -37,6 +40,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class)
 @HiltViewModel
@@ -44,6 +48,7 @@ class AnimeBrowseViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: AnimeRepository,
     settings: SettingsRepository,
+    library: AniListLibrary,
     clock: Clock,
 ) : ViewModel(), AnimeFilterActions {
     private val route = savedStateHandle.toRoute<AnimeBrowseRoute>()
@@ -60,11 +65,21 @@ class AnimeBrowseViewModel @Inject constructor(
 
     private val _query = MutableStateFlow(
         shelf?.query(season) ?: mangaShelf?.query()
-            ?: AnimeQuery(manga = route.manga, genres = setOfNotNull(route.genre)),
+            ?: AnimeQuery(manga = route.manga, genres = setOfNotNull(route.genre), search = route.query.orEmpty()),
     )
     val query: StateFlow<AnimeQuery> = _query.asStateFlow()
 
     val hideAdult: Flow<Boolean> = settings.settings.map { it.hideAdult }.distinctUntilChanged()
+
+    /** "Hide titles on my lists" needs an AniList sign-in. */
+    val signedIn: Boolean = library.signedIn
+
+    private val _tags = MutableStateFlow<List<FilterTag>>(emptyList())
+    val tags: StateFlow<List<FilterTag>> = _tags.asStateFlow()
+
+    init {
+        viewModelScope.launch { _tags.value = runCatching { repository.tags() }.getOrDefault(emptyList()) }
+    }
 
     val results: Flow<PagingData<AnimeItem>> = combine(
         // Typing shouldn't fire a request per letter; filter taps apply at once.
@@ -90,7 +105,9 @@ class AnimeBrowseViewModel @Inject constructor(
             it.year ?: currentYear.takeIf { season != null },
         )
     }
-    override fun setYear(year: Int?) = update { it.copy(year = year, season = it.season.takeIf { year != null }) }
+    override fun setYear(year: Int?) = update {
+        it.copy(year = year, season = it.season.takeIf { year != null }, yearFrom = null, yearTo = null)
+    }
 
     /** Off, then included, then excluded, then off again. */
     override fun toggleGenre(genre: String) = update {
@@ -105,6 +122,32 @@ class AnimeBrowseViewModel @Inject constructor(
     }
     override fun setMinScore(score: Int?) = update { it.copy(minScore = score) }
     override fun setCountry(country: AnimeCountry?) = update { it.copy(country = country) }
+
+    /** Off, then included, then excluded, then off again. */
+    override fun toggleTag(tag: String) = update {
+        when (tag) {
+            in it.tags -> it.copy(tags = it.tags - tag, excludedTags = it.excludedTags + tag)
+            in it.excludedTags -> it.copy(excludedTags = it.excludedTags - tag)
+            else -> it.copy(tags = it.tags + tag)
+        }
+    }
+    override fun setStrongTags(on: Boolean) = update { it.copy(strongTags = on) }
+    override fun toggleSource(source: AnimeSource) = update { it.copy(sources = it.sources.toggle(source)) }
+    override fun setLength(min: Int?, max: Int?) = update { it.copy(lengthMin = min, lengthMax = max) }
+    override fun setDuration(min: Int?, max: Int?) = update { it.copy(durationMin = min, durationMax = max) }
+
+    /** A window replaces the single year and season. */
+    override fun setYears(from: Int?, to: Int?) = update {
+        val window = from != null || to != null
+        it.copy(
+            yearFrom = from,
+            yearTo = to,
+            year = it.year.takeUnless { window },
+            season = it.season.takeUnless { window },
+        )
+    }
+    override fun setMinPopularity(value: Int?) = update { it.copy(minPopularity = value) }
+    override fun setHideOnList(on: Boolean) = update { it.copy(hideOnList = on) }
     fun clearFilters() = update { it.cleared() }
 
     private fun update(block: (AnimeQuery) -> AnimeQuery) = _query.update(block)
