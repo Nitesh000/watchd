@@ -5,6 +5,7 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 ## [Unreleased]
 
 ### Added
+- One watchlist for everything: your Trakt watchlist (movies and shows) and your AniList Planning lists (anime, and manga when the manga tab is on) together. It's the first row on Profile, always there (with a hint when empty), and opens a full page to filter by kind, sort by added, title or year, pull to refresh, remove with Undo, and add more from search. Changes from long-press quick actions and title pages show up straight away.
 - Links in AniList discussions, status posts, replies and Trakt comments are tappable. Links to an anime, manga, movie or show open its page in the app; anything else asks first ("Open this link?" with the full address, Copy, and "Don't ask again" for that site).
 - Pull to refresh on movie, show, season, episode, anime and manga pages, with the Expressive loading indicator. It reloads the details (skipping the cache) and your own watch state, rating and list entry.
 

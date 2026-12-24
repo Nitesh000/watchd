@@ -42,6 +42,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.stats.StatsSummary
+import app.watchd.core.data.watchlist.WatchlistEntry
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
@@ -54,6 +55,7 @@ import app.watchd.core.model.MediaItem
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
 import app.watchd.feature.settings.AniListAccountViewModel
+import app.watchd.feature.watchlist.watchlistRail
 import java.text.NumberFormat
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -73,6 +75,8 @@ fun ProfileScreen(
     onOpenCommunity: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenWatchlist: () -> Unit = {},
+    onOpenWatchlistEntry: (WatchlistEntry) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
     aniList: AniListAccountViewModel = hiltViewModel(),
 ) {
@@ -118,6 +122,10 @@ fun ProfileScreen(
                     onConnectAniList = { aniList.signIn(context) },
                 )
             }
+            // Your watchlist comes first: it's what you came back for.
+            if (state.signedIn || aniListSession != null) {
+                watchlistRail(state.planned, POSTER_WIDTH, onOpenWatchlistEntry, onOpenWatchlist)
+            }
             when {
                 !state.configured -> item(key = "unconfigured") {
                     MessageState(
@@ -140,8 +148,7 @@ fun ProfileScreen(
                     val rows = ProfileRows(viewModel, onOpenTitle, onOpenList)
                     posterRow(ProfileList.Shows, state.showCount, state.shows, rows)
                     posterRow(ProfileList.Movies, state.movieCount, state.movies, rows)
-                    posterRow(ProfileList.Watchlist, state.watchlistCount, state.watchlist, rows)
-                    if (state.shows.isEmpty() && state.movies.isEmpty() && state.watchlist.isEmpty()) {
+                    if (state.shows.isEmpty() && state.movies.isEmpty() && state.planned.isEmpty()) {
                         item(key = "empty") {
                             Text(
                                 stringResource(R.string.profile_nothing_yet),

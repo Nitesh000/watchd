@@ -10,6 +10,7 @@ import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
+import app.watchd.core.data.watchlist.WatchlistRepository
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.model.MediaType
@@ -66,6 +67,7 @@ class QuickActionsViewModel @Inject constructor(
     private val dao: ProgressDao,
     private val library: AniListLibrary,
     private val watchlist: WatchlistKeeper,
+    private val planned: WatchlistRepository,
     private val sync: SyncScheduler,
     private val clock: Clock,
 ) : ViewModel() {
@@ -171,7 +173,9 @@ class QuickActionsViewModel @Inject constructor(
         val entry = local.value.entry ?: return
         val progress = if (status == ListStatus.Completed) entry.total ?: entry.progress else entry.progress
         run(target.title) {
-            local.update { it.copy(entry = library.save(entry, status, progress, entry.score)) }
+            val saved = library.save(entry, status, progress, entry.score)
+            local.update { it.copy(entry = saved) }
+            planned.applyAniListStatus(saved, target.title, target.imageUrl)
             QuickMessage.StatusSaved
         }
     }
@@ -187,7 +191,9 @@ class QuickActionsViewModel @Inject constructor(
             else -> entry.status
         }
         run(target.title) {
-            local.update { it.copy(entry = library.save(entry, status, next, entry.score)) }
+            val saved = library.save(entry, status, next, entry.score)
+            local.update { it.copy(entry = saved) }
+            planned.applyAniListStatus(saved, target.title, target.imageUrl)
             QuickMessage.ProgressSaved
         }
     }
