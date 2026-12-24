@@ -55,6 +55,7 @@ import app.watchd.core.data.anime.AniListLibrary
 import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
+import app.watchd.core.data.watchlist.WatchlistRepository
 import app.watchd.core.designsystem.component.StarRating
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
@@ -81,8 +82,10 @@ data class ListEntryUiState(
 class AnimeListEntryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val library: AniListLibrary,
+    private val planned: WatchlistRepository,
 ) : ViewModel() {
-    private val mediaId = savedStateHandle.toRoute<AnimeDetailRoute>().aniListId
+    private val route = savedStateHandle.toRoute<AnimeDetailRoute>()
+    private val mediaId = route.aniListId
     private val _state = MutableStateFlow(ListEntryUiState(signedIn = library.signedIn))
     val state: StateFlow<ListEntryUiState> = _state.asStateFlow()
 
@@ -127,6 +130,8 @@ class AnimeListEntryViewModel @Inject constructor(
             try {
                 val saved = block(entry)
                 _state.update { it.copy(entry = saved, saving = false) }
+                // Planning is the watchlist for anime and manga.
+                if (saved.status != entry.status) planned.applyAniListStatus(saved, route.title, route.coverUrl)
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {

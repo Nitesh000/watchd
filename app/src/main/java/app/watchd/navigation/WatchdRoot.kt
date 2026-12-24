@@ -58,6 +58,8 @@ import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.StartTab
 import app.watchd.core.data.social.ActivityMedia
 import app.watchd.core.data.social.SocialUser
+import app.watchd.core.data.watchlist.WatchKind
+import app.watchd.core.data.watchlist.WatchlistEntry
 import app.watchd.core.designsystem.component.ExternalLinkHost
 import app.watchd.core.designsystem.component.FloatingNavBar
 import app.watchd.core.designsystem.component.FloatingNavItem
@@ -107,6 +109,7 @@ import app.watchd.feature.social.UserNav
 import app.watchd.feature.social.UserScreen
 import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
+import app.watchd.feature.watchlist.WatchlistScreen
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -450,6 +453,8 @@ private fun NavGraphBuilder.tabs(navController: NavController) {
             onOpenStats = { navController.navigate(StatsRoute) },
             onOpenLibrary = { navController.navigate(AniListLibraryRoute()) },
             onOpenList = { navController.navigate(ProfileListRoute(it.name)) },
+            onOpenWatchlist = { navController.navigate(WatchlistRoute) },
+            onOpenWatchlistEntry = navController::openWatchlistEntry,
             onOpenCommunity = { navController.navigate(CommunityRoute) },
             onOpenHistory = { navController.navigate(HistoryRoute) },
             onOpenCalendar = { navController.navigate(CalendarRoute) },
@@ -553,6 +558,13 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onOpenPerson = {
                 navController.navigate(PersonRoute(PersonSource.AniList.name, it.id, it.name, it.imageUrl))
             },
+        )
+    }
+    destination<WatchlistRoute> {
+        WatchlistScreen(
+            onBack = navController::navigateUp,
+            onOpen = navController::openWatchlistEntry,
+            onAdd = { navController.navigate(SearchRoute) },
         )
     }
     destination<ProfileListRoute> {
@@ -740,6 +752,20 @@ private fun NavGraphBuilder.socialPages(navController: NavController) {
 
 private fun NavController.openUser(user: SocialUser) {
     navigate(UserRoute(user.source.name, user.id, user.name, user.avatarUrl))
+}
+
+private fun NavController.openWatchlistEntry(entry: WatchlistEntry) {
+    when (entry.kind) {
+        WatchKind.Movie, WatchKind.Show -> navigate(
+            TitleRoute(
+                type = (if (entry.kind == WatchKind.Movie) MediaType.Movie else MediaType.Tv).name,
+                tmdbId = entry.id,
+                title = entry.title,
+                posterUrl = entry.posterUrl,
+            ),
+        )
+        WatchKind.Anime, WatchKind.Manga -> navigate(AnimeDetailRoute(entry.id, entry.title, entry.posterUrl))
+    }
 }
 
 /** Anime and manga from the feed open their page in the app, not on AniList's site. */

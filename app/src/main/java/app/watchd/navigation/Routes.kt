@@ -86,6 +86,10 @@ data class AniListLibraryRoute(val type: String = "Anime")
 @Serializable
 data class ProfileListRoute(val list: String)
 
+/** Your watchlist across Trakt and AniList. */
+@Serializable
+data object WatchlistRoute
+
 /** Find people, the AniList feed and your Trakt circle. */
 @Serializable
 data object CommunityRoute

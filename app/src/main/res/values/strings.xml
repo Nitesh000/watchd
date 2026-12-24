@@ -1006,4 +1006,21 @@
     <string name="link_trust_host">Don\'t ask again for %1$s</string>
     <string name="link_open">Open link</string>
     <string name="link_copy">Copy</string>
+    <string name="watchlist_title">Watchlist</string>
+    <string name="watchlist_add">Add titles</string>
+    <string name="watchlist_sort">Sort</string>
+    <string name="watchlist_sort_added">Recently added</string>
+    <string name="watchlist_sort_title">Title</string>
+    <string name="watchlist_sort_year">Release year</string>
+    <string name="watchlist_filter_all">All</string>
+    <string name="watchlist_kind_movie">Movie</string>
+    <string name="watchlist_kind_show">Show</string>
+    <string name="watchlist_kind_anime">Anime</string>
+    <string name="watchlist_kind_manga">Manga</string>
+    <string name="watchlist_remove">Remove %1$s from your watchlist</string>
+    <string name="watchlist_removed">Removed %1$s</string>
+    <string name="watchlist_failed">Couldn\'t update your watchlist. Check your connection and try again.</string>
+    <string name="watchlist_empty_title">Nothing planned yet</string>
+    <string name="watchlist_empty_body">Long-press any poster and choose Add to watchlist, or tap Add titles. Movies and shows go to your Trakt watchlist, anime and manga to your AniList Planning list.</string>
+    <string name="watchlist_profile_empty">Long-press any poster to plan it. Movies and shows are kept on Trakt, anime and manga on AniList.</string>
 </resources>

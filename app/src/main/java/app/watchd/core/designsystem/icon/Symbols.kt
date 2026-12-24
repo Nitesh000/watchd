@@ -185,6 +185,26 @@ object Symbols {
             )
             .build()
     }
+    val BookmarkRemove: ImageVector by lazy {
+        icon("BookmarkRemove", autoMirror = false)
+            .addPath(
+                addPathNodes(
+                    "M640 280q-17 0-28.5-11.5T600 240q0-17 11.5-28.5T640 200h160q17 0 28.5 11.5T840 240q0 17-11.5 28.5T800 280H640ZM480 720l-168 72q-40 17-76-6.5T200 719v-519q0-33 23.5-56.5T280 120h200q17 0 28.5 11.5T520 160q0 17-11.5 28.5T480 200H280v518l200-86 200 86v-238q0-17 11.5-28.5T720 440q17 0 28.5 11.5T760 480v239q0 43-36 66.5t-76 6.5l-168-72Zm0-520H280h240-40Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
+    val Sort: ImageVector by lazy {
+        icon("Sort", autoMirror = false)
+            .addPath(
+                addPathNodes(
+                    "M160 720q-17 0-28.5-11.5T120 680q0-17 11.5-28.5T160 640h160q17 0 28.5 11.5T360 680q0 17-11.5 28.5T320 720H160Zm0-200q-17 0-28.5-11.5T120 480q0-17 11.5-28.5T160 440h400q17 0 28.5 11.5T600 480q0 17-11.5 28.5T560 520H160Zm0-200q-17 0-28.5-11.5T120 280q0-17 11.5-28.5T160 240h640q17 0 28.5 11.5T840 280q0 17-11.5 28.5T800 320H160Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
     val Share: ImageVector by lazy {
         icon("Share", autoMirror = false)
             .addPath(

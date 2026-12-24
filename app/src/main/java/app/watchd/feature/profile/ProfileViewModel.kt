@@ -16,6 +16,8 @@ import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.data.stats.WatchStats
+import app.watchd.core.data.watchlist.WatchlistEntry
+import app.watchd.core.data.watchlist.WatchlistRepository
 import app.watchd.core.database.HistoryEntity
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.WatchlistEntity
@@ -62,6 +64,8 @@ data class ProfileUiState(
     val shows: List<ProfileTitle> = emptyList(),
     val movies: List<ProfileTitle> = emptyList(),
     val watchlist: List<ProfileTitle> = emptyList(),
+    /** Trakt watchlist and AniList Planning together, newest first. */
+    val planned: List<WatchlistEntry> = emptyList(),
     val showCount: Int = 0,
     val movieCount: Int = 0,
     val watchlistCount: Int = 0,
@@ -80,6 +84,7 @@ class ProfileViewModel @Inject constructor(
     private val aniList: AniListAuthRepository,
     private val settings: SettingsRepository,
     private val activityDays: ActivityDays,
+    private val watchlistRepository: WatchlistRepository,
 ) : ViewModel() {
     private val posterCache = PosterCache(viewModelScope, posters)
 
@@ -121,12 +126,14 @@ class ProfileViewModel @Inject constructor(
             watchlistCount = watchlist.count { it.tmdbId != null },
         )
     }.flowOn(Dispatchers.Default)
+        .combine(watchlistRepository.entries) { state, planned -> state.copy(planned = planned) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ProfileUiState())
 
     init {
         viewModelScope.launch { auth.refreshProfile() }
         // Anime and manga days count towards the streak too.
         viewModelScope.launch { runCatching { activityDays.refresh() } }
+        viewModelScope.launch { runCatching { watchlistRepository.refreshAniList() } }
         // Picks up the AniList banner for accounts that signed in before it was stored.
         viewModelScope.launch { runCatching { aniList.refreshViewer() } }
     }
