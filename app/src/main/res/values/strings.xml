@@ -1116,4 +1116,8 @@
     <string name="tv_kind_scripted">Scripted</string>
     <string name="tv_kind_talk">Talk show</string>
     <string name="tv_kind_video">Video</string>
+    <string name="filter_match_all">Has all</string>
+    <string name="filter_match_any">Has any</string>
+    <string name="filter_match_all_summary">Only titles with every one you included</string>
+    <string name="filter_match_any_summary">Titles with at least one you included</string>
 </resources>

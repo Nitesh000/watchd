@@ -5,6 +5,7 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 ## [Unreleased]
 
 ### Added
+- "Has all" or "Has any" once you include two or more tags, keywords or (on Movies and TV) genres. TMDB does both natively; AniList only matches all, so for "Has any" Watchd fetches each tag's list and merges them in your sort order, each title once.
 - Advanced filters on the Movies, TV, Anime and Manga browse screens, folded under "Advanced" in the filter sheet (it opens by itself when any are set). Anime and manga: AniList's 400+ tags, searchable and grouped (tap once to include, twice to exclude), "tags must be central", source material, episode or chapter count, episode length, a release-year range, popularity, and "hide titles on my lists" when signed in. Movies and TV: TMDB keywords (search, then include or exclude), streaming services in your region with their logos (include or exclude), how it's offered (subscription, free, ads, rent, buy), runtime, a release-year range, vote count, and for TV the show's status and type. Only filters the APIs actually apply are offered.
 - More sorts: Oldest, Title, Box office (movies), and for anime and manga Most episodes or chapters, Longest episodes, Recently updated and Recently added.
 - Search's filter sheet has "More filters", which opens the full filters for movies, TV, anime or manga with your search filled in.

@@ -32,6 +32,7 @@ import app.watchd.core.data.media.TvKind
 import app.watchd.core.data.media.TvStatus
 import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.FilterSection
+import app.watchd.core.designsystem.component.MatchToggle
 import app.watchd.core.designsystem.component.RangeFilter
 import app.watchd.core.designsystem.component.TriState
 import app.watchd.core.designsystem.component.TriStateChip
@@ -65,6 +66,7 @@ interface TmdbFilterActions {
     fun toggleMonetization(value: Monetization)
     fun toggleTvStatus(value: TvStatus)
     fun toggleTvKind(value: TvKind)
+    fun setAnyKeyword(any: Boolean)
 }
 
 /** Everything TMDB's discover endpoint honours beyond the basic filters. */
@@ -156,6 +158,7 @@ private fun KeywordPicker(filters: DiscoverFilters, state: TmdbAdvancedState, ac
                 }
             }
         }
+        if (filters.keywords.size > 1) MatchToggle(filters.anyKeyword, actions::setAnyKeyword)
         if (chosen.isEmpty()) {
             Text(
                 stringResource(R.string.filter_keywords_hint),
@@ -266,7 +269,8 @@ private val MIN_VOTES = listOf(100, 1_000, 5_000, 20_000)
 internal fun MediaAdvancedPreview(services: List<StreamingService>, modifier: Modifier = Modifier) {
     val filters = DiscoverFilters(
         type = MediaType.Tv,
-        keywords = setOf(Keyword(1, "time travel")),
+        keywords = setOf(Keyword(1, "time travel"), Keyword(6, "parallel universe")),
+        anyKeyword = true,
         excludedKeywords = setOf(Keyword(2, "zombie")),
         providers = setOf(services.first().id),
         excludedProviders = setOf(services[1].id),
@@ -292,6 +296,7 @@ internal fun MediaAdvancedPreview(services: List<StreamingService>, modifier: Mo
         override fun toggleMonetization(value: Monetization) = Unit
         override fun toggleTvStatus(value: TvStatus) = Unit
         override fun toggleTvKind(value: TvKind) = Unit
+        override fun setAnyKeyword(any: Boolean) = Unit
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         app.watchd.core.designsystem.component.AdvancedFilters(

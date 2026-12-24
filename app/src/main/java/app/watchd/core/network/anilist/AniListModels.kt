@@ -43,6 +43,13 @@ data class AniMediaDto(
     val nextAiringEpisode: AniAiring? = null,
     val studios: AniStudios? = null,
     val description: String? = null,
+    // Sort keys, asked for only by the browse query, to merge several result lists in order.
+    val popularity: Int? = null,
+    val trending: Int? = null,
+    val favourites: Int? = null,
+    val duration: Int? = null,
+    val updatedAt: Long? = null,
+    val startDate: AniFuzzyDate? = null,
 )
 
 @Serializable

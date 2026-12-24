@@ -47,6 +47,7 @@ import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.FilterSection
 import app.watchd.core.designsystem.component.FilterSheet
+import app.watchd.core.designsystem.component.MatchToggle
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
 import app.watchd.core.designsystem.component.RangeFilter
@@ -311,6 +312,7 @@ private fun AnimeAdvancedSections(query: AnimeQuery, vm: AnimeFilterActions, tag
             searchHint = stringResource(R.string.filter_tags_search),
             groups = tags.groupBy({ it.group }, { it.name }),
         )
+        if (query.tags.size > 1) MatchToggle(query.anyTag, vm::setAnyTag)
         if (query.tags.isNotEmpty()) {
             SwitchLine(
                 stringResource(R.string.filter_strong_tags),
@@ -388,6 +390,7 @@ internal interface AnimeFilterActions {
     fun setCountry(country: AnimeCountry?)
     fun toggleTag(tag: String) = Unit
     fun setStrongTags(on: Boolean) = Unit
+    fun setAnyTag(any: Boolean) = Unit
     fun toggleSource(source: AnimeSource) = Unit
     fun setLength(min: Int?, max: Int?) = Unit
     fun setDuration(min: Int?, max: Int?) = Unit
@@ -408,7 +411,8 @@ internal fun AnimeFilterPreview(modifier: Modifier = Modifier) {
         minScore = 80,
         year = 2026,
         season = Season.FALL,
-        tags = setOf("Time Skip"),
+        tags = setOf("Time Skip", "Found Family"),
+        anyTag = true,
         excludedTags = setOf("Isekai"),
         sources = setOf(AnimeSource.Manga),
         lengthMin = 12,
