@@ -1,6 +1,8 @@
 package app.watchd.core.data.title
 
 import app.watchd.core.data.media.toMediaItem
+import app.watchd.core.model.Company
+import app.watchd.core.model.CompanyKind
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
 import app.watchd.core.model.Provider
@@ -123,7 +125,24 @@ val MediaType.traktPath: String get() = if (this == MediaType.Movie) "movies" el
 private const val MAX_CAST = 20
 private const val YEAR_LENGTH = 4
 private const val MAX_SIMILAR = 20
-private val KEY_CREW_JOBS = setOf("Director", "Screenplay", "Writer", "Creator", "Original Music Composer")
+private val KEY_CREW_JOBS = listOf("Director", "Creator", "Screenplay", "Writer", "Novel", "Original Music Composer")
+
+/**
+ * The people behind a title: creators (TV), directors, writers and the composer, in that order,
+ * each person once with all their jobs ("Director, Writer").
+ */
+internal fun TmdbDetailsDto.keyCrew(): List<Person> {
+    val creators = createdBy.map { Triple(it.id, it.name, it.profilePath) to "Creator" }
+    val crew = credits?.crew.orEmpty().filter { it.job in KEY_CREW_JOBS }
+        .sortedBy { KEY_CREW_JOBS.indexOf(it.job) }
+        .map { Triple(it.id, it.name, it.profilePath) to it.job.orEmpty() }
+    return (creators + crew).groupBy { it.first.first }.values.map { jobs ->
+        val (id, name, photo) = jobs.first().first
+        Person(id, name, jobs.map { it.second }.distinct().joinToString(", "), TmdbApi.poster(photo, size = "w185"))
+    }.take(MAX_CREW)
+}
+
+private const val MAX_CREW = 12
 
 internal fun TmdbDetailsDto.toDetails(type: MediaType, country: String): TitleDetails = TitleDetails(
     tmdbId = id,
@@ -154,9 +173,7 @@ internal fun TmdbDetailsDto.toDetails(type: MediaType, country: String): TitleDe
     cast = credits?.cast.orEmpty().take(MAX_CAST).map {
         Person(it.id, it.name, it.character, TmdbApi.poster(it.profilePath, size = "w185"))
     },
-    crew = credits?.crew.orEmpty().filter { it.job in KEY_CREW_JOBS }.distinctBy { it.id to it.job }.map {
-        Person(it.id, it.name, it.job, null)
-    },
+    crew = keyCrew(),
     videos = videos?.results.orEmpty()
         .filter { it.site == "YouTube" && it.type in setOf("Trailer", "Teaser") }
         .sortedWith(
@@ -173,6 +190,9 @@ internal fun TmdbDetailsDto.toDetails(type: MediaType, country: String): TitleDe
         .mapNotNull { it.toMediaItem(fallbackType = type) },
     collectionName = collection?.name,
     imdbId = (externalIds?.get("imdb_id") as? JsonPrimitive)?.content?.takeIf { it.startsWith("tt") },
+    companies = productionCompanies.map {
+        Company(it.id, it.name, CompanyKind.TmdbCompany, TmdbApi.poster(it.logoPath, size = "w185"))
+    } + networks.map { Company(it.id, it.name, CompanyKind.TmdbNetwork, TmdbApi.poster(it.logoPath, size = "w185")) },
 )
 
 private fun TmdbCountryProviders.toProviders(country: String) = WatchProviders(

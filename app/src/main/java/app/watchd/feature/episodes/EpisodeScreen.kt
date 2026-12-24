@@ -170,7 +170,9 @@ fun EpisodeScreen(
 private fun EpisodeHeader(state: EpisodeUiState, episode: Episode, onOpenShow: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
-            Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onOpenShow).padding(vertical = 2.dp),
+            Modifier.clip(
+                MaterialTheme.shapes.small,
+            ).clickable(onClick = onOpenShow).padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

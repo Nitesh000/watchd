@@ -35,6 +35,17 @@ data class AnimeItem(
 
 data class Person(val id: Long, val name: String, val role: String?, val profileUrl: String?)
 
+/** Who made a title: a TMDB production company or network, or an AniList studio. */
+enum class CompanyKind { TmdbCompany, TmdbNetwork, AniListStudio }
+
+data class Company(
+    val id: Long,
+    val name: String,
+    val kind: CompanyKind,
+    val logoUrl: String? = null,
+    val role: String? = null,
+)
+
 data class Video(val name: String, val youtubeKey: String, val type: String) {
     val url: String get() = "https://www.youtube.com/watch?v=$youtubeKey"
     val thumbnailUrl: String get() = "https://i.ytimg.com/vi/$youtubeKey/hqdefault.jpg"
@@ -87,6 +98,8 @@ data class TitleDetails(
     val similar: List<MediaItem>,
     val collectionName: String?,
     val imdbId: String?,
+    /** Production companies, then networks (TV). */
+    val companies: List<Company> = emptyList(),
 )
 
 /** Trakt's 1–10 vote distribution. */
@@ -180,6 +193,10 @@ data class AnimeDetails(
     val authors: List<String> = emptyList(),
     /** AniList's trailer, when it's on YouTube. */
     val trailer: Video? = null,
+    /** Key staff: director, original creator, series composition, character design, music. */
+    val credits: List<Person> = emptyList(),
+    /** Animation studios first, then producers. */
+    val companies: List<Company> = emptyList(),
 )
 
 data class AiringEntry(

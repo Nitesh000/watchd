@@ -147,7 +147,7 @@ internal fun ActivityCard(
             ActivityHeader(activity, onOpenUser)
             activity.text?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    linkedText(it),
+                    linkedText(it, onMention = { name -> onOpenUser(mentionOf(activity.user.source, name)) }),
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = if (onOpen !=
                         null
@@ -272,7 +272,10 @@ internal fun ReplyCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(linkedText(reply.text), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                linkedText(reply.text, onMention = { onOpenUser(mentionOf(reply.user.source, it)) }),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             LikeButton(reply.likes, reply.liked, onLike)
         }
     }
@@ -309,4 +312,10 @@ internal fun Composer(
             Icon(TagSymbols.Send, contentDescription = stringResource(R.string.social_send))
         }
     }
+}
+
+/** The person an "@name" points to: Trakt by slug, AniList by name. */
+internal fun mentionOf(source: SocialSource, name: String) = when (source) {
+    SocialSource.Trakt -> SocialUser(source, name.lowercase(), name, null)
+    SocialSource.AniList -> SocialUser(source, "0", name, null)
 }

@@ -25,6 +25,8 @@ data class DisplayPrefs(
     val inAppTrailers: Boolean = true,
     /** Anime and manga are on; off, every anime and manga entry point is hidden. */
     val anime: Boolean = true,
+    /** Title pages show who made it: key crew, studios, companies and networks. */
+    val credits: Boolean = true,
 )
 
 val LocalDisplayPrefs = staticCompositionLocalOf { DisplayPrefs() }

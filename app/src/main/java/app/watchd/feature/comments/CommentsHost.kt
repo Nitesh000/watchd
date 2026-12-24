@@ -81,6 +81,7 @@ fun rememberCommentActions(
             },
             onBlock = { viewModel.block(it.username) },
             onLoadMore = viewModel::loadMore,
+            onOpenMention = { name -> onOpenUser(SocialUser(SocialSource.Trakt, name.lowercase(), name, null)) },
             onOpenUser = { comment ->
                 onOpenUser(
                     SocialUser(

@@ -83,8 +83,11 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.core.model.Company
+import app.watchd.core.model.Person
 import app.watchd.core.model.RecommendationVote
 import app.watchd.core.model.Video
+import app.watchd.feature.credits.MadeBy
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
 import app.watchd.feature.review.WriteReviewButton
@@ -272,6 +275,9 @@ internal fun LazyListScope.animeSections(
     onOpenReviewer: (AnimeReview) -> Unit = {},
     onOpenTag: (String) -> Unit = {},
     onOpenReview: (Long) -> Unit = {},
+    onOpenStaff: (Person) -> Unit = {},
+    onOpenCompany: (Company) -> Unit = {},
+    showCredits: Boolean = true,
     /** Signed in to AniList: write a review of this title. */
     onWriteReview: (() -> Unit)? = null,
     /** Signed in to AniList: heart characters and vote on recommendations. */
@@ -291,6 +297,9 @@ internal fun LazyListScope.animeSections(
         item(key = "characters") {
             Characters(details.characters, onOpenVoiceActor, onToggleFavourite)
         }
+    }
+    if (showCredits && (details.credits.isNotEmpty() || details.companies.isNotEmpty())) {
+        item(key = "made-by") { MadeBy(details.credits, details.companies, onOpenStaff, onOpenCompany) }
     }
     if (details.relations.isNotEmpty()) {
         item(key = "relations") { Refs(stringResource(R.string.anime_relations), details.relations, onOpenAnime) }
@@ -776,7 +785,7 @@ private fun ReviewCard(review: AnimeReview, onOpenReview: (Long) -> Unit, onOpen
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { onOpenReviewer(review) },
+                modifier = Modifier.clip(CircleShape).clickable { onOpenReviewer(review) }.padding(end = 8.dp),
             ) {
                 AsyncImage(review.authorAvatar, null, modifier = Modifier.size(24.dp).clip(CircleShape))
                 Text(

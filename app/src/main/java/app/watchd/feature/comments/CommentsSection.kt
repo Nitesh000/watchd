@@ -66,6 +66,8 @@ data class CommentActions(
     val onLoadMore: () -> Unit,
     /** Opens the commenter's profile. */
     val onOpenUser: (Comment) -> Unit = {},
+    /** An "@name" in a reply: that Trakt user. */
+    val onOpenMention: (String) -> Unit = {},
 )
 
 private const val SKELETON_COMMENTS = 3
@@ -178,7 +180,7 @@ private fun CommentCard(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(
                     onClick = { actions.onOpenUser(comment) },
                     shape = CircleShape,
@@ -199,7 +201,9 @@ private fun CommentCard(
                 }
                 // The name opens their profile too.
                 Column(
-                    Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable { actions.onOpenUser(comment) },
+                    // Padding inside the rounded press highlight keeps the first letters clear of its corners.
+                    Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable { actions.onOpenUser(comment) }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = comment.displayName ?: comment.username,
@@ -252,7 +256,7 @@ private fun CommentCard(
             Box {
                 val spoilerLabel = stringResource(R.string.comments_spoiler_hidden)
                 Text(
-                    text = linkedText(comment.text.replace(SPOILER_TAGS, "")),
+                    text = linkedText(comment.text.replace(SPOILER_TAGS, ""), actions.onOpenMention),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_LINES,
                     overflow = TextOverflow.Ellipsis,

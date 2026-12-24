@@ -147,7 +147,11 @@ fun AnimeBrowseScreen(
     }
 }
 
-private fun LazyGridScope.animeResults(results: LazyPagingItems<AnimeItem>, now: Instant, onOpen: (AnimeItem) -> Unit) {
+internal fun LazyGridScope.animeResults(
+    results: LazyPagingItems<AnimeItem>,
+    now: Instant,
+    onOpen: (AnimeItem) -> Unit,
+) {
     when (val refresh = results.loadState.refresh) {
         is LoadState.Loading -> if (results.itemCount == 0) items(SKELETONS) { PosterSkeleton() }
         is LoadState.Error -> if (results.itemCount == 0) {

@@ -29,6 +29,8 @@ data class AniMediaDetailDto(
     val genres: List<String> = emptyList(),
     val tags: List<AniTag> = emptyList(),
     val studios: AniStudios? = null,
+    /** Every studio and producer, with which ones made it. */
+    val allStudios: AniStudioConnection? = null,
     val nextAiringEpisode: AniAiring? = null,
     val stats: AniStats? = null,
     val characters: AniCharacterConnection? = null,
@@ -239,4 +241,22 @@ data class AniStaffConnection(val edges: List<AniStaffEdge> = emptyList())
 data class AniStaffEdge(val role: String? = null, val node: AniStaffRef)
 
 @Serializable
-data class AniStaffRef(val id: Long, val name: AniName = AniName())
+data class AniStaffRef(val id: Long, val name: AniName = AniName(), val image: AniImage? = null)
+
+@Serializable
+data class AniStudioConnection(val edges: List<AniStudioEdge> = emptyList())
+
+@Serializable
+data class AniStudioEdge(val isMain: Boolean = false, val node: AniStudioRef)
+
+@Serializable
+data class AniStudioRef(val id: Long, val name: String, val isAnimationStudio: Boolean = false)
+
+@Serializable
+data class StudioData(val studio: AniStudioPage? = null)
+
+@Serializable
+data class AniStudioPage(val id: Long, val name: String, val media: AniStudioMedia = AniStudioMedia())
+
+@Serializable
+data class AniStudioMedia(val pageInfo: AniPageInfo = AniPageInfo(), val nodes: List<AniMediaDto> = emptyList())

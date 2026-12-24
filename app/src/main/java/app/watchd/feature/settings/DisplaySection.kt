@@ -69,6 +69,14 @@ internal fun LazyListScope.displayItems(s: UserSettings, viewModel: DisplaySetti
                     viewModel.setShowRatings(false)
                 })
             }
+            FilterSection(stringResource(R.string.display_credits)) {
+                ChoiceChip(stringResource(R.string.display_credits_show), s.showCredits, {
+                    viewModel.setShowCredits(true)
+                })
+                ChoiceChip(stringResource(R.string.display_credits_hide), !s.showCredits, {
+                    viewModel.setShowCredits(false)
+                })
+            }
             TabSections(s, viewModel)
             FilterSection(stringResource(R.string.display_start_tab)) {
                 StartTab.entries.filter {

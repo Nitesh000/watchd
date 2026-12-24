@@ -33,10 +33,11 @@ object AniListQueries {
             coverImage { extraLarge large color }
             bannerImage description(asHtml: false) format status episodes chapters volumes duration season seasonYear
             startDate { year }
-            staff(perPage: 4, sort: [RELEVANCE]) { edges { role node { id name { userPreferred } } } }
+            staff(perPage: 25, sort: [RELEVANCE]) { edges { role node { id name { userPreferred } image { medium } } } }
             averageScore popularity genres
             tags { name rank isMediaSpoiler isGeneralSpoiler category }
             studios(isMain: true) { nodes { name } }
+            allStudios: studios { edges { isMain node { id name isAnimationStudio } } }
             nextAiringEpisode { episode airingAt timeUntilAiring }
             stats { scoreDistribution { score amount } statusDistribution { status amount } }
             characters(sort: [ROLE, RELEVANCE], perPage: 16) {
@@ -329,6 +330,19 @@ object AniListQueries {
         mutation (${'$'}media: Int, ${'$'}rec: Int, ${'$'}rating: RecommendationRating) {
           saved: SaveRecommendation(mediaId: ${'$'}media, mediaRecommendationId: ${'$'}rec, rating: ${'$'}rating) {
             id rating userRating
+          }
+        }
+    """.trimIndent()
+
+    /** A studio's anime, most popular first. */
+    val STUDIO = """
+        query (${'$'}id: Int, ${'$'}page: Int) {
+          studio: Studio(id: ${'$'}id) {
+            id name
+            media(page: ${'$'}page, perPage: 30, sort: [POPULARITY_DESC]) {
+              pageInfo { hasNextPage currentPage }
+              nodes { $MEDIA_CARD_FIELDS isAdult }
+            }
           }
         }
     """.trimIndent()

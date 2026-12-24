@@ -69,6 +69,9 @@ data class TmdbDetailsDto(
     val recommendations: TmdbPage<TmdbMediaDto>? = null,
     val keywords: TmdbKeywords? = null,
     @SerialName("original_language") val originalLanguage: String? = null,
+    @SerialName("production_companies") val productionCompanies: List<TmdbCompany> = emptyList(),
+    val networks: List<TmdbCompany> = emptyList(),
+    @SerialName("created_by") val createdBy: List<TmdbCreator> = emptyList(),
 ) {
     val displayTitle: String get() = title ?: name.orEmpty()
 }
@@ -118,7 +121,19 @@ data class TmdbCast(
 )
 
 @Serializable
-data class TmdbCrew(val id: Long, val name: String, val job: String? = null)
+data class TmdbCrew(
+    val id: Long,
+    val name: String,
+    val job: String? = null,
+    @SerialName("profile_path") val profilePath: String? = null,
+)
+
+/** A production company or TV network. */
+@Serializable
+data class TmdbCompany(val id: Long, val name: String, @SerialName("logo_path") val logoPath: String? = null)
+
+@Serializable
+data class TmdbCreator(val id: Long, val name: String, @SerialName("profile_path") val profilePath: String? = null)
 
 /** Provider data is sourced from JustWatch; the UI must credit JustWatch wherever it is shown. */
 @Serializable

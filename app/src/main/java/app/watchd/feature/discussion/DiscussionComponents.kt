@@ -32,6 +32,7 @@ import app.watchd.R
 import app.watchd.core.data.social.ForumComment
 import app.watchd.core.data.social.ForumThread
 import app.watchd.core.data.social.SPOILER_MARK
+import app.watchd.core.data.social.SocialSource
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.LocalOpenLink
 import app.watchd.core.designsystem.component.appendLinked
@@ -132,7 +133,14 @@ internal fun ThreadHeader(
                 }
             }
             val body = if (revealed) thread.bodySpoiler ?: thread.body else thread.body
-            body?.let { Text(withSpoilerChips(it), style = MaterialTheme.typography.bodyMedium) }
+            body?.let {
+                Text(
+                    withSpoilerChips(it, onMention = { name ->
+                        onOpenUser(aniListMention(name))
+                    }),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (thread.bodySpoiler != null && !revealed) SpoilerButton(onReveal)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LikeButton(thread.likes, thread.liked, onLike)
@@ -192,7 +200,10 @@ internal fun CommentCard(
                 )
             }
             Text(
-                withSpoilerChips(if (revealed) comment.spoilerText ?: comment.text else comment.text),
+                withSpoilerChips(
+                    if (revealed) comment.spoilerText ?: comment.text else comment.text,
+                    onMention = { onOpenUser(aniListMention(it)) },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -220,12 +231,12 @@ internal fun CommentCard(
 
 /** Hidden spoilers read as a quiet "spoiler" chip in the text rather than as blank blocks. */
 @Composable
-internal fun withSpoilerChips(text: String): AnnotatedString {
+internal fun withSpoilerChips(text: String, onMention: ((String) -> Unit)? = null): AnnotatedString {
     val open = LocalOpenLink.current
     val linkColor = MaterialTheme.colorScheme.primary
     if (SPOILER_MARK !in text) {
         return remember(text, open, linkColor) {
-            AnnotatedString.Builder().apply { appendLinked(text, linkColor, open) }.toAnnotatedString()
+            AnnotatedString.Builder().apply { appendLinked(text, linkColor, open, onMention) }.toAnnotatedString()
         }
     }
     val label = stringResource(R.string.discussion_spoiler)
@@ -237,7 +248,7 @@ internal fun withSpoilerChips(text: String): AnnotatedString {
     val parts = text.split(SPOILER_MARK)
     return buildAnnotatedString {
         parts.forEachIndexed { index, part ->
-            appendLinked(part, linkColor, open)
+            appendLinked(part, linkColor, open, onMention)
             if (index < parts.lastIndex) withStyle(chip) { append("\u00A0$label\u00A0") }
         }
     }
@@ -270,3 +281,6 @@ internal fun NoThreads(modifier: Modifier = Modifier) {
         modifier = modifier,
     )
 }
+
+/** An "@name" on AniList: opened by name (AniList looks users up by name when the id is 0). */
+internal fun aniListMention(name: String) = SocialUser(SocialSource.AniList, "0", name, null)

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -190,6 +192,10 @@ private val MARKDOWN_LINK = Regex("""\[([^\]\n]+)]\((https?://[^)\s]+)\)""")
 private val BARE_URL = Regex("""https?://[^\s<>"')\]]+""")
 private const val TRAILING_PUNCTUATION = ".,;:!?"
 
+/** "@name" at the start or after a space or bracket; Trakt and AniList names are letters, digits, _ - and . */
+private val MENTION = Regex("""(?<![\w@/.])@([A-Za-z0-9][A-Za-z0-9_.\-]{1,39})""")
+private const val MENTION_TINT = 0.16f
+
 /** A run of text: plain, or a link with the words to show. */
 internal sealed interface TextPart {
     val text: String
@@ -197,6 +203,9 @@ internal sealed interface TextPart {
     data class Plain(override val text: String) : TextPart
 
     data class Link(override val text: String, val url: String) : TextPart
+
+    /** A reply's "@name": shown as a tag, tappable to open that person. */
+    data class Mention(override val text: String, val name: String) : TextPart
 }
 
 /** Splits [text] into plain runs and links: `[words](url)` Markdown links and bare http(s) URLs. */
@@ -209,6 +218,12 @@ internal fun linkParts(text: String): List<TextPart> {
                 val url = match.value.trimEnd { it in TRAILING_PUNCTUATION }
                 match.range.first until match.range.first + url.length to TextPart.Link(url, url)
             }
+        )
+        .plus(
+            MENTION.findAll(text).map { match ->
+                val name = match.groupValues[1].trimEnd { it in TRAILING_PUNCTUATION }
+                match.range.first..match.range.first + name.length to TextPart.Mention("@$name", name)
+            },
         )
         .sortedBy { it.first.first }
     matches.forEach { (range, link) ->
@@ -226,13 +241,28 @@ fun AnnotatedString.Builder.appendLinked(
     text: String,
     linkColor: androidx.compose.ui.graphics.Color,
     onLink: (String) -> Unit,
+    onMention: ((String) -> Unit)? = null,
 ) {
     val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+    // Mentions read as a tag: bold, tinted, with a hair of room either side.
+    val tag =
+        SpanStyle(
+            color = linkColor,
+            fontWeight = FontWeight.SemiBold,
+            background = linkColor.copy(alpha = MENTION_TINT),
+        )
     linkParts(text).forEach { part ->
         when (part) {
             is TextPart.Plain -> append(part.text)
             is TextPart.Link -> withLink(LinkAnnotation.Clickable(part.url, styles) { onLink(part.url) }) {
                 append(part.text)
+            }
+            is TextPart.Mention -> if (onMention != null) {
+                withLink(LinkAnnotation.Clickable("@${part.name}", TextLinkStyles(tag)) { onMention(part.name) }) {
+                    append("\u2009${part.text}\u2009")
+                }
+            } else {
+                withStyle(tag) { append("\u2009${part.text}\u2009") }
             }
         }
     }
@@ -240,10 +270,14 @@ fun AnnotatedString.Builder.appendLinked(
 
 /** [text] with tappable links, opened through [LocalOpenLink]. */
 @Composable
-fun linkedText(text: String): AnnotatedString {
+fun linkedText(text: String, onMention: ((String) -> Unit)? = null): AnnotatedString {
     val open = LocalOpenLink.current
     val color = MaterialTheme.colorScheme.primary
-    return remember(text, open, color) {
-        AnnotatedString.Builder().apply { appendLinked(text, color, open) }.toAnnotatedString()
+    val mention by rememberUpdatedState(onMention)
+    val tappable = onMention != null
+    return remember(text, open, color, tappable) {
+        AnnotatedString.Builder().apply {
+            appendLinked(text, color, open, mention?.let { { name: String -> mention?.invoke(name) } })
+        }.toAnnotatedString()
     }
 }

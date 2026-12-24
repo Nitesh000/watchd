@@ -61,6 +61,8 @@ interface TmdbApi {
         @Query("with_watch_monetization_types") monetization: String? = null,
         @Query("with_status") tvStatus: String? = null,
         @Query("with_type") tvType: String? = null,
+        @Query("with_companies") withCompanies: String? = null,
+        @Query("with_networks") withNetworks: String? = null,
     ): TmdbPage<TmdbMediaDto>
 
     @GET("search/keyword")

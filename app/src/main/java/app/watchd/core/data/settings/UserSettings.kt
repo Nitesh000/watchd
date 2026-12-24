@@ -112,6 +112,8 @@ data class UserSettings(
      * search, lists or stats, and AniList counts as signed out (the sign-in stays saved).
      */
     val animeEnabled: Boolean = true,
+    /** "Made by" on title pages: key crew, studios, companies and networks. */
+    val showCredits: Boolean = true,
 ) {
     /** The Anime tab shows only while anime is on; Movies & TV then can't be hidden. */
     val animeTabVisible: Boolean get() = animeEnabled && showAnimeTab
@@ -132,5 +134,6 @@ data class UserSettings(
         progressStyle,
         inAppTrailers,
         animeEnabled,
+        showCredits,
     )
 }
