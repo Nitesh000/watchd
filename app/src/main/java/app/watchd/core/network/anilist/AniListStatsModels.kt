@@ -67,16 +67,3 @@ data class AniStatPerson(val id: Long = 0, val name: AniStaffName? = null, val i
 
 @Serializable
 data class AniTagStat(val tag: AniNamed? = null, val count: Int = 0)
-
-@Serializable
-data class ActivityViewerData(val viewer: AniActivityViewer? = null)
-
-@Serializable
-data class AniActivityViewer(val stats: AniActivityStats? = null)
-
-@Serializable
-data class AniActivityStats(val activityHistory: List<AniActivityDay> = emptyList())
-
-/** [date] is the start of the day in seconds; [amount] the number of activities that day. */
-@Serializable
-data class AniActivityDay(val date: Long = 0, val amount: Int = 0)

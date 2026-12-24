@@ -50,7 +50,6 @@ import app.watchd.R
 import app.watchd.core.data.progress.ProgressRepository
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.settings.UserSettings
-import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.database.HistoryDao
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.sync.SyncHook
@@ -78,7 +77,6 @@ interface WidgetEntryPoint {
     fun progressRepository(): ProgressRepository
     fun settingsRepository(): SettingsRepository
     fun clock(): Clock
-    fun activityDays(): ActivityDays
     fun syncScheduler(): SyncScheduler
 }
 

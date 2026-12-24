@@ -209,11 +209,6 @@ private fun Tiles(state: StatsUiState, summary: StatsSummary) {
                 "${summary.finishedThisMonth}",
                 Modifier.weight(1f),
             )
-            StatTile(
-                stringResource(R.string.stats_streak),
-                pluralStringResource(R.plurals.stats_days, summary.currentStreakDays, summary.currentStreakDays),
-                Modifier.weight(1f),
-            )
         }
     }
 }
@@ -264,11 +259,7 @@ private fun Review(review: YearInReview) {
                 review.busiestMonth?.month?.month?.getDisplayName(TextStyle.FULL, currentLocale()) ?: "–",
                 Modifier.weight(1f),
             )
-            StatTile(
-                stringResource(R.string.stats_longest_streak),
-                pluralStringResource(R.plurals.stats_days, review.longestStreakDays, review.longestStreakDays),
-                Modifier.weight(1f),
-            )
+            StatTile(stringResource(R.string.stats_episodes), "${review.episodes}", Modifier.weight(1f))
         }
         if (review.topShows.isNotEmpty()) {
             Text(stringResource(R.string.stats_top_shows), style = MaterialTheme.typography.titleMedium)

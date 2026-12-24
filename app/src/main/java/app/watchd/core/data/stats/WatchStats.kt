@@ -21,7 +21,6 @@ data class YearInReview(
     val episodes: Int,
     val shows: Int,
     val busiestMonth: MonthMinutes?,
-    val longestStreakDays: Int,
     val topShows: List<TitleCount>,
     val topGenres: List<Pair<String, Int>>,
     val firstWatch: HistoryEntity?,
@@ -33,7 +32,7 @@ data class StatsSummary(
     val episodes: Int,
     val thisMonthMinutes: Long,
     val finishedThisMonth: Int,
-    val currentStreakDays: Int,
+    val episodesThisMonth: Int,
     val monthly: List<MonthMinutes>,
     val yearly: List<YearMinutes>,
     val years: List<Int>,
@@ -43,13 +42,11 @@ data class StatsSummary(
 object WatchStats {
     private const val TOP_COUNT = 5
 
-    /** [otherDays] are days with activity outside Trakt (AniList), counted towards the streak. */
     fun summary(
         history: List<HistoryEntity>,
         today: LocalDate,
         zone: ZoneId,
         months: Int = 12,
-        otherDays: Set<LocalDate> = emptySet(),
     ): StatsSummary {
         val thisMonth = YearMonth.from(today)
         val inThisMonth = history.filter { YearMonth.from(it.date(zone)) == thisMonth }
@@ -60,7 +57,7 @@ object WatchStats {
             thisMonthMinutes = inThisMonth.sumOf { it.runtimeMinutes.toLong() },
             finishedThisMonth = inThisMonth.count { it.type == TYPE_MOVIE } +
                 inThisMonth.filter { it.type == TYPE_EPISODE }.distinctBy { it.traktId }.size,
-            currentStreakDays = currentStreak(history.map { it.date(zone) }.toSet() + otherDays, today),
+            episodesThisMonth = inThisMonth.count { it.type == TYPE_EPISODE },
             monthly = monthly(history, thisMonth, zone, months),
             yearly = yearly(history, zone),
             years = history.map { it.date(zone).year }.distinct().sortedDescending(),
@@ -85,35 +82,10 @@ object WatchStats {
         }
     }
 
-    /** Consecutive days with at least one play, ending today, or yesterday if nothing is watched yet today. */
-    fun currentStreak(days: Set<LocalDate>, today: LocalDate): Int {
-        var day = if (today in days) today else today.minusDays(1)
-        var streak = 0
-        while (day in days) {
-            streak++
-            day = day.minusDays(1)
-        }
-        return streak
-    }
-
-    fun longestStreak(days: Set<LocalDate>): Int {
-        var best = 0
-        days.forEach { day ->
-            if (day.minusDays(1) !in days) {
-                var length = 1
-                while (day.plusDays(length.toLong()) in days) length++
-                best = maxOf(best, length)
-            }
-        }
-        return best
-    }
-
-    /** [otherDays] are AniList activity days: they count towards the longest streak, like in [summary]. */
     fun yearInReview(
         history: List<HistoryEntity>,
         year: Int,
         zone: ZoneId,
-        otherDays: Set<LocalDate> = emptySet(),
     ): YearInReview {
         val plays = history.filter { it.date(zone).year == year }
         val episodes = plays.filter { it.type == TYPE_EPISODE }
@@ -127,11 +99,6 @@ object WatchStats {
             episodes = episodes.size,
             shows = episodes.distinctBy { it.traktId }.size,
             busiestMonth = busiest,
-            longestStreakDays = longestStreak(
-                plays.map {
-                    it.date(zone)
-                }.toSet() + otherDays.filter { it.year == year },
-            ),
             topShows = episodes.groupBy { it.traktId }.values
                 .map { items ->
                     TitleCount(

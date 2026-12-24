@@ -13,7 +13,6 @@ import app.watchd.core.data.history.TYPE_MOVIE
 import app.watchd.core.data.progress.PosterResolver
 import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.SettingsRepository
-import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.data.stats.WatchStats
 import app.watchd.core.data.watchlist.WatchlistEntry
@@ -83,7 +82,6 @@ class ProfileViewModel @Inject constructor(
     private val clock: Clock,
     private val aniList: AniListAuthRepository,
     private val settings: SettingsRepository,
-    private val activityDays: ActivityDays,
     private val watchlistRepository: WatchlistRepository,
 ) : ViewModel() {
     private val posterCache = PosterCache(viewModelScope, posters)
@@ -97,10 +95,10 @@ class ProfileViewModel @Inject constructor(
     val state: StateFlow<ProfileUiState> = combine(
         auth.session,
         accounts,
-        combine(history.history, activityDays.aniList, ::Pair),
+        history.history,
         progressDao.watchlist(),
         posterCache.resolved,
-    ) { session, accounts, (plays, aniListDays), watchlist, images ->
+    ) { session, accounts, plays, watchlist, images ->
         val zone = ZoneId.systemDefault()
         val shows = latestShows(plays)
         val movies = latestMovies(plays)
@@ -111,12 +109,7 @@ class ProfileViewModel @Inject constructor(
             summary = if (plays.isEmpty()) {
                 null
             } else {
-                WatchStats.summary(
-                    plays,
-                    LocalDate.now(clock.withZone(zone)),
-                    zone,
-                    otherDays = aniListDays,
-                )
+                WatchStats.summary(plays, LocalDate.now(clock.withZone(zone)), zone)
             },
             shows = shows.take(ROW_LIMIT).map { it.withPoster(images) },
             movies = movies.take(ROW_LIMIT).map { it.withPoster(images) },
@@ -131,8 +124,6 @@ class ProfileViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { auth.refreshProfile() }
-        // Anime and manga days count towards the streak too.
-        viewModelScope.launch { runCatching { activityDays.refresh() } }
         viewModelScope.launch { runCatching { watchlistRepository.refreshAniList() } }
         // Picks up the AniList banner for accounts that signed in before it was stored.
         viewModelScope.launch { runCatching { aniList.refreshViewer() } }

@@ -218,7 +218,7 @@ internal fun CountdownContent(item: CountdownItem?, position: Pair<Int, Int>?, p
 /** One stat tile: a value, what it counts and its accent. */
 internal data class StatTile(@DrawableRes val icon: Int, val value: String, val label: String, val tone: Int)
 
-/** Hours this month, titles finished and the current streak, each in its own colour. */
+/** Hours, titles finished and episodes this month, each in its own colour. */
 class StatsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val graph = context.widgetGraph()
@@ -229,7 +229,6 @@ class StatsWidget : GlanceAppWidget() {
             LocalDate.now(graph.clock().withZone(zone)),
             zone,
             months = 1,
-            otherDays = graph.activityDays().aniList.first(),
         )
         val hours = (summary.thisMonthMinutes / MINUTES_PER_HOUR).toInt()
         val tiles = listOf(
@@ -246,9 +245,9 @@ class StatsWidget : GlanceAppWidget() {
                 1,
             ),
             StatTile(
-                R.drawable.ic_widget_local_fire_department,
-                summary.currentStreakDays.toString(),
-                context.resources.getQuantityString(R.plurals.widget_streak_days, summary.currentStreakDays),
+                R.drawable.ic_widget_live_tv,
+                summary.episodesThisMonth.toString(),
+                context.resources.getQuantityString(R.plurals.widget_episodes_label, summary.episodesThisMonth),
                 2,
             ),
         )
@@ -265,7 +264,7 @@ internal fun StatsContent(tiles: List<StatTile>, open: Intent) {
     WidgetSurface(GlanceModifier.clickable(actionStartActivity(open))) {
         Column(GlanceModifier.fillMaxSize()) {
             if (tall) {
-                WidgetHeader(R.drawable.ic_widget_local_fire_department, context.getString(R.string.widget_this_month))
+                WidgetHeader(R.drawable.ic_widget_calendar_month, context.getString(R.string.widget_this_month))
                 Spacer(GlanceModifier.height(10.dp))
             }
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {

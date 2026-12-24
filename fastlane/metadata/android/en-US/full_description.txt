@@ -15,7 +15,7 @@ Watchd (read it as "watched") tracks the movies, TV episodes and anime you watch
 • Mapped titles open their Trakt episodes, so your anime progress syncs too
 
 <b>Stats</b>
-• Hours watched, monthly and yearly graphs, streaks and a year in review
+• Hours watched, monthly and yearly graphs and a year in review
 
 <b>Alerts and widgets</b>
 • Notifications when new episodes air

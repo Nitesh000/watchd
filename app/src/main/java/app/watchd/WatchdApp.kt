@@ -42,6 +42,8 @@ class WatchdApp :
         super.onCreate()
         syncScheduler.start()
         backupScheduler.start()
+        // The watch streak is gone; drop the AniList activity days it cached.
+        filesDir.resolve("datastore/activity_days.preferences_pb").delete()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)

@@ -34,9 +34,6 @@ interface AniListApi {
     suspend fun airing(@Body body: GraphQlRequest): GraphQlResponse<AiringPageData>
 
     @POST(".")
-    suspend fun viewerActivity(@Body body: GraphQlRequest): GraphQlResponse<ActivityViewerData>
-
-    @POST(".")
     suspend fun viewer(@Body body: GraphQlRequest): GraphQlResponse<ViewerData>
 
     @POST(".")
