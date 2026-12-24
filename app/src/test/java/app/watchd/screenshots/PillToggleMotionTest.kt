@@ -17,6 +17,7 @@ import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.theme.MotionLevel
 import app.watchd.core.designsystem.theme.WatchdTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -35,11 +36,16 @@ class PillToggleMotionTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun switching() {
+    fun switching() = switch(MotionLevel.Subtle, "toggle")
+
+    @Test
+    fun switchingBouncy() = switch(MotionLevel.Bouncy, "toggle_bouncy")
+
+    private fun switch(motion: MotionLevel, name: String) {
         var selected by mutableIntStateOf(0)
         val widths = mutableListOf<Int>()
         compose.setContent {
-            WatchdTheme(themeMode = ThemeMode.Dark, dynamicColor = false) {
+            WatchdTheme(themeMode = ThemeMode.Dark, dynamicColor = false, motion = motion) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.padding(16.dp)) {
                         PillToggle(
@@ -55,14 +61,14 @@ class PillToggleMotionTest {
         }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onRoot().captureRoboImage("screenshots/toggle_0_start.png")
+        compose.onRoot().captureRoboImage("screenshots/${name}_0_start.png")
         selected = 1
         for (frame in 1..4) {
             compose.mainClock.advanceTimeBy(60)
-            compose.onRoot().captureRoboImage("screenshots/toggle_${frame}_mid.png")
+            compose.onRoot().captureRoboImage("screenshots/${name}_${frame}_mid.png")
         }
         compose.mainClock.advanceTimeBy(1_000)
-        compose.onRoot().captureRoboImage("screenshots/toggle_5_end.png")
+        compose.onRoot().captureRoboImage("screenshots/${name}_5_end.png")
         assertEquals("row width changed while switching: $widths", 1, widths.distinct().size)
     }
 }
