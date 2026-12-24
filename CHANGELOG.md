@@ -4,6 +4,8 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.9] - versionCode 21
+
 ### Added
 - Settings → Appearance → Animations: Off, Subtle or Bouncy. Subtle, the new default, uses calm springs and only a small squeeze of neighbouring buttons; Bouncy is the full Material 3 Expressive motion; Off drops the squeeze and the overshoot.
 

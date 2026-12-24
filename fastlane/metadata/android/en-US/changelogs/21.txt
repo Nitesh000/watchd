@@ -1,0 +1,4 @@
+- New Animations setting: Off, Subtle (default) or Bouncy
+- Anime / Manga and other icon toggles switch smoothly without jumping
+- Up next, This week and Today widgets scroll again
+- AniList profiles open reliably, including from reviews, and say why when they can't
