@@ -1,5 +1,6 @@
 package app.watchd.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,15 +51,22 @@ fun BrowseTopBar(
     onSearchChange: ((String) -> Unit)? = null,
     searchHint: String = "",
     focusSearch: Boolean = false,
+    /** False inside a [PinnedHeader]. */
+    scrim: Boolean = true,
+    /** Content under the title that collapses with it, such as a day strip. */
+    below: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    CollapsingHeader(scrollBehavior, modifier) {
-        if (search != null && onSearchChange != null) {
-            SearchHeader(
-                title, onBack, filterCount, onOpenFilters, search, onSearchChange, searchHint, focusSearch, actions,
-            )
-        } else {
-            TitleHeader(title, onBack, filterCount, onOpenFilters, actions)
+    CollapsingHeader(scrollBehavior, modifier, scrim = scrim) {
+        Column {
+            if (search != null && onSearchChange != null) {
+                SearchHeader(
+                    title, onBack, filterCount, onOpenFilters, search, onSearchChange, searchHint, focusSearch, actions,
+                )
+            } else {
+                TitleHeader(title, onBack, filterCount, onOpenFilters, actions)
+            }
+            below?.invoke()
         }
     }
 }

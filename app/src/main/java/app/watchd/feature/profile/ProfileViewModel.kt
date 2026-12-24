@@ -13,6 +13,7 @@ import app.watchd.core.data.history.TYPE_MOVIE
 import app.watchd.core.data.progress.PosterResolver
 import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.data.stats.WatchStats
 import app.watchd.core.database.HistoryEntity
@@ -78,6 +79,7 @@ class ProfileViewModel @Inject constructor(
     private val clock: Clock,
     private val aniList: AniListAuthRepository,
     private val settings: SettingsRepository,
+    private val activityDays: ActivityDays,
 ) : ViewModel() {
     private val posterCache = PosterCache(viewModelScope, posters)
 
@@ -90,10 +92,10 @@ class ProfileViewModel @Inject constructor(
     val state: StateFlow<ProfileUiState> = combine(
         auth.session,
         accounts,
-        history.history,
+        combine(history.history, activityDays.aniList, ::Pair),
         progressDao.watchlist(),
         posterCache.resolved,
-    ) { session, accounts, plays, watchlist, images ->
+    ) { session, accounts, (plays, aniListDays), watchlist, images ->
         val zone = ZoneId.systemDefault()
         val shows = latestShows(plays)
         val movies = latestMovies(plays)
@@ -108,6 +110,7 @@ class ProfileViewModel @Inject constructor(
                     plays,
                     LocalDate.now(clock.withZone(zone)),
                     zone,
+                    otherDays = aniListDays,
                 )
             },
             shows = shows.take(ROW_LIMIT).map { it.withPoster(images) },
@@ -122,6 +125,8 @@ class ProfileViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { auth.refreshProfile() }
+        // Anime and manga days count towards the streak too.
+        viewModelScope.launch { runCatching { activityDays.refresh() } }
         // Picks up the AniList banner for accounts that signed in before it was stored.
         viewModelScope.launch { runCatching { aniList.refreshViewer() } }
     }

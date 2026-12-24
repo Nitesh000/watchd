@@ -1,24 +1,34 @@
 package app.watchd.core.designsystem.component
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.BottomAppBarScrollBehavior
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -26,6 +36,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -60,10 +71,12 @@ fun CollapsingHeader(
     behavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
+    /** False inside a [PinnedHeader], which draws its own surface. */
+    scrim: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val state = behavior.state
-    val scrim = MaterialTheme.colorScheme.background.copy(alpha = HEADER_SCRIM_ALPHA)
+    val scrim = if (scrim) MaterialTheme.colorScheme.background.copy(alpha = HEADER_SCRIM_ALPHA) else Color.Transparent
     Layout(
         content = {
             Box(
@@ -81,6 +94,38 @@ fun CollapsingHeader(
         val placeable = measurables.first().measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
         val height = (placeable.height + state.heightOffset).roundToInt().coerceIn(0, placeable.height)
         layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
+    }
+}
+
+/**
+ * A collapsing title over something that stays put, such as a day strip. At rest it is clear; once
+ * the list scrolls under it, a tonal surface with rounded bottom corners and a soft shadow springs
+ * in, so the list never shows through what stays on screen. Pass `scrim = false` to the title.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PinnedHeader(
+    behavior: TopAppBarScrollBehavior,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val state = behavior.state
+    val covered by remember(state) { derivedStateOf { state.contentOffset < 0f || state.heightOffset < 0f } }
+    val motion = MaterialTheme.motionScheme
+    val color by animateColorAsState(
+        if (covered) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+        motion.defaultEffectsSpec(),
+        label = "pinnedColor",
+    )
+    val corner by animateDpAsState(if (covered) 28.dp else 0.dp, motion.defaultSpatialSpec(), label = "pinnedCorner")
+    val shadow by animateDpAsState(if (covered) 6.dp else 0.dp, motion.defaultEffectsSpec(), label = "pinnedShadow")
+    Surface(
+        color = color,
+        shape = RoundedCornerShape(bottomStart = corner, bottomEnd = corner),
+        shadowElevation = shadow,
+        modifier = modifier,
+    ) {
+        Column(Modifier.padding(bottom = 4.dp), content = content)
     }
 }
 

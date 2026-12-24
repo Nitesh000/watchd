@@ -3,6 +3,7 @@ package app.watchd.feature.title
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonGroupMenuState
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,10 +61,13 @@ import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.WatchSource
+import app.watchd.core.designsystem.component.WatchSourceRow
 import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.headerKey
 import app.watchd.core.designsystem.component.posterKey
+import app.watchd.core.designsystem.component.providerSearchUrl
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.sharedHeader
 import app.watchd.core.designsystem.component.sharedPoster
@@ -66,7 +75,6 @@ import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
-import app.watchd.core.model.Provider
 import app.watchd.core.model.RatingDistribution
 import app.watchd.core.model.TitleDetails
 import app.watchd.core.model.Video
@@ -207,9 +215,10 @@ internal fun TitleActions(
 ) {
     if (!signedIn) return
     // Taller, rounded-rectangle buttons side by side, so they read as actions, not as the pill tags below.
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    // A ButtonGroup: the pressed button widens and its neighbours squeeze (Expressive).
+    ButtonGroup(
+        overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         val watchlist = @Composable {
             Icon(
@@ -219,43 +228,80 @@ internal fun TitleActions(
             Spacer(Modifier.width(8.dp))
             ActionLabel(stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist))
         }
-        val size = Modifier.weight(1f).heightIn(min = ActionButtonHeight)
-        if (onWatchlist) {
-            FilledTonalButton(
-                shapes = actionButtonShapes(),
-                contentPadding = ActionButtonPadding,
-                onClick = onToggleWatchlist,
-                enabled = !busy,
-                modifier = size,
-            ) { watchlist() }
-        } else {
-            Button(
-                shapes = actionButtonShapes(),
-                onClick = onToggleWatchlist,
-                enabled = !busy,
-                contentPadding = ActionButtonPadding,
-                modifier = size,
-            ) {
-                watchlist()
-            }
-        }
+        customItem(
+            buttonGroupContent = {
+                val interaction = remember { MutableInteractionSource() }
+                val size = Modifier.weight(1f).animateWidth(interaction).heightIn(min = ActionButtonHeight)
+                if (onWatchlist) {
+                    FilledTonalButton(
+                        shapes = actionButtonShapes(),
+                        contentPadding = ActionButtonPadding,
+                        onClick = onToggleWatchlist,
+                        enabled = !busy,
+                        interactionSource = interaction,
+                        modifier = size,
+                    ) { watchlist() }
+                } else {
+                    Button(
+                        shapes = actionButtonShapes(),
+                        onClick = onToggleWatchlist,
+                        enabled = !busy,
+                        contentPadding = ActionButtonPadding,
+                        interactionSource = interaction,
+                        modifier = size,
+                    ) { watchlist() }
+                }
+            },
+            menuContent = { menu -> MenuAction(stringResource(R.string.title_add_watchlist), onToggleWatchlist, menu) },
+        )
         if (onTick != null) {
-            OutlinedButton(
-                shapes = actionButtonShapes(),
-                onClick = onTick,
-                enabled = !busy,
-                contentPadding = ActionButtonPadding,
-                modifier = size,
-            ) {
-                Icon(Symbols.Check, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                ActionLabel(stringResource(R.string.title_watched))
-            }
+            customItem(
+                buttonGroupContent = {
+                    val interaction = remember { MutableInteractionSource() }
+                    OutlinedButton(
+                        shapes = actionButtonShapes(),
+                        onClick = onTick,
+                        enabled = !busy,
+                        contentPadding = ActionButtonPadding,
+                        interactionSource = interaction,
+                        modifier = Modifier.weight(1f).animateWidth(interaction).heightIn(min = ActionButtonHeight),
+                    ) {
+                        Icon(Symbols.Check, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        ActionLabel(stringResource(R.string.title_watched))
+                    }
+                },
+                menuContent = { menu -> MenuAction(stringResource(R.string.title_watched), onTick, menu) },
+            )
         }
         if (series != null) {
-            SeriesWatchedButton(series.watched, busy, details.title, series.onMark, size)
+            customItem(
+                buttonGroupContent = {
+                    val interaction = remember { MutableInteractionSource() }
+                    SeriesWatchedButton(
+                        series.watched,
+                        busy,
+                        details.title,
+                        series.onMark,
+                        Modifier.weight(1f).animateWidth(interaction),
+                        interaction,
+                    )
+                },
+                menuContent = { menu -> MenuAction(stringResource(R.string.title_watched), series.onMark, menu) },
+            )
         }
     }
+}
+
+@Composable
+private fun MenuAction(label: String, onClick: () -> Unit, menu: ButtonGroupMenuState) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        onClick = {
+            onClick()
+            menu.dismiss()
+        },
+    )
 }
 
 /** The title page's action buttons: 56 dp, rounded rectangles that squash a little when pressed. */
@@ -290,7 +336,7 @@ internal fun LazyListScope.titleSections(
     }
     if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
     details.providers?.takeUnless { it.isEmpty }?.let { providers ->
-        item(key = "providers") { WhereToWatch(providers, onOpenUrl) }
+        item(key = "providers") { WhereToWatch(providers, details.title, onOpenUrl) }
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
     myRating?.let { item(key = "my-rating") { YourRating(it, onRate) } }
@@ -352,8 +398,12 @@ private fun Overview(details: TitleDetails) {
 }
 
 @Composable
-private fun WhereToWatch(providers: app.watchd.core.model.WatchProviders, onOpenUrl: (String) -> Unit) {
-    Column {
+private fun WhereToWatch(
+    providers: app.watchd.core.model.WatchProviders,
+    title: String,
+    onOpenUrl: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(R.string.title_where_to_watch))
         listOf(
             R.string.providers_stream to providers.stream,
@@ -361,20 +411,18 @@ private fun WhereToWatch(providers: app.watchd.core.model.WatchProviders, onOpen
             R.string.providers_rent to providers.rent,
             R.string.providers_buy to providers.buy,
         ).filter { it.second.isNotEmpty() }.forEach { (label, list) ->
-            Text(
-                text = stringResource(label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+            WatchSourceRow(
+                sources = list.map { provider ->
+                    WatchSource(
+                        key = "$label-${provider.id}",
+                        name = provider.name,
+                        url = providerSearchUrl(provider.name, title),
+                        logoUrl = provider.logoUrl,
+                    )
+                },
+                onOpenUrl = onOpenUrl,
+                label = stringResource(label),
             )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(list, key = { "$label-${it.id}" }) { provider ->
-                    ProviderLogo(provider, onClick = { providers.link?.let(onOpenUrl) })
-                }
-            }
         }
         Text(
             text = stringResource(
@@ -383,15 +431,8 @@ private fun WhereToWatch(providers: app.watchd.core.model.WatchProviders, onOpen
             ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
-    }
-}
-
-@Composable
-private fun ProviderLogo(provider: Provider, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(52.dp)) {
-        AsyncImage(model = provider.logoUrl, contentDescription = provider.name, contentScale = ContentScale.Crop)
     }
 }
 
@@ -500,6 +541,7 @@ private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
     }
 }
 
+private val CARD_INSET = 6.dp
 private val VIDEO_WIDTH = 240.dp
 private const val VIDEO_ASPECT = 16f / 9f
 
@@ -507,13 +549,18 @@ private const val VIDEO_ASPECT = 16f / 9f
 private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.title_cast))
+        // Cards carry 6 dp of padding inside their pressed highlight, so the row spacing is trimmed to match.
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp),
         ) {
             items(cast, key = { it.id }) { person ->
                 Column(
-                    Modifier.width(CAST_WIDTH).clip(MaterialTheme.shapes.medium).clickable { onOpen(person) },
+                    // The pressed highlight is rounded; the padding inside it keeps long names clear of its corners.
+                    Modifier
+                        .width(CAST_WIDTH + CARD_INSET * 2)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onOpen(person) }
+                        .padding(start = CARD_INSET, end = CARD_INSET, top = CARD_INSET, bottom = CARD_INSET * 2),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Surface(

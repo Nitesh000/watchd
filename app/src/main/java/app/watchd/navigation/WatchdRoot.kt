@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
@@ -54,7 +53,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.watchd.R
-import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.person.CreditTarget
 import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.StartTab
@@ -108,7 +106,6 @@ import app.watchd.feature.social.UserNav
 import app.watchd.feature.social.UserScreen
 import app.watchd.feature.stats.StatsScreen
 import app.watchd.feature.title.TitleScreen
-import app.watchd.feature.title.openUrl
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -520,15 +517,11 @@ private fun NavGraphBuilder.settingsPages(navController: NavController) {
 private fun NavGraphBuilder.detailPages(navController: NavController) {
     destination<AboutRoute> { AboutScreen(onBack = navController::navigateUp) }
     destination<AniListLibraryRoute> {
-        val context = LocalContext.current
         LibraryScreen(
             onBack = navController::navigateUp,
             onOpen = { item ->
-                if (item.type == LibraryType.Anime) {
-                    navController.navigate(AnimeDetailRoute(item.mediaId, item.title, item.coverUrl))
-                } else {
-                    item.siteUrl?.let { openUrl(context, it) }
-                }
+                // Anime and manga both have an in-app page.
+                navController.navigate(AnimeDetailRoute(item.mediaId, item.title, item.coverUrl))
             },
         )
     }
@@ -676,16 +669,14 @@ private fun NavGraphBuilder.timelinePages(navController: NavController) {
 
 private fun NavGraphBuilder.socialPages(navController: NavController) {
     destination<CommunityRoute> {
-        val context = LocalContext.current
         CommunityScreen(
             onBack = navController::navigateUp,
             onOpenUser = navController::openUser,
             onOpenActivity = { navController.navigate(ActivityRoute(it)) },
-            onOpenMedia = { navController.openMedia(context, it) },
+            onOpenMedia = { navController.openMedia(it) },
         )
     }
     destination<UserRoute> {
-        val context = LocalContext.current
         UserScreen(
             UserNav(
                 onBack = navController::navigateUp,
@@ -695,17 +686,13 @@ private fun NavGraphBuilder.socialPages(navController: NavController) {
                 },
                 onOpenTitle = navController::openTitle,
                 onOpenLibraryItem = { item ->
-                    if (item.type == LibraryType.Anime) {
-                        navController.navigate(AnimeDetailRoute(item.mediaId, item.title, item.coverUrl))
-                    } else {
-                        item.siteUrl?.let { openUrl(context, it) }
-                    }
+                    navController.navigate(AnimeDetailRoute(item.mediaId, item.title, item.coverUrl))
                 },
                 onOpenList = { owner, list, mine ->
                     navController.navigate(TraktListRoute(owner.id, list.id, list.name, mine))
                 },
                 onOpenActivity = { navController.navigate(ActivityRoute(it)) },
-                onOpenMedia = { navController.openMedia(context, it) },
+                onOpenMedia = { navController.openMedia(it) },
             ),
         )
     }
@@ -721,11 +708,10 @@ private fun NavGraphBuilder.socialPages(navController: NavController) {
     }
     destination<ThreadRoute> { ThreadScreen(onBack = navController::navigateUp, onOpenUser = navController::openUser) }
     destination<ActivityRoute> {
-        val context = LocalContext.current
         ActivityScreen(
             onBack = navController::navigateUp,
             onOpenUser = navController::openUser,
-            onOpenMedia = { navController.openMedia(context, it) },
+            onOpenMedia = { navController.openMedia(it) },
         )
     }
 }
@@ -734,12 +720,9 @@ private fun NavController.openUser(user: SocialUser) {
     navigate(UserRoute(user.source.name, user.id, user.name, user.avatarUrl))
 }
 
-private fun NavController.openMedia(context: android.content.Context, media: ActivityMedia) {
-    if (media.manga) {
-        openUrl(context, "https://anilist.co/manga/${media.aniListId}")
-    } else {
-        navigate(AnimeDetailRoute(media.aniListId, media.title, media.coverUrl))
-    }
+/** Anime and manga from the feed open their page in the app, not on AniList's site. */
+private fun NavController.openMedia(media: ActivityMedia) {
+    navigate(AnimeDetailRoute(media.aniListId, media.title, media.coverUrl))
 }
 
 private fun NavController.openAnime(id: Long, title: String, coverUrl: String?) {

@@ -43,7 +43,14 @@ data class StatsSummary(
 object WatchStats {
     private const val TOP_COUNT = 5
 
-    fun summary(history: List<HistoryEntity>, today: LocalDate, zone: ZoneId, months: Int = 12): StatsSummary {
+    /** [otherDays] are days with activity outside Trakt (AniList), counted towards the streak. */
+    fun summary(
+        history: List<HistoryEntity>,
+        today: LocalDate,
+        zone: ZoneId,
+        months: Int = 12,
+        otherDays: Set<LocalDate> = emptySet(),
+    ): StatsSummary {
         val thisMonth = YearMonth.from(today)
         val inThisMonth = history.filter { YearMonth.from(it.date(zone)) == thisMonth }
         return StatsSummary(
@@ -53,7 +60,7 @@ object WatchStats {
             thisMonthMinutes = inThisMonth.sumOf { it.runtimeMinutes.toLong() },
             finishedThisMonth = inThisMonth.count { it.type == TYPE_MOVIE } +
                 inThisMonth.filter { it.type == TYPE_EPISODE }.distinctBy { it.traktId }.size,
-            currentStreakDays = currentStreak(history.map { it.date(zone) }.toSet(), today),
+            currentStreakDays = currentStreak(history.map { it.date(zone) }.toSet() + otherDays, today),
             monthly = monthly(history, thisMonth, zone, months),
             yearly = yearly(history, zone),
             years = history.map { it.date(zone).year }.distinct().sortedDescending(),

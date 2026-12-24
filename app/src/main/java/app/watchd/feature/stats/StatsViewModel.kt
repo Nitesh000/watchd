@@ -6,6 +6,7 @@ import app.watchd.core.data.auth.AniListAuthStore
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.ratings.RatingsRepository
+import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.data.stats.WatchStats
 import app.watchd.core.data.stats.YearInReview
@@ -64,14 +65,20 @@ class StatsViewModel @Inject constructor(
     private val aniListApi: AniListApi,
     private val aniListAuth: AniListAuthStore,
     private val ratings: RatingsRepository,
+    activityDays: ActivityDays,
 ) : ViewModel() {
     val aniListSignedIn: Boolean get() = aniListAuth.currentToken() != null
 
     private val transient = MutableStateFlow(Transient())
 
-    val state: StateFlow<StatsUiState> = combine(history.history, auth.session, transient) { plays, session, t ->
+    val state: StateFlow<StatsUiState> = combine(
+        history.history,
+        auth.session,
+        transient,
+        activityDays.aniList,
+    ) { plays, session, t, aniListDays ->
         val zone = ZoneId.systemDefault()
-        val summary = WatchStats.summary(plays, LocalDate.now(clock.withZone(zone)), zone)
+        val summary = WatchStats.summary(plays, LocalDate.now(clock.withZone(zone)), zone, otherDays = aniListDays)
         val year = t.year ?: summary.years.firstOrNull()
         StatsUiState(
             signedIn = session != null,

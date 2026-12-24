@@ -198,6 +198,11 @@ object AniListQueries {
         query { viewer: Viewer { statistics { anime { $TYPE_STATS } manga { $TYPE_STATS } } } }
     """.trimIndent()
 
+    /** Activity counts per day, for the watch streak. */
+    val VIEWER_ACTIVITY = """
+        query { viewer: Viewer { stats { activityHistory { date amount } } } }
+    """.trimIndent()
+
     val VIEWER = """
         query { viewer: Viewer { id name avatar { large } bannerImage } }
     """.trimIndent()
