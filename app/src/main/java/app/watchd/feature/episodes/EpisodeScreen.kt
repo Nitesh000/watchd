@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.episodeCode
 import app.watchd.core.data.episodes.Episode
+import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SpoilerImage
 import app.watchd.core.designsystem.component.WatchdPullToRefresh
@@ -70,6 +71,7 @@ fun EpisodeScreen(
     onOpenShow: () -> Unit,
     onOpenEpisode: (season: Int, number: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUser: (SocialUser) -> Unit = {},
     viewModel: EpisodeViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
@@ -84,7 +86,7 @@ fun EpisodeScreen(
             onDismiss = viewModel::dismissEarlier,
         )
     }
-    val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting)
+    val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting, onOpenUser)
     val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(state.commentTarget, state.watched, state.watchStateKnown) {

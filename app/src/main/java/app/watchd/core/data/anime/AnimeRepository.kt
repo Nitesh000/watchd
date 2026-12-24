@@ -393,6 +393,7 @@ private fun AniMediaDetailDto.reviewList() = reviews?.nodes.orEmpty().map {
         author = it.user?.name,
         authorAvatar = it.user?.avatar?.medium,
         url = it.siteUrl,
+        authorId = it.user?.id?.takeIf { id -> id > 0 },
     )
 }
 

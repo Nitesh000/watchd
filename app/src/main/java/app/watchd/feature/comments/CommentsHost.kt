@@ -12,6 +12,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import app.watchd.R
 import app.watchd.core.data.comments.Comment
+import app.watchd.core.data.social.SocialSource
+import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.show
@@ -25,6 +27,7 @@ fun rememberCommentActions(
     viewModel: CommentsViewModel,
     snackbar: LatestSnackbar,
     posting: Boolean,
+    onOpenUser: (SocialUser) -> Unit = {},
 ): CommentActions {
     val context = LocalContext.current
     var composing by remember { mutableStateOf(false) }
@@ -78,6 +81,16 @@ fun rememberCommentActions(
             },
             onBlock = { viewModel.block(it.username) },
             onLoadMore = viewModel::loadMore,
+            onOpenUser = { comment ->
+                onOpenUser(
+                    SocialUser(
+                        SocialSource.Trakt,
+                        comment.userSlug ?: comment.username,
+                        comment.displayName ?: comment.username,
+                        comment.avatarUrl,
+                    ),
+                )
+            },
         )
     }
 }

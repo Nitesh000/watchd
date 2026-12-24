@@ -69,4 +69,5 @@ internal fun TraktComment.toComment() = Comment(
     displayName = user.name,
     avatarUrl = user.images?.avatar?.full,
     userRating = userRating,
+    userSlug = user.ids?.slug,
 )

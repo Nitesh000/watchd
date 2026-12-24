@@ -241,6 +241,7 @@ internal fun LazyListScope.animeSections(
     onOpenUrl: (String) -> Unit,
     onOpenGenre: (String) -> Unit,
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
+    onOpenReviewer: (AnimeReview) -> Unit = {},
 ) {
     val next = details.nextAiringAt
     val nextEpisode = details.nextEpisode
@@ -260,7 +261,7 @@ internal fun LazyListScope.animeSections(
             Refs(stringResource(R.string.anime_recommendations), details.recommendations, onOpenAnime)
         }
     }
-    if (details.reviews.isNotEmpty()) item(key = "reviews") { Reviews(details.reviews, onOpenUrl) }
+    if (details.reviews.isNotEmpty()) item(key = "reviews") { Reviews(details.reviews, onOpenUrl, onOpenReviewer) }
     item(key = "attribution") {
         Column(Modifier.padding(16.dp)) {
             details.siteUrl?.let { url ->
@@ -565,27 +566,32 @@ private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit
 }
 
 @Composable
-private fun Reviews(reviews: List<AnimeReview>, onOpenUrl: (String) -> Unit) {
+private fun Reviews(reviews: List<AnimeReview>, onOpenUrl: (String) -> Unit, onOpenReviewer: (AnimeReview) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.anime_reviews))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(reviews, key = { it.id }) { review -> ReviewCard(review, onOpenUrl) }
+            items(reviews, key = { it.id }) { review -> ReviewCard(review, onOpenUrl, onOpenReviewer) }
         }
     }
 }
 
 @Composable
-private fun ReviewCard(review: AnimeReview, onOpenUrl: (String) -> Unit) {
+private fun ReviewCard(review: AnimeReview, onOpenUrl: (String) -> Unit, onOpenReviewer: (AnimeReview) -> Unit) {
     Card(
         onClick = { review.url?.let(onOpenUrl) },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.width(REVIEW_WIDTH),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The reviewer opens their profile; the rest of the card opens the review.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { onOpenReviewer(review) },
+            ) {
                 AsyncImage(review.authorAvatar, null, modifier = Modifier.size(24.dp).clip(CircleShape))
                 Text(
                     review.author.orEmpty(),

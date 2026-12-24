@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.data.social.SocialSource
+import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.icon.Symbols
@@ -51,6 +53,7 @@ fun AnimeDetailScreen(
     modifier: Modifier = Modifier,
     onOpenGenre: (genre: String, manga: Boolean) -> Unit = { _, _ -> },
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
+    onOpenUser: (SocialUser) -> Unit = {},
     onOpenDiscussions: (aniListId: Long, title: String) -> Unit = { _, _ -> },
     viewModel: AnimeDetailViewModel = hiltViewModel(),
     listViewModel: AnimeListEntryViewModel = hiltViewModel(),
@@ -114,6 +117,16 @@ fun AnimeDetailScreen(
                             onOpenUrl = { openUrl(context, it) },
                             onOpenGenre = { onOpenGenre(it, details.manga) },
                             onOpenVoiceActor = onOpenVoiceActor,
+                            onOpenReviewer = { review ->
+                                onOpenUser(
+                                    SocialUser(
+                                        SocialSource.AniList,
+                                        review.authorId?.toString() ?: "0",
+                                        review.author.orEmpty(),
+                                        review.authorAvatar,
+                                    ),
+                                )
+                            },
                         )
                     }
                     state.loading -> item(key = "loading") { TitleBodySkeleton() }

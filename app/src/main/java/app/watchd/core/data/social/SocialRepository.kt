@@ -30,6 +30,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import retrofit2.HttpException
 
 /** People on Trakt and AniList: profiles, follows, feeds, posts, likes, replies and lists. */
 @Singleton
@@ -47,13 +48,21 @@ class SocialRepository @Inject constructor(
     // --- Profiles ---
 
     suspend fun profile(user: SocialUser): UserProfile = when (user.source) {
-        SocialSource.Trakt -> traktProfile(user.id)
+        SocialSource.Trakt -> traktProfile(user)
         SocialSource.AniList -> aniListProfile(user.id, user.name)
     }
 
-    private suspend fun traktProfile(id: String): UserProfile = coroutineScope {
+    private suspend fun traktProfile(user: SocialUser): UserProfile = coroutineScope {
+        val id = user.id
         val me = async { runCatching { trakt.user("me").ids.slug }.getOrNull() }
-        val profile = trakt.user(id)
+        // A private profile you don't follow is refused: still open it with what the comment or
+        // list already knew (name and picture); the screen then says the rest is private.
+        val profile = try {
+            trakt.user(id)
+        } catch (e: HttpException) {
+            if (e.code() !in PRIVATE_CODES) throw e
+            return@coroutineScope UserProfile(user, null, null, false, false, me.await() == id, null)
+        }
         val stats = runCatching { trakt.userStats(id) }.getOrNull()
         val myFollowing = if (traktSignedIn) {
             runCatching {
@@ -386,6 +395,11 @@ class SocialRepository @Inject constructor(
     }
 
     private val unknownUser = SocialUser(SocialSource.AniList, "0", "?", null)
+
+    private companion object {
+        /** Trakt's answers for a private profile: unauthorized, forbidden, or hidden as not found. */
+        val PRIVATE_CODES = setOf(401, 403, 404)
+    }
 }
 
 private val TAGS = Regex("<[^>]+>")
