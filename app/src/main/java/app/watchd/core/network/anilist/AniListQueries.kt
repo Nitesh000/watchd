@@ -48,6 +48,7 @@ object AniListQueries {
               nodes { mediaRecommendation { id type format title { userPreferred } coverImage { large } } }
             }
             externalLinks { site url type color icon }
+            trailer { id site }
             reviews(sort: RATING_DESC, perPage: 5) {
               nodes { id summary score rating ratingAmount siteUrl user { id name avatar { medium } } }
             }

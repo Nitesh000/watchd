@@ -162,6 +162,8 @@ data class AnimeDetails(
     val startYear: Int? = null,
     /** Writers and artists, for manga ("Story & Art"). */
     val authors: List<String> = emptyList(),
+    /** AniList's trailer, when it's on YouTube. */
+    val trailer: Video? = null,
 )
 
 data class AiringEntry(

@@ -77,8 +77,10 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.core.model.Video
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
+import app.watchd.feature.video.TrailerRow
 import coil3.compose.AsyncImage
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -233,6 +235,20 @@ internal fun AnimeActions(
     }
 }
 
+/** What's next, genres, the description and the trailer. */
+private fun LazyListScope.overviewSections(
+    details: AnimeDetails,
+    onOpenUrl: (String) -> Unit,
+    onOpenGenre: (String) -> Unit,
+) {
+    val next = details.nextAiringAt
+    val nextEpisode = details.nextEpisode
+    if (next != null && nextEpisode != null) item(key = "next") { NextEpisode(nextEpisode, next) }
+    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres, onOpenGenre) }
+    details.description?.let { item(key = "description") { Description(it) } }
+    details.trailer?.let { item(key = "trailer") { Trailer(it, details.title, onOpenUrl) } }
+}
+
 internal fun LazyListScope.animeSections(
     details: AnimeDetails,
     showSpoilerTags: Boolean,
@@ -243,11 +259,7 @@ internal fun LazyListScope.animeSections(
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     onOpenReviewer: (AnimeReview) -> Unit = {},
 ) {
-    val next = details.nextAiringAt
-    val nextEpisode = details.nextEpisode
-    if (next != null && nextEpisode != null) item(key = "next") { NextEpisode(nextEpisode, next) }
-    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres, onOpenGenre) }
-    details.description?.let { item(key = "description") { Description(it) } }
+    overviewSections(details, onOpenUrl, onOpenGenre)
     if (details.streamingLinks.isNotEmpty()) item(key = "streaming") { Streaming(details.streamingLinks, onOpenUrl) }
     if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
     if (details.statusDistribution.isNotEmpty()) item(key = "status") { StatusBar(details.statusDistribution) }
@@ -277,6 +289,14 @@ internal fun LazyListScope.animeSections(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun Trailer(trailer: Video, title: String, onOpenUrl: (String) -> Unit) {
+    Column {
+        SectionHeader(stringResource(R.string.anime_trailer))
+        TrailerRow(listOf(trailer.copy(name = stringResource(R.string.anime_trailer_name, title))), onOpenUrl)
     }
 }
 

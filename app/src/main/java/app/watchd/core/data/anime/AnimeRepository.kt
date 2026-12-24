@@ -9,6 +9,7 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.core.model.Video
 import app.watchd.core.network.anilist.AniAiringSchedule
 import app.watchd.core.network.anilist.AniListApi
 import app.watchd.core.network.anilist.AniListQueries
@@ -362,6 +363,8 @@ internal fun AniMediaDetailDto.toDetails() = AnimeDetails(
         it.type == "STREAMING"
     }.map { AnimeLink(it.site, it.url, it.color, it.icon) },
     reviews = reviewList(),
+    trailer = trailer?.takeIf { it.site == "youtube" }?.id?.takeIf { it.isNotBlank() }
+        ?.let { Video(name = "Trailer", youtubeKey = it, type = "Trailer") },
     siteUrl = siteUrl,
     manga = type == MANGA,
     chapters = chapters,
