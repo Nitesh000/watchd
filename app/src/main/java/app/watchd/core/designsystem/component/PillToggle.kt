@@ -1,13 +1,12 @@
 package app.watchd.core.designsystem.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -64,9 +63,8 @@ private val LocalSegmentSelect = staticCompositionLocalOf<() -> Unit> { {} }
  * Buttons squish when pressed and the selected one morphs into a full pill, all on the theme's
  * expressive springs. With [fill] the buttons share the row's width equally.
  *
- * With [icons], every option shows its icon and label at one shared width when they all fit, so
- * switching never resizes anything. When they don't fit, the others shrink to their icon and the
- * selected one is wide enough for the longest label: the row's total width stays the same and
+ * With [icons], the selected option shows its icon and label and the others just their icon. The
+ * selected one is wide enough for the longest label, so the row's total width stays the same and
  * only one spring moves the widths.
  */
 @Composable
@@ -93,26 +91,14 @@ fun PillToggle(
         }
         return
     }
-    BoxWithConstraints(modifier) {
-        val widths = labelWidths(options)
-        val longest = widths.maxOrNull() ?: 0.dp
-        val full = SEGMENT_PADDING * 2 + ToggleButtonDefaults.IconSize + ToggleButtonDefaults.IconSpacing + longest
-        val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * options.lastIndex
-        if (full * options.size + gaps <= maxWidth) {
-            // Everything fits: same width for all, labels everywhere, nothing resizes on switch.
-            SegmentGroup(options, selectedIndex, onSelect) { index, interaction ->
-                Segment(index, options, selectedIndex, interaction, Modifier.width(full).animateWidth(interaction)) {
-                    SegmentIcon(icons[index])
-                    SegmentLabel(options[index], Modifier.padding(start = ToggleButtonDefaults.IconSpacing))
-                }
-            }
-        } else {
-            CollapsingGroup(options, icons, selectedIndex, onSelect, expanded = full)
-        }
-    }
+    // The selected option spells itself out, the rest stay icons. The selected width fits the
+    // longest label, so the row's total width never changes: one spring moves the widths.
+    val longest = labelWidths(options).maxOrNull() ?: 0.dp
+    val expanded = SEGMENT_PADDING * 2 + ToggleButtonDefaults.IconSize + ToggleButtonDefaults.IconSpacing + longest
+    CollapsingGroup(options, icons, selectedIndex, onSelect, expanded, modifier)
 }
 
-/** The tight case: icons only, except the selected option. One width spring per button. */
+/** Icons only, except the selected option. One width spring per button. */
 @Composable
 private fun CollapsingGroup(
     options: List<String>,
@@ -120,8 +106,9 @@ private fun CollapsingGroup(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     expanded: Dp,
+    modifier: Modifier = Modifier,
 ) {
-    SegmentGroup(options, selectedIndex, onSelect) { index, interaction ->
+    SegmentGroup(options, selectedIndex, onSelect, modifier) { index, interaction ->
         val selected = index == selectedIndex
         val width by animateDpAsState(
             if (selected) expanded else COMPACT_WIDTH,
@@ -135,7 +122,8 @@ private fun CollapsingGroup(
                     AnimatedVisibility(
                         visible = selected,
                         enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
-                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                        // Gone at once, so the shrinking button's icon stays centred.
+                        exit = ExitTransition.None,
                     ) {
                         SegmentLabel(options[index], Modifier.padding(start = ToggleButtonDefaults.IconSpacing))
                     }
