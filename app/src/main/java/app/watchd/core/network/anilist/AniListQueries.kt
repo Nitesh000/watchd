@@ -280,7 +280,7 @@ object AniListQueries {
         ... on TextActivity { id type text createdAt likeCount replyCount isLiked user { $USER_FIELDS } }
         ... on ListActivity {
           id type status progress createdAt likeCount replyCount isLiked user { $USER_FIELDS }
-          media { id type title { romaji english userPreferred } coverImage { large } }
+          media { id type title { romaji english userPreferred } coverImage { large } bannerImage }
         }
     """
 

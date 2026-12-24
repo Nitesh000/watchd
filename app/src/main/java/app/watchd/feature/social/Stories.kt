@@ -276,15 +276,26 @@ internal fun StoryPage(
 @Composable
 private fun SlideBackground(slide: Activity, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val banner = slide.media?.bannerUrl
     val cover = slide.media?.coverUrl
     Box(modifier.fillMaxSize()) {
-        if (cover != null) {
+        if (banner != null) {
+            // The title's banner art fills the slide: barely softened, so it reads as the scene,
+            // with the poster on top.
+            AsyncImage(
+                model = banner,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.7f,
+                modifier = Modifier.fillMaxSize().blur(BANNER_BLUR),
+            )
+        } else if (cover != null) {
             AsyncImage(
                 model = cover,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alpha = 0.55f,
-                modifier = Modifier.fillMaxSize().blur(32.dp),
+                modifier = Modifier.fillMaxSize().blur(COVER_BLUR),
             )
         } else {
             Box(
@@ -307,6 +318,8 @@ private fun SlideBackground(slide: Activity, modifier: Modifier = Modifier) {
     }
 }
 
+private val BANNER_BLUR = 6.dp
+private val COVER_BLUR = 32.dp
 private const val SCRIM_TOP = 0.2f
 private const val SCRIM_BOTTOM = 0.8f
 

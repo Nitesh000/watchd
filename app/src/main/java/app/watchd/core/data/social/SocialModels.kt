@@ -49,7 +49,14 @@ data class Activity(
     val liked: Boolean,
 )
 
-data class ActivityMedia(val aniListId: Long, val title: String, val coverUrl: String?, val manga: Boolean)
+data class ActivityMedia(
+    val aniListId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val manga: Boolean,
+    /** The wide banner art, when AniList has one: a story slide's backdrop. */
+    val bannerUrl: String? = null,
+)
 
 data class Reply(
     val id: Long,
