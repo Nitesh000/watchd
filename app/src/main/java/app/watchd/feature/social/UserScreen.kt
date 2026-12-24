@@ -132,7 +132,16 @@ fun UserScreen(nav: UserNav, modifier: Modifier = Modifier, viewModel: UserViewM
         ) {
             val profile = state.profile
             when {
-                state.failed -> item(key = "failed") { ErrorState(message = null, onRetry = viewModel::load) }
+                state.failed -> item(key = "failed") {
+                    val error = state.error
+                    if (error !=
+                        null
+                    ) {
+                        ErrorState(error, onRetry = viewModel::load)
+                    } else {
+                        ErrorState(message = null, onRetry = viewModel::load)
+                    }
+                }
                 profile == null -> item(key = "loading") {
                     SkeletonBox(Modifier.fillMaxWidth().height(260.dp), shape = MaterialTheme.shapes.extraLarge)
                 }

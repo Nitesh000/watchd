@@ -49,7 +49,7 @@ object AniListQueries {
             }
             externalLinks { site url type color icon }
             reviews(sort: RATING_DESC, perPage: 5) {
-              nodes { id summary score rating ratingAmount siteUrl user { name avatar { medium } } }
+              nodes { id summary score rating ratingAmount siteUrl user { id name avatar { medium } } }
             }
             siteUrl
           }
@@ -393,6 +393,13 @@ object AniListQueries {
           page: Page(page: ${'$'}page, perPage: 50) {
             pageInfo { hasNextPage currentPage } followers(userId: ${'$'}id, sort: USERNAME) { $USER_FIELDS }
           }
+        }
+    """.trimIndent()
+
+    /** The profile without the signed-in-only fields and stats: the fallback when the full one fails. */
+    val USER_BASIC = """
+        query (${'$'}id: Int, ${'$'}name: String) {
+          user: User(id: ${'$'}id, name: ${'$'}name) { $USER_FIELDS bannerImage about siteUrl }
         }
     """.trimIndent()
 

@@ -5,6 +5,7 @@ import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.PosterTitle
 import app.watchd.core.designsystem.component.ProgressStyle
 import app.watchd.core.designsystem.haptics.VibrationLevel
+import app.watchd.core.designsystem.theme.MotionLevel
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -93,6 +94,7 @@ data class UserSettings(
     val lastBackupAt: Long? = null,
     /** How strongly buttons, toggles and gestures vibrate. */
     val vibration: VibrationLevel = VibrationLevel.Normal,
+    val motion: MotionLevel = MotionLevel.Subtle,
     /** A light tick on every tap, not only on toggles and confirmations. */
     val tapVibration: Boolean = true,
     /** Home screen widgets follow the app's theme, or use their own below. */

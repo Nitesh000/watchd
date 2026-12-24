@@ -90,14 +90,14 @@ class WidgetsTest {
             val mode = if (dark) "dark" else "light"
             val l = look(dark)
             render("widget_next_up_$mode", DpSize(320.dp, 300.dp)) {
-                WatchdWidgetTheme(l) { NextUpContent(rows, posters, open) }
+                WatchdWidgetTheme(l) { NextUpContent(rows, posters, open, scroll = false) }
             }
             render("widget_next_up_small_$mode", DpSize(320.dp, 100.dp)) {
-                WatchdWidgetTheme(l) { NextUpContent(rows, posters, open) }
+                WatchdWidgetTheme(l) { NextUpContent(rows, posters, open, scroll = false) }
             }
             render("widget_upcoming_$mode", DpSize(320.dp, 280.dp)) {
                 WatchdWidgetTheme(l) {
-                    AiringContent(R.drawable.ic_widget_calendar_month, "This week", airing, "", open)
+                    AiringContent(R.drawable.ic_widget_calendar_month, "This week", airing, "", open, scroll = false)
                 }
             }
             render("widget_countdown_$mode", DpSize(300.dp, 160.dp)) {

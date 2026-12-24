@@ -48,7 +48,7 @@ class SocialRepository @Inject constructor(
 
     suspend fun profile(user: SocialUser): UserProfile = when (user.source) {
         SocialSource.Trakt -> traktProfile(user.id)
-        SocialSource.AniList -> aniListProfile(user.id)
+        SocialSource.AniList -> aniListProfile(user.id, user.name)
     }
 
     private suspend fun traktProfile(id: String): UserProfile = coroutineScope {
@@ -88,11 +88,17 @@ class SocialRepository @Inject constructor(
         )
     }
 
-    private suspend fun aniListProfile(id: String): UserProfile {
-        val vars = buildJsonObject { id.toLongOrNull()?.let { put("id", it) } ?: put("name", id) }
-        val user = aniList.user(GraphQlRequest(AniListQueries.USER, vars)).orThrow().user
+    private suspend fun aniListProfile(id: String, name: String): UserProfile {
+        // Some lists only know the name (an id of 0); AniList looks users up by either.
+        val known = id.toLongOrNull()?.takeIf { it > 0 }
+        val vars = buildJsonObject { if (known != null) put("id", known) else put("name", name.ifBlank { id }) }
+        // The full profile asks for follow state and stats; if AniList refuses that for this
+        // user or this sign-in, the basic profile still opens.
+        val user = runCatching { aniList.user(GraphQlRequest(AniListQueries.USER, vars)).orThrow().user }
+            .recoverCatching { aniList.user(GraphQlRequest(AniListQueries.USER_BASIC, vars)).orThrow().user }
+            .getOrThrow()
             ?: throw IOException("User not found")
-        val viewer = aniListViewerId()
+        val viewer = runCatching { aniListViewerId() }.getOrNull()
         val stats = user.statistics
         return UserProfile(
             user = user.toSocial(),

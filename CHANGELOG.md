@@ -4,6 +4,14 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Settings → Appearance → Animations: Off, Subtle or Bouncy. Subtle, the new default, uses calm springs and only a small squeeze of neighbouring buttons; Bouncy is the full Material 3 Expressive motion; Off drops the squeeze and the overshoot.
+
+### Fixed
+- Up next, This week and Today widgets scroll again, through every show and airing.
+- AniList profiles open from reviews (they had no user id), still open when AniList refuses the full profile (falling back to the basic one), and a revoked AniList sign-in (AniList answers 400 "Invalid token") now retries signed out and asks you to sign in again. When a profile still can't load, the error says why.
+- Anime / Manga and the other icon toggles no longer jump when you switch: when every option fits, all show their label at one width; when they don't, the row keeps the same total width and one spring moves the selected one.
+
 ## [0.6.8] - versionCode 20
 
 ### Added
