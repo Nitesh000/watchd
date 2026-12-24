@@ -1,6 +1,7 @@
 package app.watchd.feature.anime
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -48,9 +51,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
@@ -77,11 +82,13 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.core.model.RecommendationVote
 import app.watchd.core.model.Video
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
 import app.watchd.feature.video.TrailerRow
 import coil3.compose.AsyncImage
+import java.text.NumberFormat
 import java.time.Instant
 import kotlinx.coroutines.delay
 
@@ -91,6 +98,9 @@ private val COVER_OVERLAP = 72.dp
 private val CHARACTER_WIDTH = 84.dp
 private val CHARACTER_INSET = 6.dp
 private val REF_WIDTH = 112.dp
+private val HEART_SIZE = 30.dp
+private const val HEART_REST_SCALE = 0.9f
+private val VOTE_BUTTON = 36.dp
 private val REVIEW_WIDTH = 280.dp
 private val GRAPH_HEIGHT = 120.dp
 private val STATUS_BAR_HEIGHT = 12.dp
@@ -258,19 +268,26 @@ internal fun LazyListScope.animeSections(
     onOpenGenre: (String) -> Unit,
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     onOpenReviewer: (AnimeReview) -> Unit = {},
+    /** Signed in to AniList: heart characters and vote on recommendations. */
+    onToggleFavourite: ((AnimeCharacter) -> Unit)? = null,
+    onRateRecommendation: ((AnimeRef, Boolean) -> Unit)? = null,
 ) {
     overviewSections(details, onOpenUrl, onOpenGenre)
     if (details.streamingLinks.isNotEmpty()) item(key = "streaming") { Streaming(details.streamingLinks, onOpenUrl) }
     if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
     if (details.statusDistribution.isNotEmpty()) item(key = "status") { StatusBar(details.statusDistribution) }
     if (details.tags.isNotEmpty()) item(key = "tags") { Tags(details.tags, showSpoilerTags, onToggleSpoilerTags) }
-    if (details.characters.isNotEmpty()) item(key = "characters") { Characters(details.characters, onOpenVoiceActor) }
+    if (details.characters.isNotEmpty()) {
+        item(key = "characters") {
+            Characters(details.characters, onOpenVoiceActor, onToggleFavourite)
+        }
+    }
     if (details.relations.isNotEmpty()) {
         item(key = "relations") { Refs(stringResource(R.string.anime_relations), details.relations, onOpenAnime) }
     }
     if (details.recommendations.isNotEmpty()) {
         item(key = "recommendations") {
-            Refs(stringResource(R.string.anime_recommendations), details.recommendations, onOpenAnime)
+            Recommendations(details.recommendations, onOpenAnime, onRateRecommendation)
         }
     }
     if (details.reviews.isNotEmpty()) item(key = "reviews") { Reviews(details.reviews, onOpenUrl, onOpenReviewer) }
@@ -488,20 +505,28 @@ private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: 
 }
 
 @Composable
-private fun Characters(characters: List<AnimeCharacter>, onOpen: (AnimeCharacter) -> Unit) {
+private fun Characters(
+    characters: List<AnimeCharacter>,
+    onOpen: (AnimeCharacter) -> Unit,
+    onToggleFavourite: ((AnimeCharacter) -> Unit)?,
+) {
     Column {
         SectionHeader(stringResource(R.string.anime_characters))
         // Cards carry 6 dp of padding inside their pressed highlight, so the row spacing is trimmed to match.
         LazyRow(
             contentPadding = PaddingValues(horizontal = 10.dp),
         ) {
-            items(characters, key = { it.id }) { character -> CharacterCard(character, onOpen) }
+            items(characters, key = { it.id }) { character -> CharacterCard(character, onOpen, onToggleFavourite) }
         }
     }
 }
 
 @Composable
-private fun CharacterCard(character: AnimeCharacter, onOpen: (AnimeCharacter) -> Unit) {
+private fun CharacterCard(
+    character: AnimeCharacter,
+    onOpen: (AnimeCharacter) -> Unit,
+    onToggleFavourite: ((AnimeCharacter) -> Unit)?,
+) {
     // Tapping a character opens their voice actor's page, when AniList lists one.
     val clickable = if (character.voiceActorId != null) {
         Modifier.clip(MaterialTheme.shapes.medium).clickable { onOpen(character) }
@@ -538,6 +563,9 @@ private fun CharacterCard(character: AnimeCharacter, onOpen: (AnimeCharacter) ->
                     AsyncImage(url, character.voiceActor, contentScale = ContentScale.Crop)
                 }
             }
+            onToggleFavourite?.let { toggle ->
+                HeartBadge(character, { toggle(character) }, Modifier.align(Alignment.TopEnd))
+            }
         }
         // Fixed lines (name 2, voice actor 1, even when empty): every card in the row is the
         // same height, so the content below doesn't jump while you swipe.
@@ -559,6 +587,123 @@ private fun CharacterCard(character: AnimeCharacter, onOpen: (AnimeCharacter) ->
     }
 }
 
+/** A small heart on a character's portrait: filled once you've favourited them on AniList. */
+@Composable
+private fun HeartBadge(character: AnimeCharacter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val on = character.favourite
+    val scale by animateFloatAsState(
+        if (on) 1f else HEART_REST_SCALE,
+        MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "heart",
+    )
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        shadowElevation = 2.dp,
+        modifier = modifier.size(HEART_SIZE).graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+    ) {
+        Icon(
+            if (on) Symbols.FavoriteFilled else Symbols.Favorite,
+            contentDescription = stringResource(
+                if (on) R.string.anime_unheart_character else R.string.anime_heart_character,
+                character.name,
+            ),
+            modifier = Modifier.padding(6.dp),
+        )
+    }
+}
+
+/** Recommendations, each with AniList's vote total and up/down buttons when signed in. */
+@Composable
+private fun Recommendations(
+    refs: List<AnimeRef>,
+    onOpen: (AnimeRef) -> Unit,
+    onRate: ((AnimeRef, Boolean) -> Unit)?,
+) {
+    val title = stringResource(R.string.anime_recommendations)
+    Column {
+        SectionHeader(title)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(refs, key = { it.id }) { ref ->
+                Column(Modifier.width(REF_WIDTH)) {
+                    RefCard(ref, title, onOpen)
+                    ref.vote?.let { VoteRow(ref, it, onRate) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoteRow(ref: AnimeRef, vote: RecommendationVote, onRate: ((AnimeRef, Boolean) -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        VoteButton(up = true, on = vote.mine > 0, enabled = onRate != null) { onRate?.invoke(ref, true) }
+        Text(
+            NumberFormat.getIntegerInstance(currentLocale()).format(vote.rating),
+            style = MaterialTheme.typography.labelLarge,
+            color = when {
+                vote.mine > 0 -> MaterialTheme.colorScheme.primary
+                vote.mine < 0 -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+        )
+        VoteButton(up = false, on = vote.mine < 0, enabled = onRate != null) { onRate?.invoke(ref, false) }
+    }
+}
+
+@Composable
+private fun VoteButton(up: Boolean, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val icon = when {
+        up && on -> Symbols.ThumbUpFilled
+        up -> Symbols.ThumbUp
+        on -> Symbols.ThumbDownFilled
+        else -> Symbols.ThumbDown
+    }
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(VOTE_BUTTON),
+    ) {
+        Icon(
+            icon,
+            contentDescription = stringResource(if (up) R.string.anime_rec_up else R.string.anime_rec_down),
+            tint = when {
+                on && up -> MaterialTheme.colorScheme.primary
+                on -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun RefCard(ref: AnimeRef, section: String, onOpen: (AnimeRef) -> Unit, modifier: Modifier = Modifier) {
+    val shared = sharedPoster(animeCoverKey(ref.id), section)
+    PosterCard(
+        title = ref.title,
+        posterUrl = ref.coverUrl,
+        subtitle = ref.relation?.let(::humanize) ?: ref.format?.let(::humanize),
+        onClick = { shared.click { onOpen(ref) } },
+        onLongClick = LocalQuickActions.current.let { quick ->
+            { quick(QuickTarget.Anime(ref.id, ref.title, ref.coverUrl)) }
+        },
+        imageModifier = shared.modifier,
+        modifier = modifier,
+    )
+}
+
 @Composable
 private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit) {
     Column {
@@ -567,20 +712,7 @@ private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(refs, key = { it.id }) { ref ->
-                val shared = sharedPoster(animeCoverKey(ref.id), title)
-                PosterCard(
-                    title = ref.title,
-                    posterUrl = ref.coverUrl,
-                    subtitle = ref.relation?.let(::humanize) ?: ref.format?.let(::humanize),
-                    onClick = { shared.click { onOpen(ref) } },
-                    onLongClick = LocalQuickActions.current.let { quick ->
-                        { quick(QuickTarget.Anime(ref.id, ref.title, ref.coverUrl)) }
-                    },
-                    imageModifier = shared.modifier,
-                    modifier = Modifier.width(REF_WIDTH),
-                )
-            }
+            items(refs, key = { it.id }) { ref -> RefCard(ref, title, onOpen, Modifier.width(REF_WIDTH)) }
         }
     }
 }

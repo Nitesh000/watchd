@@ -94,6 +94,7 @@ fun PersonScreen(
         onGroup = viewModel::selectGroup,
         onRetry = viewModel::load,
         modifier = modifier,
+        onToggleFavourite = viewModel::toggleFavourite.takeIf { viewModel.canVote },
     )
 }
 
@@ -106,6 +107,8 @@ internal fun PersonContent(
     onGroup: (CreditGroup) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Signed in to AniList, on an AniList person: hearts them. */
+    onToggleFavourite: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -125,6 +128,15 @@ internal fun PersonContent(
                 onBack,
                 Modifier.statusBarsPadding().padding(start = 12.dp, top = 8.dp),
             )
+            val favourite = state.details?.favourite
+            if (favourite != null && onToggleFavourite != null) {
+                GlassIconButton(
+                    if (favourite) Symbols.FavoriteFilled else Symbols.Favorite,
+                    stringResource(if (favourite) R.string.person_unheart else R.string.person_heart),
+                    onToggleFavourite,
+                    Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 8.dp),
+                )
+            }
         }
     }
 }

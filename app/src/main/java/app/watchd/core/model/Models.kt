@@ -102,9 +102,23 @@ data class AnimeCharacter(
     val voiceActor: String?,
     val voiceActorImageUrl: String?,
     val voiceActorId: Long? = null,
+    /** Whether you've hearted this character on AniList, and how many people have. */
+    val favourite: Boolean = false,
+    val favourites: Int? = null,
 )
 
-data class AnimeRef(val id: Long, val title: String, val coverUrl: String?, val format: String?, val relation: String?)
+data class AnimeRef(
+    val id: Long,
+    val title: String,
+    val coverUrl: String?,
+    val format: String?,
+    val relation: String?,
+    /** On a recommendation: AniList's vote total and yours. */
+    val vote: RecommendationVote? = null,
+)
+
+/** [rating] is AniList's total (ups minus downs); [mine] is 1 up, -1 down or 0. */
+data class RecommendationVote(val rating: Int, val mine: Int)
 
 /** [category] is AniList's tag category, such as "Theme-Sci-Fi-Mecha" or "Setting-Scene". */
 data class AnimeTag(val name: String, val rank: Int, val spoiler: Boolean, val category: String? = null)

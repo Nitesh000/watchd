@@ -40,12 +40,12 @@ object AniListQueries {
             nextAiringEpisode { episode airingAt timeUntilAiring }
             stats { scoreDistribution { score amount } statusDistribution { status amount } }
             characters(sort: [ROLE, RELEVANCE], perPage: 16) {
-              edges { role node { id name { userPreferred } image { large } }
+              edges { role node { id name { userPreferred } image { large } isFavourite favourites }
                 voiceActors(language: JAPANESE, sort: RELEVANCE) { id name { userPreferred } image { large } } }
             }
             relations { edges { relationType node { id type format title { userPreferred } coverImage { large } } } }
             recommendations(sort: RATING_DESC, perPage: 12) {
-              nodes { mediaRecommendation { id type format title { userPreferred } coverImage { large } } }
+              nodes { id rating userRating mediaRecommendation { id type format title { userPreferred } coverImage { large } } }
             }
             externalLinks { site url type color icon }
             trailer { id site }
@@ -178,7 +178,7 @@ object AniListQueries {
             primaryOccupations
             dateOfBirth { year month day }
             dateOfDeath { year month day }
-            age homeTown yearsActive favourites siteUrl
+            age homeTown yearsActive favourites isFavourite siteUrl
             characterMedia(perPage: 50, sort: [POPULARITY_DESC]) {
               edges {
                 characterRole
@@ -312,6 +312,23 @@ object AniListQueries {
               id comment(asHtml: false) likeCount isLiked createdAt childComments
               user { id name avatar { large medium } }
             }
+          }
+        }
+    """.trimIndent()
+
+    /** Hearts or un-hearts a character or a staff member (whichever id is set). */
+    val TOGGLE_FAVOURITE = """
+        mutation (${'$'}character: Int, ${'$'}staff: Int) {
+          saved: ToggleFavourite(characterId: ${'$'}character, staffId: ${'$'}staff) {
+            characters(perPage: 1) { pageInfo { total } }
+          }
+        }
+    """.trimIndent()
+
+    val RATE_RECOMMENDATION = """
+        mutation (${'$'}media: Int, ${'$'}rec: Int, ${'$'}rating: RecommendationRating) {
+          saved: SaveRecommendation(mediaId: ${'$'}media, mediaRecommendationId: ${'$'}rec, rating: ${'$'}rating) {
+            id rating userRating
           }
         }
     """.trimIndent()

@@ -59,6 +59,8 @@ data class PersonDetails(
     val activeSince: Int?,
     val favourites: Int?,
     val credits: Map<CreditGroup, List<PersonCredit>>,
+    /** AniList staff only: whether you've hearted them. Null for TMDB people. */
+    val favourite: Boolean? = null,
 ) {
     val creditCount: Int get() = credits.filterKeys { it != CreditGroup.KnownFor }.values.sumOf { it.size }
 }
@@ -178,6 +180,7 @@ internal fun AniStaffDto.toDetails(includeAdult: Boolean): PersonDetails {
         from = homeTown,
         activeSince = yearsActive.firstOrNull(),
         favourites = favourites,
+        favourite = isFavourite,
         credits = buildMap {
             put(CreditGroup.KnownFor, voiceRoles.filter { it.isMain }.distinctBy { it.target }.take(KNOWN_FOR))
             put(CreditGroup.VoiceRoles, voiceRoles.sortedWith(compareByDescending { it.year ?: Int.MAX_VALUE }))

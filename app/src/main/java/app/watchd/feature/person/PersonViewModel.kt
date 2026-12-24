@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import app.watchd.core.data.anime.AniListVotes
 import app.watchd.core.data.person.CreditGroup
 import app.watchd.core.data.person.PersonDetails
 import app.watchd.core.data.person.PersonRepository
@@ -45,7 +46,10 @@ class PersonViewModel @Inject constructor(
     private val repository: PersonRepository,
     private val settings: SettingsRepository,
     private val clock: Clock,
+    private val votes: AniListVotes,
 ) : ViewModel() {
+    val canVote: Boolean get() = votes.canVote
+    private var toggling = false
     private val route = savedStateHandle.toRoute<PersonRoute>()
     private val _state = MutableStateFlow(PersonUiState(route))
     val state: StateFlow<PersonUiState> = _state.asStateFlow()
@@ -71,4 +75,23 @@ class PersonViewModel @Inject constructor(
     }
 
     fun selectGroup(group: CreditGroup) = _state.update { it.copy(group = group) }
+
+    /** Hearts or un-hearts this AniList voice actor or staff member. */
+    fun toggleFavourite() {
+        val details = _state.value.details ?: return
+        val before = details.favourite ?: return
+        if (toggling) return
+        toggling = true
+        setFavourite(!before)
+        viewModelScope.launch {
+            if (runCatching { votes.toggleStaff(route.id) }.isFailure) setFavourite(before)
+            toggling = false
+        }
+    }
+
+    private fun setFavourite(value: Boolean) = _state.update { state ->
+        val details = state.details ?: return@update state
+        val count = details.favourites?.let { if (value) it + 1 else (it - 1).coerceAtLeast(0) }
+        state.copy(details = details.copy(favourite = value, favourites = count))
+    }
 }
