@@ -1,0 +1,3 @@
+• Empty screens now show a Watchd illustration in your theme's colours instead of a blank page
+• Seasons without episodes yet say so, instead of showing nothing
+• Add to list tells you when you have no lists yet

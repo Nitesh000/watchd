@@ -4,6 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.4] - versionCode 16
+
+### Changed
+
+- Empty and error screens get a proper illustration: a little Watchd TV in your theme's colours, light or dark, with a short message. It shows wherever there's nothing to list yet, such as an empty watchlist, history, calendar, search, discussions, lists or a profile.
+
+### Fixed
+
+- A season with no episodes yet (like an announced next season) showed a blank page. It now says "No episodes yet", and the mark-all button is hidden until there are episodes.
+- Add to list says when you don't have any lists yet, instead of showing nothing.
+
 ## [0.6.3] - versionCode 15
 
 Trakt sign-in moves to Watchd's Production Trakt app. If you were signed in to Trakt, you may need to sign in once more.
