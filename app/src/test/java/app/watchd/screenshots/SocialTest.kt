@@ -70,7 +70,12 @@ class SocialTest {
             id = 2,
             user = SocialUser(SocialSource.AniList, "2", "Ren", null),
             text = null,
-            media = ActivityMedia(10, "Sousou no Frieren", null, manga = false),
+            media = ActivityMedia(
+                154587,
+                "Sousou no Frieren",
+                "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-qQTzQnEJJ3oB.jpg",
+                manga = false,
+            ),
             status = "watched episode",
             progress = "5 - 7",
             createdAt = now.minusSeconds(7200),

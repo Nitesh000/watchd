@@ -15,3 +15,4 @@
 keystore.properties
 play-service-account.json
 /app/screenshots/
+/app/src/test/resources/screenshots/tmdb.json

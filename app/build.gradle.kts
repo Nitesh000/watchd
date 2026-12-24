@@ -91,6 +91,8 @@ android {
             // Screenshot tests (Roborazzi) run only when asked: ./gradlew recordRoborazziDebug
             if (!project.hasProperty("screenshots")) it.exclude("**/screenshots/**")
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            // The store-graphics workflow downloads real posters into the screenshots.
+            if (project.hasProperty("screenshotsFetch")) it.systemProperty("screenshots.fetch", "true")
             it.maxHeapSize = "3g"
         }
     }

@@ -59,17 +59,35 @@ object Fixtures {
 private const val GRADIENT_W = 342
 private const val GRADIENT_H = 513
 
+/** Set by `-PscreenshotsFetch` (the store-graphics workflow): download real images that aren't cached. */
+private val fetchImages = System.getProperty("screenshots.fetch") == "true"
+private const val FETCH_TIMEOUT_MS = 15_000
+
 /**
  * Serves images from test resources when a copy of the URL's image is there
- * (`/screenshots/images/<sha1>.jpg`), else draws a gradient picked from the URL.
+ * (`/screenshots/images/<sha1>.jpg`). With [fetchImages] it downloads the image instead. Otherwise,
+ * or when that fails, it draws a gradient picked from the URL.
  */
 private val previewImages = AsyncImagePreviewHandler { request ->
     val url = request.data.toString()
     val name = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
     val stream = Fixtures::class.java.getResourceAsStream("/screenshots/images/$name.jpg")
-    val bitmap = stream?.use { BitmapFactory.decodeStream(it) } ?: gradient(url)
+    val bitmap = stream?.use { BitmapFactory.decodeStream(it) }
+        ?: (if (fetchImages) download(url) else null)
+        ?: gradient(url)
     bitmap.asImage()
 }
+
+private val downloaded = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
+
+private fun download(url: String): Bitmap? = downloaded[url] ?: runCatching {
+    val connection = java.net.URI(url).toURL().openConnection().apply {
+        connectTimeout = FETCH_TIMEOUT_MS
+        readTimeout = FETCH_TIMEOUT_MS
+        setRequestProperty("User-Agent", "Watchd-screenshots")
+    }
+    connection.getInputStream().use { BitmapFactory.decodeStream(it) }
+}.getOrNull()?.also { downloaded[url] = it }
 
 private val PALETTE = listOf(
     0xFF3A1C71.toInt() to 0xFFD76D77.toInt(),
