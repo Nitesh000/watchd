@@ -80,6 +80,7 @@ import app.watchd.feature.anime.AnimeScreen
 import app.watchd.feature.auth.SignInExpiredPrompt
 import app.watchd.feature.calendar.CalendarScreen
 import app.watchd.feature.continuewatching.ContinueWatchingScreen
+import app.watchd.feature.credits.CompanyScreen
 import app.watchd.feature.discussion.DiscussionsScreen
 import app.watchd.feature.discussion.ThreadScreen
 import app.watchd.feature.episodes.EpisodeScreen
@@ -517,6 +518,12 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             onOpenTag = { tag, manga -> navController.navigate(AnimeBrowseRoute(tag = tag, manga = manga)) },
             onOpenReview = { navController.navigate(ReviewRoute(it)) },
             onWriteReview = { id, title -> navController.navigate(WriteReviewRoute(id, title)) },
+            onOpenStaff = { person ->
+                navController.navigate(
+                    PersonRoute(PersonSource.AniList.name, person.id, person.name, person.profileUrl),
+                )
+            },
+            onOpenCompany = { navController.navigate(CompanyRoute(it.kind.name, it.id, it.name)) },
             onOpenDiscussions = { id, title, manga -> navController.navigate(DiscussionsRoute(id, title, manga)) },
             onOpenUser = navController::openUser,
             onOpenVoiceActor = { character ->
@@ -602,6 +609,7 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onShare = { type, id ->
                 navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, id, type.name))
             },
+            onOpenCompany = { navController.navigate(CompanyRoute(it.kind.name, it.id, it.name)) },
             onOpenPerson = { person ->
                 navController.navigate(PersonRoute(PersonSource.Tmdb.name, person.id, person.name, person.profileUrl))
             },
@@ -813,8 +821,15 @@ private fun browseRoute(scope: SearchScope, query: String): Any {
     }
 }
 
-/** AniList reviews: one in full, and writing your own. */
+/** AniList reviews: one in full, and writing your own. Also a company's or studio's other titles. */
 private fun NavGraphBuilder.reviewPages(navController: NavController) {
+    destination<CompanyRoute> {
+        CompanyScreen(
+            onBack = navController::navigateUp,
+            onOpenTitle = navController::openTitle,
+            onOpenAnime = { navController.navigate(AnimeDetailRoute(it.aniListId, it.title, it.coverUrl)) },
+        )
+    }
     destination<ReviewRoute> {
         ReviewScreen(
             onBack = navController::navigateUp,

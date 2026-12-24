@@ -8,6 +8,13 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 AniList reviews, an anime off switch and a working trailer player.
 
+### Added
+- "Made by" on movie, show and anime pages: the director, creators, writers and composer (for anime: director, original creator, series composition, character design, music), and the studios, producers, production companies and networks. Tap a person for their page, or a studio, company or network (Madhouse, Marvel Studios, HBO, Tencent) for everything else it made. Settings, Display, "Who made it" turns it off.
+- @names in comment replies read as tags; tap one to open that person's profile (Trakt comments, AniList threads and community posts).
+
+### Fixed
+- The first letter of commenters' names and dates was cut off by the rounded highlight.
+
 ### Fixed
 - Trailers showed a black picture with sound on some phones: the player now opens as its own full-screen screen instead of a pop-up, rotates to landscape in full screen, and pauses when you leave the app.
 

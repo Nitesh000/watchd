@@ -9,6 +9,9 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.core.model.Company
+import app.watchd.core.model.CompanyKind
+import app.watchd.core.model.Person
 import app.watchd.core.model.RecommendationVote
 import app.watchd.core.model.Video
 import app.watchd.core.network.anilist.AniAiringSchedule
@@ -374,6 +377,8 @@ internal fun AniMediaDetailDto.toDetails() = AnimeDetails(
     volumes = volumes,
     startYear = startDate?.year,
     authors = authorNames(),
+    credits = keyStaff(),
+    companies = studioCompanies(),
 )
 
 private fun AniMediaDetailDto.characterList() = characters?.edges.orEmpty().map { edge ->
@@ -413,6 +418,57 @@ private fun AniMediaDetailDto.authorNames() = staff?.edges.orEmpty()
     .distinct()
 
 private const val CREATOR = "Original Creator"
+
+/** Studios that made it first, then producers. */
+private fun AniMediaDetailDto.studioCompanies() = allStudios?.edges.orEmpty()
+    .sortedByDescending { it.isMain }
+    .distinctBy { it.node.id }
+    .map {
+        Company(
+            it.node.id,
+            it.node.name,
+            CompanyKind.AniListStudio,
+            role = if (it.isMain || it.node.isAnimationStudio) STUDIO_ROLE else PRODUCER_ROLE,
+        )
+    }
+
+/** Shown as the company's role; the screen maps these to strings. */
+internal const val STUDIO_ROLE = "studio"
+internal const val PRODUCER_ROLE = "producer"
+
+private val KEY_STAFF_ROLES = listOf(
+    "Director",
+    "Original Creator",
+    "Original Story",
+    "Story & Art",
+    "Story",
+    "Art",
+    "Series Composition",
+    "Character Design",
+    "Music",
+)
+
+/** The people behind it, in [KEY_STAFF_ROLES] order, each once with all their roles. Episode roles are left out. */
+internal fun AniMediaDetailDto.keyStaff(): List<Person> = staff?.edges.orEmpty()
+    .mapNotNull { edge ->
+        val base = edge.role.orEmpty().substringBefore(" (").trim()
+        KEY_STAFF_ROLES.indexOf(base).takeIf { it >= 0 }?.let { it to edge.copy(role = base) }
+    }
+    .sortedBy { it.first }
+    .map { it.second }
+    .groupBy { it.node.id }
+    .values
+    .map { edges ->
+        val node = edges.first().node
+        Person(
+            node.id,
+            node.name.userPreferred.orEmpty(),
+            edges.mapNotNull {
+                it.role
+            }.distinct().joinToString(", "),
+            node.image?.medium,
+        )
+    }
 private const val ANIME = "ANIME"
 private const val MANGA = "MANGA"
 

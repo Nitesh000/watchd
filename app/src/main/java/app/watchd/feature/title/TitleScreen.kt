@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
@@ -43,6 +44,7 @@ import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.model.Company
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
@@ -61,12 +63,14 @@ fun TitleScreen(
     onShare: (type: MediaType, tmdbId: Long) -> Unit,
     modifier: Modifier = Modifier,
     onOpenPerson: (Person) -> Unit = {},
+    onOpenCompany: (Company) -> Unit = {},
     onOpenEpisode: (showTmdbId: Long, season: Int, number: Int, showTitle: String) -> Unit = { _, _, _, _ -> },
     onOpenUser: (SocialUser) -> Unit = {},
     viewModel: TitleViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showCredits = LocalDisplayPrefs.current.credits
     val comments by commentsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = rememberLatestSnackbar()
@@ -157,6 +161,8 @@ fun TitleScreen(
                             onOpenUrl = { openUrl(context, it) },
                             onOpenSeason = { onOpenSeason(details.tmdbId, it, details.title) },
                             onOpenPerson = onOpenPerson,
+                            onOpenCompany = onOpenCompany,
+                            showCredits = showCredits,
                             currentSeason = state.next?.season,
                             myRating = state.myRating,
                             onRate = viewModel::rate,

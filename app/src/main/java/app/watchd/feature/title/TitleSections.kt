@@ -74,12 +74,14 @@ import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.theme.LocalMotionLevel
 import app.watchd.core.designsystem.theme.pressExpansion
+import app.watchd.core.model.Company
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
 import app.watchd.core.model.RatingDistribution
 import app.watchd.core.model.TitleDetails
 import app.watchd.core.model.Video
+import app.watchd.feature.credits.MadeBy
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
 import app.watchd.feature.video.TrailerRow
@@ -328,6 +330,8 @@ internal fun LazyListScope.titleSections(
     onOpenUrl: (String) -> Unit,
     onOpenSeason: (Int) -> Unit,
     onOpenPerson: (Person) -> Unit = {},
+    onOpenCompany: (Company) -> Unit = {},
+    showCredits: Boolean = true,
     currentSeason: Int? = null,
     myRating: Int? = null,
     onRate: (Int) -> Unit = {},
@@ -344,8 +348,21 @@ internal fun LazyListScope.titleSections(
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
     myRating?.let { item(key = "my-rating") { YourRating(it, onRate) } }
-    if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
+    peopleSections(details, onOpenPerson, onOpenCompany, showCredits)
     if (details.similar.isNotEmpty()) item(key = "similar") { Similar(details.similar, onOpenTitle) }
+}
+
+/** Cast, then who made it. */
+private fun LazyListScope.peopleSections(
+    details: TitleDetails,
+    onOpenPerson: (Person) -> Unit,
+    onOpenCompany: (Company) -> Unit,
+    showCredits: Boolean,
+) {
+    if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
+    if (showCredits && (details.crew.isNotEmpty() || details.companies.isNotEmpty())) {
+        item(key = "made-by") { MadeBy(details.crew, details.companies, onOpenPerson, onOpenCompany) }
+    }
 }
 
 internal fun LazyListScope.attribution() {

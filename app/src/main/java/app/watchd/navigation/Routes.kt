@@ -132,6 +132,10 @@ data object CalendarRoute
 @Serializable
 data class DiscussionsRoute(val mediaId: Long, val title: String = "", val manga: Boolean = false)
 
+/** Everything a company, network or studio made. [kind] is a CompanyKind name. */
+@Serializable
+data class CompanyRoute(val kind: String, val id: Long, val name: String = "")
+
 /** One AniList review in full. */
 @Serializable
 data class ReviewRoute(val id: Long)

@@ -17,6 +17,7 @@ class DisplaySettingsViewModel @Inject constructor(private val repository: Setti
     fun setPosterTitle(position: PosterTitle) = launch { repository.setPosterTitle(position) }
     fun setCatalogLayout(layout: CatalogLayout) = launch { repository.setCatalogLayout(layout) }
     fun setShowRatings(enabled: Boolean) = launch { repository.setShowRatings(enabled) }
+    fun setShowCredits(enabled: Boolean) = launch { repository.setShowCredits(enabled) }
     fun setStartTab(tab: StartTab) = launch { repository.setStartTab(tab) }
     fun setShowMoviesTvTab(enabled: Boolean) = launch { repository.setShowMoviesTvTab(enabled) }
     fun setShowAnimeTab(enabled: Boolean) = launch { repository.setShowAnimeTab(enabled) }

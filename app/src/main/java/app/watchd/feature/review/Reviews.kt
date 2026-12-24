@@ -246,10 +246,10 @@ private fun ReviewAuthor(review: ReviewDetail, onOpenUser: (SocialUser) -> Unit)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f).clip(CircleShape),
+                modifier = Modifier.weight(1f),
             ) {
                 Surface(onClick = { onOpenUser(author) }, shape = CircleShape, color = Color.Transparent) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 20.dp)) {
                         AsyncImage(author.avatarUrl, null, modifier = Modifier.size(36.dp).clip(CircleShape))
                         Column(Modifier.padding(start = 10.dp)) {
                             Text(author.name, style = MaterialTheme.typography.titleSmall)

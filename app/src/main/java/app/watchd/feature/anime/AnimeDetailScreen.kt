@@ -29,10 +29,13 @@ import app.watchd.R
 import app.watchd.core.data.social.SocialSource
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeRef
+import app.watchd.core.model.Company
+import app.watchd.core.model.Person
 import app.watchd.feature.title.TitleBodySkeleton
 import app.watchd.feature.title.openUrl
 import app.watchd.feature.wallpaper.WallpaperButton
@@ -57,6 +60,8 @@ fun AnimeDetailScreen(
     onOpenUser: (SocialUser) -> Unit = {},
     onOpenDiscussions: (aniListId: Long, title: String, manga: Boolean) -> Unit = { _, _, _ -> },
     onOpenReview: (reviewId: Long) -> Unit = {},
+    onOpenStaff: (Person) -> Unit = {},
+    onOpenCompany: (Company) -> Unit = {},
     onWriteReview: (aniListId: Long, title: String) -> Unit = { _, _ -> },
     viewModel: AnimeDetailViewModel = hiltViewModel(),
     listViewModel: AnimeListEntryViewModel = hiltViewModel(),
@@ -64,6 +69,7 @@ fun AnimeDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState by listViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val showCredits = LocalDisplayPrefs.current.credits
 
     Scaffold(modifier = modifier, contentWindowInsets = WindowInsets(0)) { padding ->
         // Pull down for fresh details and your own state; the indicator sits below the status bar.
@@ -121,6 +127,9 @@ fun AnimeDetailScreen(
                             onOpenGenre = { onOpenGenre(it, details.manga) },
                             onOpenTag = { onOpenTag(it, details.manga) },
                             onOpenReview = onOpenReview,
+                            onOpenStaff = onOpenStaff,
+                            onOpenCompany = onOpenCompany,
+                            showCredits = showCredits,
                             onWriteReview = { onWriteReview(details.id, details.title) }.takeIf { viewModel.canVote },
                             onOpenVoiceActor = onOpenVoiceActor,
                             onToggleFavourite = viewModel::toggleFavourite.takeIf { viewModel.canVote },
