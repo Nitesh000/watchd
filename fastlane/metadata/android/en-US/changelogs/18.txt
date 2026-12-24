@@ -1,0 +1,7 @@
+- One rounded search field everywhere, incl. anime, manga and shelf pages; filters sit behind its button
+- Anime and manga browse no longer stick on loading placeholders
+- Nicer recent searches
+- Pick a progress line style: wavy, thick wavy, flat or thick flat
+- Two-week anime schedule, same look as the calendar
+- Nav slides back in at the end of a list; sideways rows stop jumping
+- Rounder corners and clearer Share icons
