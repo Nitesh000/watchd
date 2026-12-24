@@ -213,6 +213,13 @@ class SocialRepository @Inject constructor(
         return result.activities.mapNotNull { it?.toActivity() } to result.pageInfo.hasNextPage
     }
 
+    /** Activity from people you follow since [since], newest first: the stories row. */
+    suspend fun stories(since: java.time.Instant): List<Activity> {
+        val vars = buildJsonObject { put("since", since.epochSecond) }
+        val result = aniList.activities(GraphQlRequest(AniListQueries.STORIES, vars)).orThrow().page
+        return result?.activities.orEmpty().mapNotNull { it?.toActivity() }
+    }
+
     suspend fun activity(id: Long): Activity? {
         val vars = buildJsonObject { put("id", id) }
         return aniList.activity(GraphQlRequest(AniListQueries.ACTIVITY, vars)).orThrow().activity?.toActivity()

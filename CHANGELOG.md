@@ -8,6 +8,7 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 - Start a new AniList discussion thread from an anime or manga's Discussions page (signed in to AniList): a title, your post (Markdown and ~!spoilers!~ work) and the kind of thread. It opens once posted.
 - Trailers play inside the app with YouTube's own player, full screen included. Anime pages show AniList's trailer too. A video whose uploader blocks embedding offers Open in YouTube instead.
 - Signed in to AniList: heart characters on an anime or manga page and voice actors on their page, and vote recommendations up or down (tap again to take the vote back). Changes show straight away and undo themselves if AniList refuses.
+- Stories in Community: a row of rings above the AniList feed for everyone you follow who posted or watched something in the last day, lit until you've seen them. Tap one for a full-screen story: each update plays for a few seconds; tap right or left to skip, hold to pause, swipe down to close. Like, reply, or open the anime or manga from a slide.
 
 ### Removed
 - The watch streak (Profile, Stats, year in review and the Stats widget): a count of days said little about what you watched. The Stats widget shows episodes this month in its place, and the year in review shows episodes. The app no longer fetches AniList's per-day activity counts.

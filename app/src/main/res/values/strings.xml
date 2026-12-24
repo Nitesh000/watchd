@@ -1169,4 +1169,12 @@
     <string name="anime_rec_down">Not a good recommendation</string>
     <string name="person_heart">Add to your AniList favourites</string>
     <string name="person_unheart">Remove from your AniList favourites</string>
+    <string name="story_close">Close stories</string>
+    <string name="story_open_anime">Open anime</string>
+    <string name="story_open_manga">Open manga</string>
+    <string name="story_reply">Reply</string>
+    <plurals name="story_replies">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
 </resources>
