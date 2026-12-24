@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -242,7 +244,7 @@ private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    facts.forEach { FactPill(it) }
+                    facts.forEach { (icon, text) -> FactPill(icon, text) }
                 }
             }
         }
@@ -250,42 +252,53 @@ private fun PersonHero(details: PersonDetails, fallbackImage: String?) {
 }
 
 @Composable
-private fun facts(details: PersonDetails): List<String> {
+private fun facts(details: PersonDetails): List<Pair<ImageVector, String>> {
     val locale = currentLocale()
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     val born = details.born?.format(dates) ?: details.bornYear?.toString()
     return listOfNotNull(
         born?.let {
-            val age = details.age?.takeIf { details.died == null }
-            if (age !=
-                null
-            ) {
-                stringResource(R.string.person_born_age, it, age)
-            } else {
-                stringResource(R.string.person_born, it)
+            Symbols.Cake to run {
+                val age = details.age?.takeIf { details.died == null }
+                if (age !=
+                    null
+                ) {
+                    stringResource(R.string.person_born_age, it, age)
+                } else {
+                    stringResource(R.string.person_born, it)
+                }
             }
         },
-        details.died?.let { stringResource(R.string.person_died, it.format(dates)) },
-        details.from?.let { stringResource(R.string.person_from, it) },
-        details.activeSince?.let { stringResource(R.string.person_active_since, it) },
+        details.died?.let { Symbols.Flower to stringResource(R.string.person_died, it.format(dates)) },
+        details.from?.let { Symbols.LocationOn to stringResource(R.string.person_from, it) },
+        details.activeSince?.let { Symbols.Mic to stringResource(R.string.person_active_since, it) },
         details.favourites?.takeIf { it > 0 }?.let {
-            stringResource(R.string.person_favourites, NumberFormat.getIntegerInstance(locale).format(it))
+            Symbols.Favorite to
+                stringResource(R.string.person_favourites, NumberFormat.getIntegerInstance(locale).format(it))
         },
     )
 }
 
 @Composable
-private fun FactPill(text: String) {
+private fun FactPill(icon: ImageVector, text: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
+        Row(
+            Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

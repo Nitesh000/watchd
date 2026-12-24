@@ -3,6 +3,7 @@ package app.watchd.core.data.anime
 import app.watchd.core.data.auth.AniListAuthStore
 import app.watchd.core.data.history.TYPE_EPISODE
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.data.transfer.buildMalEntries
 import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.database.HistoryDao
@@ -84,6 +85,7 @@ class AniListLibrary @Inject constructor(
     private val mappingDao: AnimeMappingDao,
     private val anime: AnimeRepository,
     private val settings: SettingsRepository,
+    private val activityDays: ActivityDays,
 ) : SyncHook {
     val signedIn: Boolean get() = auth.currentToken() != null
 
@@ -153,6 +155,7 @@ class AniListLibrary @Inject constructor(
             put("scoreRaw", score.coerceIn(0, MAX_SCORE))
         }
         val saved = api.saveListEntry(request(AniListQueries.SAVE_LIST_ENTRY, vars)).orThrow().entry
+        activityDays.markToday()
         return current.withSaved(saved)
     }
 

@@ -717,12 +717,12 @@
     <string name="person_staff">Staff</string>
     <string name="person_more">More</string>
     <string name="person_less">Less</string>
-    <string name="person_born">🎂 %1$s</string>
-    <string name="person_born_age">🎂 %1$s · %2$d</string>
-    <string name="person_died">🕊️ %1$s</string>
-    <string name="person_from">📍 %1$s</string>
-    <string name="person_active_since">🎙️ Since %1$d</string>
-    <string name="person_favourites">❤️ %1$s</string>
+    <string name="person_born">%1$s</string>
+    <string name="person_born_age">%1$s · %2$d</string>
+    <string name="person_died">%1$s</string>
+    <string name="person_from">%1$s</string>
+    <string name="person_active_since">Since %1$d</string>
+    <string name="person_favourites">%1$s</string>
     <plurals name="person_credits">
         <item quantity="one">%d credit</item>
         <item quantity="other">%d credits</item>
@@ -1000,4 +1000,5 @@
     <string name="quick_status_saved">%1$s updated on AniList</string>
     <string name="quick_progress_saved">Progress saved for %1$s</string>
     <string name="quick_hint">Long-press for shortcuts</string>
+    <string name="schedule_show_days">Show all days</string>
 </resources>

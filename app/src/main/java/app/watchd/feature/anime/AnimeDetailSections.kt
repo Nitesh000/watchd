@@ -25,14 +25,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -50,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +60,8 @@ import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.TagMeter
+import app.watchd.core.designsystem.component.WatchSource
+import app.watchd.core.designsystem.component.WatchSourceRow
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.countdownLabel
@@ -88,6 +87,7 @@ private val HERO_HEIGHT = 240.dp
 private val COVER_WIDTH = 120.dp
 private val COVER_OVERLAP = 72.dp
 private val CHARACTER_WIDTH = 84.dp
+private val CHARACTER_INSET = 6.dp
 private val REF_WIDTH = 112.dp
 private val REVIEW_WIDTH = 280.dp
 private val GRAPH_HEIGHT = 120.dp
@@ -334,33 +334,26 @@ private fun Description(text: String) {
 
 @Composable
 internal fun Streaming(links: List<AnimeLink>, onOpenUrl: (String) -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(R.string.anime_where_to_watch))
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(links, key = { it.url }) { link ->
-                AssistChip(
-                    onClick = { onOpenUrl(link.url) },
-                    label = { Text(link.site) },
-                    leadingIcon = link.iconUrl?.let { icon ->
-                        {
-                            // AniList's link icons are white glyphs: tint them with the chip's
-                            // icon colour so they follow the palette and show on light themes.
-                            AsyncImage(
-                                model = icon,
-                                contentDescription = null,
-                                colorFilter = ColorFilter.tint(LocalContentColor.current),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    },
+        // The same chips as movie and show pages; AniList's white site glyphs sit on the site's colour.
+        WatchSourceRow(
+            sources = links.map { link ->
+                WatchSource(
+                    key = link.url,
+                    name = link.site,
+                    url = link.url,
+                    glyphUrl = link.iconUrl,
+                    glyphColor = link.color?.let(::parseHexColor),
                 )
-            }
-        }
+            },
+            onOpenUrl = onOpenUrl,
+        )
     }
 }
+
+private fun parseHexColor(hex: String): Color? =
+    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
 
 @Composable
 private fun ScoreGraph(buckets: List<Int>) {
@@ -477,9 +470,9 @@ private fun Tags(tags: List<AnimeTag>, showSpoilers: Boolean, onToggleSpoilers: 
 private fun Characters(characters: List<AnimeCharacter>, onOpen: (AnimeCharacter) -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.anime_characters))
+        // Cards carry 6 dp of padding inside their pressed highlight, so the row spacing is trimmed to match.
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp),
         ) {
             items(characters, key = { it.id }) { character -> CharacterCard(character, onOpen) }
         }
@@ -494,7 +487,19 @@ private fun CharacterCard(character: AnimeCharacter, onOpen: (AnimeCharacter) ->
     } else {
         Modifier
     }
-    Column(Modifier.width(CHARACTER_WIDTH).then(clickable), horizontalAlignment = Alignment.CenterHorizontally) {
+    // The padding sits inside the rounded pressed highlight, so long names stay clear of its corners.
+    Column(
+        Modifier
+            .width(CHARACTER_WIDTH + CHARACTER_INSET * 2)
+            .then(clickable)
+            .padding(
+                start = CHARACTER_INSET,
+                end = CHARACTER_INSET,
+                top = CHARACTER_INSET,
+                bottom = CHARACTER_INSET * 2,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box {
             Surface(
                 shape = CircleShape,

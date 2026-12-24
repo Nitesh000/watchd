@@ -41,6 +41,7 @@ import app.watchd.navigation.DeepLink
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.first
 
 private const val MINUTES_PER_HOUR = 60
 
@@ -101,6 +102,7 @@ class StatsWidget : GlanceAppWidget() {
             LocalDate.now(graph.clock().withZone(zone)),
             zone,
             months = 1,
+            otherDays = graph.activityDays().aniList.first(),
         )
         val hours = (summary.thisMonthMinutes / MINUTES_PER_HOUR).toInt()
         val tiles = listOf(

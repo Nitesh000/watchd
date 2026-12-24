@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -72,6 +73,7 @@ internal fun SeriesWatchedButton(
     title: String,
     onMark: () -> Unit,
     modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     var requested by rememberSaveable { mutableStateOf(false) }
@@ -112,6 +114,7 @@ internal fun SeriesWatchedButton(
             contentPadding = ActionButtonPadding,
             onClick = { if (!watched && !busy) confirming = true },
             colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+            interactionSource = interactionSource,
             modifier = Modifier.fillMaxWidth().heightIn(min = ActionButtonHeight).graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value

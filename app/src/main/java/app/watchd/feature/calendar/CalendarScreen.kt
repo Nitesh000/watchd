@@ -1,7 +1,7 @@
 package app.watchd.feature.calendar
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -28,12 +29,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.Countdown
-import app.watchd.core.designsystem.component.BrowseTopBar
-import app.watchd.core.designsystem.component.DayStrip
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.ScheduleDayHeader
 import app.watchd.core.designsystem.component.ScheduleRow
+import app.watchd.core.designsystem.component.ScheduleTopBar
 import app.watchd.core.designsystem.component.ScreenGutter
+import app.watchd.core.designsystem.component.SelectedDayDock
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.currentLocale
@@ -76,45 +77,58 @@ fun CalendarScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         topBar = {
-            Column {
-                BrowseTopBar(stringResource(R.string.calendar_title), onBack, scrollBehavior)
-                DayStrip(days, selected, byDay.mapValues { it.value.size }, { selectedDay = it.toEpochDay() })
-            }
+            ScheduleTopBar(
+                stringResource(R.string.calendar_title),
+                onBack,
+                scrollBehavior,
+                days,
+                selected,
+                byDay.mapValues { it.value.size },
+                { selectedDay = it.toEpochDay() },
+            )
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            item(key = "day") { ScheduleDayHeader(selected, today) }
-            when {
-                all == null -> items(SKELETON_ROWS) {
-                    SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.large)
-                }
-                all.orEmpty().isEmpty() -> item(key = "empty") {
-                    MessageState(
-                        title = stringResource(R.string.calendar_empty),
-                        body = stringResource(R.string.calendar_empty_body),
-                        icon = Symbols.CalendarMonth,
-                    )
-                }
-                airings.isEmpty() -> item(key = "none") {
-                    MessageState(
-                        title = stringResource(R.string.anime_schedule_empty_title),
-                        body = stringResource(R.string.anime_schedule_empty_body),
-                        icon = Symbols.CalendarMonth,
-                    )
-                }
-                else -> itemsIndexed(airings, key = { _, airing -> airing.key }) { index, airing ->
-                    AiringRow(airing, groupedShape(index, airings.size)) { onOpenAiring(airing) }
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + 32.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "day") { ScheduleDayHeader(selected, today) }
+                when {
+                    all == null -> items(SKELETON_ROWS) {
+                        SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.large)
+                    }
+                    all.orEmpty().isEmpty() -> item(key = "empty") {
+                        MessageState(
+                            title = stringResource(R.string.calendar_empty),
+                            body = stringResource(R.string.calendar_empty_body),
+                            icon = Symbols.CalendarMonth,
+                        )
+                    }
+                    airings.isEmpty() -> item(key = "none") {
+                        MessageState(
+                            title = stringResource(R.string.anime_schedule_empty_title),
+                            body = stringResource(R.string.anime_schedule_empty_body),
+                            icon = Symbols.CalendarMonth,
+                        )
+                    }
+                    else -> itemsIndexed(airings, key = { _, airing -> airing.key }) { index, airing ->
+                        AiringRow(airing, groupedShape(index, airings.size)) { onOpenAiring(airing) }
+                    }
                 }
             }
+            SelectedDayDock(
+                scrollBehavior,
+                selected,
+                airings.size,
+                Modifier.align(Alignment.TopEnd).padding(top = padding.calculateTopPadding() + 8.dp, end = 16.dp),
+            )
         }
     }
 }

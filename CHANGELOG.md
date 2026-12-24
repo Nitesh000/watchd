@@ -4,6 +4,20 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Changed
+- Segmented toggles and the title page's action buttons are Expressive button groups: the button you press widens and squeezes its neighbours.
+- Titles with no poster get a typeset stand-in (a tonal gradient picked per title, a big Expressive shape and the title's initial) instead of a large box with a film icon.
+- Person pages use proper icons (cake, pin, flower, mic, heart) for birthday, birthplace and other facts instead of emoji.
+- Airing schedule and calendar: scrolling down tucks the title and day strip away and docks the selected day as a pill in the top corner; scrolling up (or tapping the pill) brings the strip back, all on Expressive springs.
+- "Where to watch" looks the same on movie, show and anime pages: tonal pills with the service's logo and name.
+
+### Fixed
+- The watch streak counts anime and manga too: a day with AniList activity (an episode watched, a chapter read, a list change) keeps it going, not just Trakt plays.
+- Manga in the community feed and in people's lists open their page in the app instead of AniList's website.
+- Airing schedule and calendar: the list no longer shows through the day strip. Once you scroll, a tonal surface with rounded bottom corners and a soft shadow springs in under the strip.
+- Movie and show "Where to watch" logos open the service (its app when installed) on a search for the title, instead of TMDB's page. TMDB gives no direct links; services without a known search page open a web search for the title on that service.
+- Cast and character names no longer get clipped by the rounded corners of their pressed highlight.
+
 ## [0.6.7] - versionCode 19
 
 ### Added
