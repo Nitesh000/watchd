@@ -333,12 +333,13 @@ internal fun LazyListScope.titleSections(
     onOpenSeason: (Int) -> Unit,
     onOpenPerson: (Person) -> Unit = {},
     onOpenCompany: (Company) -> Unit = {},
+    onOpenGenre: (type: MediaType, id: Int, name: String) -> Unit = { _, _, _ -> },
     showCredits: Boolean = true,
     currentSeason: Int? = null,
     myRating: Int? = null,
     onRate: (Int) -> Unit = {},
 ) {
-    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details.genres) }
+    if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details, onOpenGenre) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
     // Order: description, seasons, (trailers, where to watch), ratings, cast, more like this; comments follow.
     if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) {
@@ -400,8 +401,16 @@ internal fun SectionHeader(text: String) {
 }
 
 @Composable
-private fun Genres(genres: List<String>) {
-    GenrePills(genres, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+private fun Genres(details: TitleDetails, onOpenGenre: (type: MediaType, id: Int, name: String) -> Unit) {
+    GenrePills(
+        details.genres,
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        onClick = if (details.genreIds.size == details.genres.size) {
+            { name -> onOpenGenre(details.type, details.genreIds[details.genres.indexOf(name)], name) }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable

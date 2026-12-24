@@ -19,10 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.Video
 import coil3.compose.AsyncImage
@@ -31,14 +29,12 @@ private val VIDEO_WIDTH = 240.dp
 private const val VIDEO_ASPECT = 16f / 9f
 
 /**
- * A row of trailer cards. Tapping one plays it in the app, or opens it in YouTube ([onOpenUrl])
- * when the in-app player is turned off in Settings.
+ * A row of trailer cards. Tapping one opens it in YouTube ([onOpenUrl]): the YouTube app when it's
+ * installed. (An embedded player played some trailers as a black screen with sound.)
  */
 @Composable
 fun TrailerRow(videos: List<Video>, onOpenUrl: (String) -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val inApp = LocalDisplayPrefs.current.inAppTrailers
-    val play = { video: Video -> if (inApp) TrailerActivity.start(context, video) else onOpenUrl(video.url) }
+    val play = { video: Video -> onOpenUrl(video.url) }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

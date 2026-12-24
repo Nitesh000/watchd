@@ -610,6 +610,7 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
                 navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, id, type.name))
             },
             onOpenCompany = { navController.navigate(CompanyRoute(it.kind.name, it.id, it.name)) },
+            onOpenGenre = { type, id, name -> navController.navigate(MediaBrowseRoute(type.name, id, name)) },
             onOpenPerson = { person ->
                 navController.navigate(PersonRoute(PersonSource.Tmdb.name, person.id, person.name, person.profileUrl))
             },

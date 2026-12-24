@@ -4,6 +4,14 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Tap a movie or show genre to browse that genre.
+
+### Fixed
+- Tappable tags and genres went double height in 0.6.12; they're compact again.
+- The first letters of "Progress" and the episode count on the AniList card were cut off by the rounded highlight.
+- Trailers open straight in YouTube. The in-app player still played some trailers as a black screen with sound, so it and its setting are gone.
+
 ## [0.6.12] - versionCode 24
 
 AniList reviews, an anime off switch and a working trailer player.

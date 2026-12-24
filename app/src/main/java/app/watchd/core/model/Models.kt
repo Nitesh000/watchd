@@ -91,6 +91,8 @@ data class TitleDetails(
     val genres: List<String>,
     val keywords: List<String>,
     val seasons: List<SeasonSummary>,
+    /** TMDB ids of [genres], in the same order, for browsing a genre. */
+    val genreIds: List<Int> = emptyList(),
     val cast: List<Person>,
     val crew: List<Person>,
     val videos: List<Video>,

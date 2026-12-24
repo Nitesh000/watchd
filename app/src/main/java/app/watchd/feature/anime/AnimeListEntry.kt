@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -297,7 +298,7 @@ internal fun ListStatus.icon(): ImageVector = when (this) {
 }
 
 @Composable
-private fun ProgressStepper(entry: ListEntry, saving: Boolean, onChange: (Int) -> Unit, onSet: (Int) -> Unit) {
+internal fun ProgressStepper(entry: ListEntry, saving: Boolean, onChange: (Int) -> Unit, onSet: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
         ProgressDialog(entry, onDismiss = { picking = false }, onSet = {
@@ -308,11 +309,13 @@ private fun ProgressStepper(entry: ListEntry, saving: Boolean, onChange: (Int) -
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Tap the count to jump to any episode at once.
         Column(
-            Modifier.weight(1f).clip(MaterialTheme.shapes.large)
+            // Pulled left by its own padding: the text stays in line with the card, and the rounded
+            // press highlight has room so it never cuts into the first letters.
+            Modifier.weight(1f).offset(x = -PROGRESS_INSET).clip(MaterialTheme.shapes.large)
                 .clickable(enabled = !saving, onClickLabel = stringResource(R.string.list_set_progress)) {
                     picking = true
                 }
-                .padding(vertical = 4.dp),
+                .padding(horizontal = PROGRESS_INSET, vertical = 4.dp),
         ) {
             Text(stringResource(R.string.list_progress), style = MaterialTheme.typography.labelLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -555,3 +558,5 @@ private fun NewCustomListDialog(onDismiss: () -> Unit, onCreate: (String) -> Uni
         },
     )
 }
+
+private val PROGRESS_INSET = 12.dp

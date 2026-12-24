@@ -1177,9 +1177,6 @@
         <item quantity="one">%d reply</item>
         <item quantity="other">%d replies</item>
     </plurals>
-    <string name="settings_trailers">Trailers</string>
-    <string name="settings_in_app_trailers">Play trailers in Watchd</string>
-    <string name="settings_in_app_trailers_summary">Off opens them in the YouTube app instead</string>
     <string name="list_set_progress">Set progress</string>
     <string name="list_episode_number">Episodes watched</string>
     <string name="list_chapter_number">Chapters read</string>

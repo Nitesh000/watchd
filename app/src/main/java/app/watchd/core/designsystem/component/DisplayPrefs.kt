@@ -21,8 +21,6 @@ data class DisplayPrefs(
     val layout: CatalogLayout = CatalogLayout.Grid,
     val showRatings: Boolean = true,
     val progressStyle: ProgressStyle = ProgressStyle.Wavy,
-    /** Trailers play in Watchd's own player; off, they open in YouTube. */
-    val inAppTrailers: Boolean = true,
     /** Anime and manga are on; off, every anime and manga entry point is hidden. */
     val anime: Boolean = true,
     /** Title pages show who made it: key crew, studios, companies and networks. */
