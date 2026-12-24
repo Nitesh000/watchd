@@ -1,6 +1,7 @@
 package app.watchd.core.network.tmdb
 
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -71,12 +72,15 @@ interface TmdbApi {
     suspend fun movie(
         @Path("id") id: Long,
         @Query("append_to_response") append: String = DETAIL_APPENDS,
+        /** "no-cache" on a pull to refresh; null uses the HTTP cache. */
+        @Header("Cache-Control") cacheControl: String? = null,
     ): TmdbDetailsDto
 
     @GET("tv/{id}")
     suspend fun tv(
         @Path("id") id: Long,
         @Query("append_to_response") append: String = DETAIL_APPENDS,
+        @Header("Cache-Control") cacheControl: String? = null,
     ): TmdbDetailsDto
 
     @GET("person/{id}")
@@ -86,7 +90,11 @@ interface TmdbApi {
     ): TmdbPersonDto
 
     @GET("tv/{id}/season/{season}")
-    suspend fun season(@Path("id") id: Long, @Path("season") season: Int): TmdbSeasonDto
+    suspend fun season(
+        @Path("id") id: Long,
+        @Path("season") season: Int,
+        @Header("Cache-Control") cacheControl: String? = null,
+    ): TmdbSeasonDto
 
     companion object {
         const val BASE_URL = "https://api.themoviedb.org/3/"

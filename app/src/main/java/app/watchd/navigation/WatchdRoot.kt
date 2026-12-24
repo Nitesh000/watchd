@@ -58,6 +58,7 @@ import app.watchd.core.data.person.PersonSource
 import app.watchd.core.data.settings.StartTab
 import app.watchd.core.data.social.ActivityMedia
 import app.watchd.core.data.social.SocialUser
+import app.watchd.core.designsystem.component.ExternalLinkHost
 import app.watchd.core.designsystem.component.FloatingNavBar
 import app.watchd.core.designsystem.component.FloatingNavItem
 import app.watchd.core.designsystem.component.FloatingNavReservedSpace
@@ -246,27 +247,48 @@ fun WatchdRoot(
         (it != TopLevel.MoviesTv || showMoviesTv) && (it != TopLevel.Anime || showAnime)
     }
 
-    QuickActionsHost(
-        onOpen = { target ->
-            when (target) {
-                is QuickTarget.Title ->
-                    navController.navigate(TitleRoute(target.type.name, target.tmdbId, target.title, target.imageUrl))
-                is QuickTarget.Anime ->
-                    navController.navigate(AnimeDetailRoute(target.aniListId, target.title, target.imageUrl))
-            }
-        },
-        onShare = { target ->
-            when (target) {
-                is QuickTarget.Title ->
-                    navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, target.tmdbId, target.type.name))
-                is QuickTarget.Anime ->
-                    navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, target.aniListId))
-            }
-        },
-        modifier = modifier,
-    ) {
-        RootContent(navController, tabsController, startTab, tabs, openContinue) { openContinue = it }
+    ExternalLinkHost(openInApp = { url -> navController.openInAppLink(url) }) {
+        QuickActionsHost(
+            onOpen = { target ->
+                when (target) {
+                    is QuickTarget.Title ->
+                        navController.navigate(
+                            TitleRoute(target.type.name, target.tmdbId, target.title, target.imageUrl),
+                        )
+                    is QuickTarget.Anime ->
+                        navController.navigate(AnimeDetailRoute(target.aniListId, target.title, target.imageUrl))
+                }
+            },
+            onShare = { target ->
+                when (target) {
+                    is QuickTarget.Title ->
+                        navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, target.tmdbId, target.type.name))
+                    is QuickTarget.Anime ->
+                        navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, target.aniListId))
+                }
+            },
+            modifier = modifier,
+        ) {
+            RootContent(navController, tabsController, startTab, tabs, openContinue) { openContinue = it }
+        }
     }
+}
+
+private val ANILIST_PAGE = Regex("""^https?://(?:www\.)?anilist\.co/(anime|manga)/(\d+)""")
+private val TMDB_PAGE = Regex("""^https?://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)""")
+
+/** Links to an anime, manga, movie or show open that page in the app. */
+private fun NavController.openInAppLink(url: String): Boolean {
+    ANILIST_PAGE.find(url)?.let { match ->
+        navigate(AnimeDetailRoute(match.groupValues[2].toLong()))
+        return true
+    }
+    TMDB_PAGE.find(url)?.let { match ->
+        val type = if (match.groupValues[1] == "tv") MediaType.Tv else MediaType.Movie
+        navigate(TitleRoute(type.name, match.groupValues[2].toLong(), ""))
+        return true
+    }
+    return false
 }
 
 @Composable

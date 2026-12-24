@@ -22,6 +22,7 @@ data class AnimeDetailUiState(
     val route: AnimeDetailRoute,
     val details: AnimeDetails? = null,
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
     val error: String? = null,
     /** Null while the mapping is loading, or when there is none. */
     val mapping: AnimeMapping? = null,
@@ -48,16 +49,25 @@ class AnimeDetailViewModel @Inject constructor(
         }
     }
 
-    fun load() {
-        _state.update { it.copy(loading = true, error = null) }
+    /** Pull to refresh. AniList's API is POST, so nothing is served from the HTTP cache. */
+    fun refresh() {
+        if (_state.value.refreshing) return
+        _state.update { it.copy(refreshing = true) }
+        load(fresh = true)
+    }
+
+    fun load(fresh: Boolean = false) {
+        _state.update { it.copy(loading = !fresh, error = null) }
         viewModelScope.launch {
             try {
                 val details = repository.details(route.aniListId)
-                _state.update { it.copy(details = details, loading = false) }
+                _state.update { it.copy(details = details, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message) }
+                _state.update {
+                    it.copy(loading = false, refreshing = false, error = if (it.details == null) e.message else null)
+                }
             }
         }
     }

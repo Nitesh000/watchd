@@ -1001,4 +1001,9 @@
     <string name="quick_progress_saved">Progress saved for %1$s</string>
     <string name="quick_hint">Long-press for shortcuts</string>
     <string name="schedule_show_days">Show all days</string>
+    <string name="link_leave_title">Open this link?</string>
+    <string name="link_leave_body">It leaves Watchd and opens in your browser or another app.</string>
+    <string name="link_trust_host">Don\'t ask again for %1$s</string>
+    <string name="link_open">Open link</string>
+    <string name="link_copy">Copy</string>
 </resources>

@@ -44,6 +44,7 @@ import app.watchd.core.data.social.Activity
 import app.watchd.core.data.social.Reply
 import app.watchd.core.data.social.SocialSource
 import app.watchd.core.data.social.SocialUser
+import app.watchd.core.designsystem.component.linkedText
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 import coil3.compose.AsyncImage
@@ -146,7 +147,7 @@ internal fun ActivityCard(
             ActivityHeader(activity, onOpenUser)
             activity.text?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    it,
+                    linkedText(it),
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = if (onOpen !=
                         null
@@ -271,7 +272,7 @@ internal fun ReplyCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(reply.text, style = MaterialTheme.typography.bodyMedium)
+            Text(linkedText(reply.text), style = MaterialTheme.typography.bodyMedium)
             LikeButton(reply.likes, reply.liked, onLike)
         }
     }

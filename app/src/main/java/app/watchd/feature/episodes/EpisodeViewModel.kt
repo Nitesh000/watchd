@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 
 data class EpisodeUiState(
     val route: EpisodeRoute,
+    val refreshing: Boolean = false,
     val episode: Episode? = null,
     val loading: Boolean = true,
     val error: String? = null,
@@ -72,19 +73,28 @@ class EpisodeViewModel @Inject constructor(
         load()
     }
 
-    fun load() {
-        local.update { it.copy(loading = true, error = null) }
+    /** Pull to refresh: TMDB (skipping the cache) and your Trakt state. */
+    fun refresh() {
+        if (local.value.refreshing) return
+        local.update { it.copy(refreshing = true) }
+        load(fresh = true)
+    }
+
+    fun load(fresh: Boolean = false) {
+        local.update { it.copy(loading = !fresh, error = null) }
         viewModelScope.launch {
             try {
-                val episode = repository.season(route.showTmdbId, route.season).episodes.first {
+                val episode = repository.season(route.showTmdbId, route.season, fresh).episodes.first {
                     it.number ==
                         route.episode
                 }
-                local.update { it.copy(episode = episode, loading = false) }
+                local.update { it.copy(episode = episode, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                local.update { it.copy(loading = false, error = e.message) }
+                local.update {
+                    it.copy(loading = false, refreshing = false, error = if (it.episode == null) e.message else null)
+                }
             }
         }
         if (!auth.isConfigured) return

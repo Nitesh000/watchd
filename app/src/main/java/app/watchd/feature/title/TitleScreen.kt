@@ -3,7 +3,6 @@ package app.watchd.feature.title
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.component.show
@@ -95,7 +96,13 @@ fun TitleScreen(
     Scaffold(modifier = modifier, snackbarHost = {
         WatchdSnackbarHost(snackbar.state)
     }, contentWindowInsets = WindowInsets(0)) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // Pull down for fresh details and your own state; the indicator sits below the status bar.
+        WatchdPullToRefresh(
+            isRefreshing = state.refreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize().padding(padding),
+            indicatorPadding = WindowInsets.statusBars.asPaddingValues(),
+        ) {
             val details = state.details
             LazyColumn(
                 state = rememberLazyListState(),

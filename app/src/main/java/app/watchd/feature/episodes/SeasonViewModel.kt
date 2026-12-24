@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 
 data class SeasonUiState(
     val route: SeasonRoute,
+    val refreshing: Boolean = false,
     val season: SeasonDetails? = null,
     val loading: Boolean = true,
     val error: String? = null,
@@ -57,16 +58,25 @@ class SeasonViewModel @Inject constructor(
         load()
     }
 
-    fun load() {
-        local.update { it.copy(loading = true, error = null) }
+    /** Pull to refresh: TMDB (skipping the cache) and your Trakt state. */
+    fun refresh() {
+        if (local.value.refreshing) return
+        local.update { it.copy(refreshing = true) }
+        load(fresh = true)
+    }
+
+    fun load(fresh: Boolean = false) {
+        local.update { it.copy(loading = !fresh, error = null) }
         viewModelScope.launch {
             try {
-                val season = repository.season(route.showTmdbId, route.season)
-                local.update { it.copy(season = season, loading = false) }
+                val season = repository.season(route.showTmdbId, route.season, fresh)
+                local.update { it.copy(season = season, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                local.update { it.copy(loading = false, error = e.message) }
+                local.update {
+                    it.copy(loading = false, refreshing = false, error = if (it.season == null) e.message else null)
+                }
             }
         }
         if (auth.session.value != null) {

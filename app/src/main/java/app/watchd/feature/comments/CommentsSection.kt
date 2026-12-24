@@ -49,6 +49,7 @@ import app.watchd.R
 import app.watchd.core.common.LocalTime
 import app.watchd.core.data.comments.Comment
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.linkedText
 import app.watchd.core.designsystem.icon.Symbols
 import coil3.compose.AsyncImage
 
@@ -244,7 +245,7 @@ private fun CommentCard(
             Box {
                 val spoilerLabel = stringResource(R.string.comments_spoiler_hidden)
                 Text(
-                    text = comment.text.replace(SPOILER_TAGS, ""),
+                    text = linkedText(comment.text.replace(SPOILER_TAGS, "")),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_LINES,
                     overflow = TextOverflow.Ellipsis,

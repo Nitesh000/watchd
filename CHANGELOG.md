@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Links in AniList discussions, status posts, replies and Trakt comments are tappable. Links to an anime, manga, movie or show open its page in the app; anything else asks first ("Open this link?" with the full address, Copy, and "Don't ask again" for that site).
+- Pull to refresh on movie, show, season, episode, anime and manga pages, with the Expressive loading indicator. It reloads the details (skipping the cache) and your own watch state, rating and list entry.
+
 ### Changed
 - Segmented toggles and the title page's action buttons are Expressive button groups: the button you press widens and squeezes its neighbours.
 - Titles with no poster get a typeset stand-in (a tonal gradient picked per title, a big Expressive shape and the title's initial) instead of a large box with a film icon.
