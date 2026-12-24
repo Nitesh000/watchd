@@ -4,6 +4,12 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Start a new AniList discussion thread from an anime or manga's Discussions page (signed in to AniList): a title, your post (Markdown and ~!spoilers!~ work) and the kind of thread. It opens once posted.
+
+### Fixed
+- AniList activity days older than AniList's six-month window are kept, so long anime streaks and older years' longest streaks are no longer cut off.
+
 ## [0.6.10] - versionCode 22
 
 ### Added

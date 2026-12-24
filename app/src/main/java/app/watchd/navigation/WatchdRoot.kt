@@ -511,7 +511,7 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             onBack = navController::navigateUp,
             onShare = { navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, it)) },
             onOpenGenre = { genre, manga -> navController.navigate(AnimeBrowseRoute(genre = genre, manga = manga)) },
-            onOpenDiscussions = { id, title -> navController.navigate(DiscussionsRoute(id, title)) },
+            onOpenDiscussions = { id, title, manga -> navController.navigate(DiscussionsRoute(id, title, manga)) },
             onOpenUser = navController::openUser,
             onOpenVoiceActor = { character ->
                 character.voiceActorId?.let { id ->

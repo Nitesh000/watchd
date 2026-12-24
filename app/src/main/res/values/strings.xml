@@ -1156,4 +1156,16 @@
     <string name="settings_motion_subtle">Subtle</string>
     <string name="settings_motion_bouncy">Bouncy</string>
     <string name="settings_motion_summary">How much buttons bounce and squeeze their neighbours when pressed. Bouncy is full Material 3 Expressive.</string>
+    <string name="discussion_new">New thread</string>
+    <string name="discussion_new_title">Start a discussion</string>
+    <string name="discussion_new_about">On AniList\'s forum, about %1$s</string>
+    <string name="discussion_new_title_hint">Title</string>
+    <string name="discussion_new_body_hint">What do you want to talk about?</string>
+    <string name="discussion_new_body_help">Markdown works. Wrap spoilers in ~! and !~</string>
+    <string name="discussion_new_post">Post thread</string>
+    <string name="discussion_new_posting">Posting…</string>
+    <string name="discussion_new_failed">AniList didn\'t take the thread. Check your connection, or make the title and post a little longer.</string>
+    <string name="discussion_kind_general">General</string>
+    <string name="discussion_kind_release">Episode talk</string>
+    <string name="discussion_kind_recommendations">Recs</string>
 </resources>

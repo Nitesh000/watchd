@@ -54,7 +54,7 @@ fun AnimeDetailScreen(
     onOpenGenre: (genre: String, manga: Boolean) -> Unit = { _, _ -> },
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
     onOpenUser: (SocialUser) -> Unit = {},
-    onOpenDiscussions: (aniListId: Long, title: String) -> Unit = { _, _ -> },
+    onOpenDiscussions: (aniListId: Long, title: String, manga: Boolean) -> Unit = { _, _, _ -> },
     viewModel: AnimeDetailViewModel = hiltViewModel(),
     listViewModel: AnimeListEntryViewModel = hiltViewModel(),
 ) {
@@ -102,7 +102,7 @@ fun AnimeDetailScreen(
                                         movie != null -> onOpenMovie(movie, details.title)
                                     }
                                 },
-                                onDiscuss = { onOpenDiscussions(details.id, details.title) },
+                                onDiscuss = { onOpenDiscussions(details.id, details.title, details.manga) },
                                 manga = details.manga,
                             )
                         }

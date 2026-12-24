@@ -4,6 +4,7 @@ import app.watchd.core.data.history.TYPE_EPISODE
 import app.watchd.core.data.history.TYPE_MOVIE
 import app.watchd.core.data.stats.WatchStats
 import app.watchd.core.data.stats.activityDay
+import app.watchd.core.data.stats.mergeActivityDays
 import app.watchd.core.database.HistoryEntity
 import com.google.common.truth.Truth.assertThat
 import java.time.LocalDate
@@ -135,5 +136,15 @@ class WatchStatsTest {
         val aniList = setOf(LocalDate.parse("2025-03-02"), LocalDate.parse("2025-03-03"), LocalDate.parse("2024-03-05"))
         val review = WatchStats.yearInReview(history, 2025, zone, otherDays = aniList)
         assertThat(review.longestStreakDays).isEqualTo(4)
+    }
+
+    @Test
+    fun `AniList days older than its window are kept, newer ones follow AniList`() {
+        val d = { day: String -> LocalDate.parse(day) }
+        val stored = setOf(d("2025-01-10"), d("2025-07-02"), d("2025-12-24"))
+        val fetched = setOf(d("2025-07-03"))
+        val merged = mergeActivityDays(stored, fetched, windowStart = d("2025-06-25"), today = d("2025-12-24"))
+        // Jan 10 is before the window: kept. Jul 2 was deleted on AniList: dropped. Today stays.
+        assertThat(merged).containsExactly(d("2025-01-10"), d("2025-07-03"), d("2025-12-24"))
     }
 }

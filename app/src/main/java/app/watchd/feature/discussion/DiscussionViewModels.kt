@@ -20,6 +20,12 @@ import kotlinx.coroutines.launch
 
 data class ThreadsUiState(
     val threads: List<ForumThread>? = null,
+    /** The new-thread sheet: open, posting, and whether the last try failed. */
+    val composing: Boolean = false,
+    val posting: Boolean = false,
+    val postFailed: Boolean = false,
+    /** A thread just started, to open (id and title). */
+    val started: Pair<Long, String>? = null,
     val hasMore: Boolean = false,
     val loadingMore: Boolean = false,
     val failed: Boolean = false,
@@ -35,6 +41,7 @@ class DiscussionsViewModel @Inject constructor(
     val state: StateFlow<ThreadsUiState> = _state.asStateFlow()
     private var page = 0
     private var job: Job? = null
+    val canPost: Boolean get() = discussions.canPost
 
     init {
         refresh()
@@ -45,6 +52,39 @@ class DiscussionsViewModel @Inject constructor(
         _state.value = ThreadsUiState()
         loadMore()
     }
+
+    fun compose(open: Boolean) = _state.update { it.copy(composing = open, postFailed = false) }
+
+    fun startThread(title: String, body: String, kind: ThreadKind) {
+        if (_state.value.posting) return
+        _state.update { it.copy(posting = true, postFailed = false) }
+        val category = if (kind == ThreadKind.General) {
+            if (route.manga) CATEGORY_MANGA else CATEGORY_ANIME
+        } else {
+            kind.categoryId
+        }
+        viewModelScope.launch {
+            val id = runCatching { discussions.startThread(route.mediaId, title, body, listOf(category)) }.getOrNull()
+            _state.update {
+                if (id == null) {
+                    it.copy(posting = false, postFailed = true)
+                } else {
+                    it.copy(posting = false, composing = false, started = id to title)
+                }
+            }
+            if (id != null) refreshKeepingStarted()
+        }
+    }
+
+    /** Reloads the list behind the new thread, so it's there on the way back. */
+    private fun refreshKeepingStarted() {
+        val started = _state.value.started
+        page = 0
+        _state.value = ThreadsUiState(started = started)
+        loadMore()
+    }
+
+    fun consumeStarted() = _state.update { it.copy(started = null) }
 
     fun loadMore() {
         if (job?.isActive == true) return

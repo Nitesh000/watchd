@@ -320,6 +320,12 @@ object AniListQueries {
         }
     """.trimIndent()
 
+    val NEW_THREAD = """
+        mutation (${'$'}title: String, ${'$'}body: String, ${'$'}categories: [Int], ${'$'}media: [Int]) {
+          saved: SaveThread(title: ${'$'}title, body: ${'$'}body, categories: ${'$'}categories, mediaCategories: ${'$'}media) { id }
+        }
+    """.trimIndent()
+
     val POST_THREAD_COMMENT = """
         mutation (${'$'}threadId: Int, ${'$'}parentId: Int, ${'$'}text: String) {
           saved: SaveThreadComment(threadId: ${'$'}threadId, parentCommentId: ${'$'}parentId, comment: ${'$'}text) { id }

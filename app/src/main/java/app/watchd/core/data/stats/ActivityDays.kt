@@ -54,12 +54,12 @@ class ActivityDays @Inject constructor(
         }
         val history = api.viewerActivity(GraphQlRequest(AniListQueries.VIEWER_ACTIVITY))
             .data?.viewer?.stats?.activityHistory.orEmpty()
-        val days = history.filter { it.amount > 0 }.map { activityDay(it.date) }
-        // Keep today if it was marked locally: AniList's history can lag a little behind a save.
-        val today = LocalDate.now(clock).toString()
+        val days = history.filter { it.amount > 0 }.map { activityDay(it.date) }.toSet()
+        val windowStart = history.minOfOrNull { activityDay(it.date) }
+        val today = LocalDate.now(clock)
         store.edit { prefs ->
-            val keepToday = today in prefs[DAYS].orEmpty()
-            prefs[DAYS] = days.map { it.toString() }.toSet() + if (keepToday) setOf(today) else emptySet()
+            val stored = prefs[DAYS].orEmpty().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+            prefs[DAYS] = mergeActivityDays(stored, days, windowStart, today).map { it.toString() }.toSet()
         }
     }
 
@@ -72,6 +72,23 @@ class ActivityDays @Inject constructor(
     private companion object {
         val DAYS = stringSetPreferencesKey("anilist_days")
     }
+}
+
+/**
+ * AniList only reports about the last six months of activity. Inside that window its answer
+ * replaces what's stored (an activity deleted there stops counting); days before it are kept, so
+ * a long streak or an older year's longest streak isn't cut off. Today is kept if it was marked
+ * locally, because AniList's history can lag a little behind a save.
+ */
+internal fun mergeActivityDays(
+    stored: Set<LocalDate>,
+    fetched: Set<LocalDate>,
+    windowStart: LocalDate?,
+    today: LocalDate,
+): Set<LocalDate> {
+    val older = if (windowStart == null) stored else stored.filter { it < windowStart }.toSet()
+    val keepToday = if (today in stored) setOf(today) else emptySet()
+    return older + fetched + keepToday
 }
 
 private const val HALF_DAY_SECONDS = 12 * 60 * 60L

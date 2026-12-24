@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -42,6 +44,7 @@ import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.show
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.social.Composer
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -76,11 +79,37 @@ fun DiscussionsScreen(
     val listState = rememberLazyListState()
     LoadMoreEffect(listState, viewModel::loadMore)
     val title = viewModel.route.title.ifBlank { stringResource(R.string.discussion_title) }
+    val openThread by rememberUpdatedState(onOpenThread)
+    LaunchedEffect(state.started) {
+        val started = state.started ?: return@LaunchedEffect
+        viewModel.consumeStarted()
+        openThread(started.first, started.second)
+    }
+    if (state.composing) {
+        NewThreadSheet(
+            mediaTitle = viewModel.route.title,
+            posting = state.posting,
+            failed = state.postFailed,
+            onPost = viewModel::startThread,
+            onDismiss = { viewModel.compose(false) },
+        )
+    }
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         topBar = { BrowseTopBar(title, onBack, scrollBehavior) },
+        floatingActionButton = {
+            // Starting a thread needs an AniList sign-in, like posting comments.
+            if (viewModel.canPost) {
+                ExtendedFloatingActionButton(
+                    onClick = { viewModel.compose(true) },
+                    icon = { Icon(Symbols.Edit, contentDescription = null) },
+                    text = { Text(stringResource(R.string.discussion_new)) },
+                    modifier = Modifier.navigationBarsPadding(),
+                )
+            }
+        },
     ) { padding ->
         LazyColumn(
             state = listState,
