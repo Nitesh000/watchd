@@ -20,6 +20,7 @@ import app.watchd.core.data.auth.SignInResult
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
+import app.watchd.core.designsystem.haptics.WatchdHaptics
 import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.navigation.DeepLink
 import app.watchd.navigation.WatchdRoot
@@ -71,12 +72,14 @@ class MainActivity : ComponentActivity() {
                 palette = settings.palette,
             ) {
                 CompositionLocalProvider(LocalDisplayPrefs provides settings.display) {
-                    WatchdRoot(
-                        startTab = startTab,
-                        showMoviesTv = settings.showMoviesTvTab,
-                        showAnime = settings.showAnimeTab,
-                        deepLinks = deepLinks.receiveAsFlow(),
-                    )
+                    WatchdHaptics(settings.vibration, settings.tapVibration) {
+                        WatchdRoot(
+                            startTab = startTab,
+                            showMoviesTv = settings.showMoviesTvTab,
+                            showAnime = settings.showAnimeTab,
+                            deepLinks = deepLinks.receiveAsFlow(),
+                        )
+                    }
                 }
             }
         }

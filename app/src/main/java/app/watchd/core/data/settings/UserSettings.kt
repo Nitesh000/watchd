@@ -4,6 +4,7 @@ import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.PosterTitle
 import app.watchd.core.designsystem.component.ProgressStyle
+import app.watchd.core.designsystem.haptics.VibrationLevel
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -90,6 +91,10 @@ data class UserSettings(
     val backupFolder: String? = null,
     /** When the last automatic backup finished, in epoch millis. */
     val lastBackupAt: Long? = null,
+    /** How strongly buttons, toggles and gestures vibrate. */
+    val vibration: VibrationLevel = VibrationLevel.Normal,
+    /** A light tick on every tap, not only on toggles and confirmations. */
+    val tapVibration: Boolean = true,
 ) {
     /** The start tab, falling back to Continue when the chosen tab is hidden. */
     val effectiveStartTab: StartTab get() = when {

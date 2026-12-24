@@ -791,7 +791,7 @@
     <string name="profile_anilist_lists_summary">Your anime and manga, with +1 progress</string>
     <string name="settings_cat_accounts">Accounts</string>
     <string name="settings_cat_accounts_summary">Trakt and AniList sign-in, list sync</string>
-    <string name="settings_cat_appearance_summary">Theme, AMOLED black, wallpaper colors</string>
+    <string name="settings_cat_appearance_summary">Theme, colors, progress style, vibration, app icon</string>
     <string name="settings_cat_display">Display and tabs</string>
     <string name="settings_cat_display_summary">Grid or list, poster titles, ratings, which tabs show</string>
     <string name="settings_cat_content">Content and spoilers</string>
@@ -1023,4 +1023,12 @@
     <string name="watchlist_empty_title">Nothing planned yet</string>
     <string name="watchlist_empty_body">Long-press any poster and choose Add to watchlist, or tap Add titles. Movies and shows go to your Trakt watchlist, anime and manga to your AniList Planning list.</string>
     <string name="watchlist_profile_empty">Long-press any poster to plan it. Movies and shows are kept on Trakt, anime and manga on AniList.</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_vibration_off">Off</string>
+    <string name="settings_vibration_light">Light</string>
+    <string name="settings_vibration_normal">Normal</string>
+    <string name="settings_vibration_strong">Strong</string>
+    <string name="settings_vibration_summary">For taps, toggles, long-presses and confirmations everywhere in the app. Normal follows your phone\'s own touch feedback.</string>
+    <string name="settings_tap_vibration">Vibrate on every tap</string>
+    <string name="settings_tap_vibration_summary">A light tick on buttons, cards and rows, not just toggles and confirmations</string>
 </resources>
