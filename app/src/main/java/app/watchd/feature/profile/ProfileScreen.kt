@@ -170,8 +170,6 @@ internal fun StatTiles(summary: StatsSummary) {
         stringResource(R.string.profile_watch_time) to formatWatchTime(summary.totalMinutes),
         stringResource(R.string.profile_episodes) to formatCount(summary.episodes),
         stringResource(R.string.profile_movies) to formatCount(summary.movies),
-        stringResource(R.string.profile_streak) to
-            pluralStringResource(R.plurals.profile_streak_days, summary.currentStreakDays, summary.currentStreakDays),
         stringResource(R.string.profile_this_month) to formatWatchTime(summary.thisMonthMinutes),
     )
     val colors = MaterialTheme.colorScheme

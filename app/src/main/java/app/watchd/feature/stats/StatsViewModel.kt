@@ -6,7 +6,6 @@ import app.watchd.core.data.auth.AniListAuthStore
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.ratings.RatingsRepository
-import app.watchd.core.data.stats.ActivityDays
 import app.watchd.core.data.stats.StatsSummary
 import app.watchd.core.data.stats.WatchStats
 import app.watchd.core.data.stats.YearInReview
@@ -65,7 +64,6 @@ class StatsViewModel @Inject constructor(
     private val aniListApi: AniListApi,
     private val aniListAuth: AniListAuthStore,
     private val ratings: RatingsRepository,
-    activityDays: ActivityDays,
 ) : ViewModel() {
     val aniListSignedIn: Boolean get() = aniListAuth.currentToken() != null
 
@@ -75,10 +73,9 @@ class StatsViewModel @Inject constructor(
         history.history,
         auth.session,
         transient,
-        activityDays.aniList,
-    ) { plays, session, t, aniListDays ->
+    ) { plays, session, t ->
         val zone = ZoneId.systemDefault()
-        val summary = WatchStats.summary(plays, LocalDate.now(clock.withZone(zone)), zone, otherDays = aniListDays)
+        val summary = WatchStats.summary(plays, LocalDate.now(clock.withZone(zone)), zone)
         val year = t.year ?: summary.years.firstOrNull()
         StatsUiState(
             signedIn = session != null,
@@ -87,7 +84,7 @@ class StatsViewModel @Inject constructor(
             summary = summary,
             traktTotals = t.totals,
             selectedYear = year,
-            review = year?.let { WatchStats.yearInReview(plays, it, zone, otherDays = aniListDays) },
+            review = year?.let { WatchStats.yearInReview(plays, it, zone) },
             hasHistory = plays.isNotEmpty(),
             aniList = t.aniList,
             ratings = t.ratings,

@@ -84,7 +84,7 @@ class WidgetsTest {
         val tiles = listOf(
             StatTile(R.drawable.ic_widget_schedule, "42", "hours", 0),
             StatTile(R.drawable.ic_widget_task_alt, "6", "Finished", 1),
-            StatTile(R.drawable.ic_widget_local_fire_department, "12", "day streak", 2),
+            StatTile(R.drawable.ic_widget_live_tv, "38", "episodes", 2),
         )
         for (dark in listOf(true, false)) {
             val mode = if (dark) "dark" else "light"

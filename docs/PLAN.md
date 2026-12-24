@@ -74,7 +74,7 @@ Built with Jetpack Glance. Android refreshes widgets about every 30 minutes at m
 1. **Next up:** the next episode of one show, with a tick to mark it watched.
 2. **Upcoming this week:** airings with local date and time.
 3. **Countdown:** a big "in 2 days" for one show or anime you pick.
-4. **Watch stats:** hours this month, titles finished, current streak.
+4. **Watch stats:** hours, titles finished and episodes this month.
 5. **Airing today:** anime and episodes coming out today.
 6. **Poster pick:** a rotating poster from your watchlist that opens the title. It doubles as a what-to-watch-tonight pick.
 

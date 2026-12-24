@@ -142,7 +142,7 @@ class ScreenshotTest {
             episodes = 12_840,
             thisMonthMinutes = 2_350,
             finishedThisMonth = 3,
-            currentStreakDays = 12,
+            episodesThisMonth = 38,
             monthly = emptyList(),
             yearly = emptyList(),
             years = emptyList(),
