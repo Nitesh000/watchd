@@ -1,0 +1,49 @@
+name: Store graphics
+
+# Renders the Play Store icon, feature graphic and phone screenshots with real posters:
+# TMDB paths come from the TMDB_READ_TOKEN secret, and the screenshot tests download the
+# TMDB and AniList images. The result is uploaded as the "store-graphics" artifact; nothing is
+# committed or published from here.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools for the HTML templates
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq fonts-inter
+          python3 -m pip install --quiet pillow
+          npm install --no-save --silent playwright
+          npx playwright install --with-deps chromium
+      - name: Real TMDB poster paths
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+        run: python3 store/fetch_tmdb.py
+      - name: Render the app screens
+        run: ./gradlew recordRoborazziDebug -Pscreenshots -PscreenshotsFetch --tests "app.watchd.screenshots.*"
+      - name: Build the store images
+        run: |
+          python3 store/crop_screens.py
+          node store/render.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-graphics
+          path: |
+            store/screens
+            fastlane/metadata/android/en-US/images

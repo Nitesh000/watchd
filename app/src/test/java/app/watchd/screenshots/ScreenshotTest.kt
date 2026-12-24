@@ -389,8 +389,21 @@ class ScreenshotTest {
     }
 }
 
-/** Sample Movies & TV data (TMDB is not reachable from the screenshot environment). */
+/**
+ * Sample Movies & TV data. `/screenshots/tmdb.json` (written by `store/fetch_tmdb.py` in the
+ * store-graphics workflow, kept out of git) maps each title to its real TMDB poster and backdrop
+ * paths; without it the paths are made up and posters draw as gradients.
+ */
 private object SampleMedia {
+    private val tmdb: Map<String, TmdbPaths> by lazy {
+        val text = SampleMedia::class.java.getResource("/screenshots/tmdb.json")?.readText() ?: return@lazy emptyMap()
+        kotlinx.serialization.json.Json.decodeFromString(text)
+    }
+
+    private fun poster(title: String, i: Int) = tmdb[title]?.poster ?: "/sample-$i.jpg"
+
+    private fun backdrop(title: String, i: Int) = tmdb[title]?.backdrop ?: "/sample-$i.jpg"
+
     private val titles = listOf(
         "Dune: Part Two" to "2024", "Oppenheimer" to "2023", "Past Lives" to "2023", "Interstellar" to "2014",
         "Spider-Man: Across the Spider-Verse" to "2023", "Parasite" to "2019", "The Batman" to "2022",
@@ -401,8 +414,8 @@ private object SampleMedia {
             tmdbId = 1000L + i,
             type = MediaType.Movie,
             title = title,
-            posterUrl = "https://image.tmdb.org/t/p/w342/sample-$i.jpg",
-            backdropUrl = "https://image.tmdb.org/t/p/w1280/sample-$i.jpg",
+            posterUrl = "https://image.tmdb.org/t/p/w342${poster(title, i)}",
+            backdropUrl = "https://image.tmdb.org/t/p/w1280${backdrop(title, i)}",
             year = year,
             rating = 7.1 + (i % 5) * 0.4,
         )
@@ -416,7 +429,7 @@ private object SampleMedia {
     val upNext = shows.mapIndexed { i, show ->
         UpNextEntity(
             showTraktId = 10L + i, showTitle = show, showTmdbId = 200L + i, showSlug = null,
-            posterPath = "/show-$i.jpg", episodeTraktId = 500L + i, season = 2, number = 3 + i,
+            posterPath = poster(show, 100 + i), episodeTraktId = 500L + i, season = 2, number = 3 + i,
             episodeTitle = listOf(
                 "Hello, Ms. Cobel",
                 "Forks",
@@ -432,11 +445,14 @@ private object SampleMedia {
     val upcoming = shows.take(4).mapIndexed { i, show ->
         UpcomingEntity(
             episodeTraktId = 900L + i, showTraktId = 10L + i, showTitle = show, showTmdbId = 200L + i,
-            posterPath = "/show-$i.jpg", season = 2, number = 8 + i, episodeTitle = null,
+            posterPath = poster(show, 100 + i), season = 2, number = 8 + i, episodeTitle = null,
             firstAired = "2026-12-${18 + i}T02:00:00Z",
         )
     }
     val watchlist = titles.take(6).mapIndexed { i, (title, year) ->
-        WatchlistEntity("movie", 70L + i, title, year.toInt(), 1000L + i, "/sample-$i.jpg", null)
+        WatchlistEntity("movie", 70L + i, title, year.toInt(), 1000L + i, poster(title, i), null)
     }
 }
+
+@kotlinx.serialization.Serializable
+private data class TmdbPaths(val poster: String? = null, val backdrop: String? = null)
