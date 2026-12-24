@@ -50,6 +50,7 @@ import app.watchd.R
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
@@ -115,56 +116,63 @@ fun HistoryScreen(
         snackbarHost = { WatchdSnackbarHost(snackbar) },
         topBar = { BrowseTopBar(stringResource(R.string.history_title), onBack, scrollBehavior) },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        PullToReload(
+            onRefresh = viewModel::refresh,
+            dataKey = state,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            item(key = "filter") {
-                PillToggle(
-                    options = listOf(
-                        stringResource(R.string.history_all),
-                        stringResource(R.string.history_movies),
-                        stringResource(R.string.history_episodes),
-                    ),
-                    selectedIndex = state.filter.ordinal,
-                    onSelect = { viewModel.setFilter(HistoryFilter.entries[it]) },
-                    fill = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                )
-            }
-            val days = state.days
-            when {
-                days == null -> items(SKELETON_ROWS) {
-                    SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.large)
-                }
-                days.isEmpty() -> item(key = "empty") {
-                    MessageState(
-                        title = stringResource(R.string.history_empty),
-                        body = stringResource(R.string.history_empty_body),
-                        icon = Symbols.History,
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 32.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "filter") {
+                    PillToggle(
+                        options = listOf(
+                            stringResource(R.string.history_all),
+                            stringResource(R.string.history_movies),
+                            stringResource(R.string.history_episodes),
+                        ),
+                        selectedIndex = state.filter.ordinal,
+                        onSelect = { viewModel.setFilter(HistoryFilter.entries[it]) },
+                        fill = true,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     )
                 }
-                else -> days.forEach { day ->
-                    item(key = "day:${day.date}", contentType = "day") { DayHeader(day) }
-                    items(day.plays, key = { it.id }, contentType = { "play" }) { play ->
-                        PlayRow(
-                            play = play,
-                            onOpen = {
-                                if (play.season != null && play.episode != null) {
-                                    onOpenEpisode(play.item.tmdbId, play.season, play.episode, play.item.title)
-                                } else {
-                                    onOpenTitle(play.item)
-                                }
-                            },
-                            onRemove = { confirm = play },
+                val days = state.days
+                when {
+                    days == null -> items(SKELETON_ROWS) {
+                        SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.large)
+                    }
+                    days.isEmpty() -> item(key = "empty") {
+                        MessageState(
+                            title = stringResource(R.string.history_empty),
+                            body = stringResource(R.string.history_empty_body),
+                            icon = Symbols.History,
                         )
+                    }
+                    else -> days.forEach { day ->
+                        item(key = "day:${day.date}", contentType = "day") { DayHeader(day) }
+                        items(day.plays, key = { it.id }, contentType = { "play" }) { play ->
+                            PlayRow(
+                                play = play,
+                                onOpen = {
+                                    if (play.season != null && play.episode != null) {
+                                        onOpenEpisode(play.item.tmdbId, play.season, play.episode, play.item.title)
+                                    } else {
+                                        onOpenTitle(play.item)
+                                    }
+                                },
+                                onRemove = { confirm = play },
+                            )
+                        }
                     }
                 }
             }

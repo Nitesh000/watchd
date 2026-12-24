@@ -5,12 +5,16 @@ import androidx.paging.PagingState
 import app.watchd.core.data.anime.toAnimeItem
 import app.watchd.core.data.media.toMediaItem
 import app.watchd.core.model.AnimeItem
+import app.watchd.core.model.Company
+import app.watchd.core.model.CompanyKind
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.anilist.AniListApi
 import app.watchd.core.network.anilist.AniListQueries
+import app.watchd.core.network.anilist.AniStudioPage
 import app.watchd.core.network.anilist.GraphQlRequest
 import app.watchd.core.network.tmdb.TmdbApi
+import app.watchd.core.network.tmdb.TmdbCompanyDetails
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,12 +25,48 @@ import kotlinx.serialization.json.put
 /** One page of a company's titles, and whether there's another. */
 data class WorksPage<T>(val items: List<T>, val hasMore: Boolean)
 
+/** About a company, network or studio, for the top of its page. */
+data class CompanyProfile(
+    val name: String,
+    val logoUrl: String?,
+    val description: String?,
+    val headquarters: String?,
+    val country: String?,
+    val homepage: String?,
+    val parent: Company?,
+    val favourites: Int?,
+    val animationStudio: Boolean,
+    /** Its page on TMDB or AniList, where wrong details can be fixed. */
+    val sourceUrl: String,
+)
+
 /** Everything a production company, TV network or anime studio has made. */
 @Singleton
 class CompanyRepository @Inject constructor(
     private val tmdb: TmdbApi,
     private val aniList: AniListApi,
+    private val logos: StudioLogos,
 ) {
+    suspend fun profile(kind: CompanyKind, id: Long): CompanyProfile = when (kind) {
+        CompanyKind.TmdbCompany -> tmdb.company(id).toProfile(CompanyKind.TmdbCompany, sourceUrl(kind, id))
+        CompanyKind.TmdbNetwork -> tmdb.network(id).toProfile(CompanyKind.TmdbNetwork, sourceUrl(kind, id))
+        CompanyKind.AniListStudio -> {
+            val studio = studioPage(id, 1)
+            CompanyProfile(
+                name = studio.name,
+                logoUrl = logos.logoFor(studio.name),
+                description = null,
+                headquarters = null,
+                country = null,
+                homepage = null,
+                parent = null,
+                favourites = studio.favourites,
+                animationStudio = studio.isAnimationStudio,
+                sourceUrl = studio.siteUrl ?: sourceUrl(kind, id),
+            )
+        }
+    }
+
     /** A TMDB company's movies or shows, or a network's shows ([network]), most popular first. */
     suspend fun tmdbWorks(
         id: Long,
@@ -50,19 +90,43 @@ class CompanyRepository @Inject constructor(
 
     /** An AniList studio's anime, most popular first. */
     suspend fun studioWorks(id: Long, page: Int, includeAdult: Boolean): WorksPage<AnimeItem> {
+        val media = studioPage(id, page).media
+        return WorksPage(
+            media.nodes.filter { includeAdult || !it.isAdult }.map { it.toAnimeItem() },
+            media.pageInfo.hasNextPage,
+        )
+    }
+
+    private suspend fun studioPage(id: Long, page: Int): AniStudioPage {
         val vars = buildJsonObject {
             put("id", id)
             put("page", page)
         }
         val response = aniList.studio(GraphQlRequest(AniListQueries.STUDIO, vars))
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
-        val media = response.data?.studio?.media ?: throw IOException("No studio")
-        return WorksPage(
-            media.nodes.filter { includeAdult || !it.isAdult }.map { it.toAnimeItem() },
-            media.pageInfo.hasNextPage,
-        )
+        return response.data?.studio ?: throw IOException("No studio")
     }
 }
+
+/** Where a company's details live, to read or correct them. */
+fun sourceUrl(kind: CompanyKind, id: Long): String = when (kind) {
+    CompanyKind.TmdbCompany -> "https://www.themoviedb.org/company/$id"
+    CompanyKind.TmdbNetwork -> "https://www.themoviedb.org/network/$id"
+    CompanyKind.AniListStudio -> "https://anilist.co/studio/$id"
+}
+
+private fun TmdbCompanyDetails.toProfile(kind: CompanyKind, sourceUrl: String) = CompanyProfile(
+    name = name,
+    logoUrl = TmdbApi.logo(logoPath),
+    description = description?.trim()?.takeIf { it.isNotEmpty() },
+    headquarters = headquarters?.trim()?.takeIf { it.isNotEmpty() },
+    country = originCountry?.takeIf { it.isNotBlank() },
+    homepage = homepage?.trim()?.takeIf { it.startsWith("http") },
+    parent = parentCompany?.let { Company(it.id, it.name, kind, TmdbApi.logo(it.logoPath, size = "w185")) },
+    favourites = null,
+    animationStudio = false,
+    sourceUrl = sourceUrl,
+)
 
 /** Pages through [fetch] (1, 2, 3…), dropping repeats so lazy grids never see a duplicate key. */
 class WorksPagingSource<T : Any>(

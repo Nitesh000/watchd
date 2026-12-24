@@ -132,6 +132,22 @@ data class TmdbCrew(
 @Serializable
 data class TmdbCompany(val id: Long, val name: String, @SerialName("logo_path") val logoPath: String? = null)
 
+/** A company's or network's own page. Networks have no description or parent. */
+@Serializable
+data class TmdbCompanyDetails(
+    val id: Long,
+    val name: String,
+    val description: String? = null,
+    val headquarters: String? = null,
+    val homepage: String? = null,
+    @SerialName("logo_path") val logoPath: String? = null,
+    @SerialName("origin_country") val originCountry: String? = null,
+    @SerialName("parent_company") val parentCompany: TmdbCompany? = null,
+)
+
+@Serializable
+data class TmdbCompanySearch(val results: List<TmdbCompany> = emptyList())
+
 @Serializable
 data class TmdbCreator(val id: Long, val name: String, @SerialName("profile_path") val profilePath: String? = null)
 

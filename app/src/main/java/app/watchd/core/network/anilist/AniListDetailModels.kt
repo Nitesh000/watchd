@@ -256,7 +256,14 @@ data class AniStudioRef(val id: Long, val name: String, val isAnimationStudio: B
 data class StudioData(val studio: AniStudioPage? = null)
 
 @Serializable
-data class AniStudioPage(val id: Long, val name: String, val media: AniStudioMedia = AniStudioMedia())
+data class AniStudioPage(
+    val id: Long,
+    val name: String,
+    val isAnimationStudio: Boolean = false,
+    val favourites: Int = 0,
+    val siteUrl: String? = null,
+    val media: AniStudioMedia = AniStudioMedia(),
+)
 
 @Serializable
 data class AniStudioMedia(val pageInfo: AniPageInfo = AniPageInfo(), val nodes: List<AniMediaDto> = emptyList())

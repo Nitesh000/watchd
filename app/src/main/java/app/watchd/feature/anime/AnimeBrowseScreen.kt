@@ -66,6 +66,7 @@ import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.yearsRange
 import app.watchd.core.model.AnimeItem
+import app.watchd.feature.credits.Refreshable
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
 import java.time.Instant
@@ -117,21 +118,23 @@ fun AnimeBrowseScreen(
             )
         },
     ) { padding ->
-        LazyVerticalGrid(
-            columns = catalogCells(),
-            contentPadding = PaddingValues(
-                start = ScreenGutter - 4.dp,
-                end = ScreenGutter - 4.dp,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            // No chip row above the results: the filter button's badge counts what's set, and
-            // the sheet changes or resets it.
-            animeResults(results, now) { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
+        Refreshable(results) {
+            LazyVerticalGrid(
+                columns = catalogCells(),
+                contentPadding = PaddingValues(
+                    start = ScreenGutter - 4.dp,
+                    end = ScreenGutter - 4.dp,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                // No chip row above the results: the filter button's badge counts what's set, and
+                // the sheet changes or resets it.
+                animeResults(results, now) { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
+            }
         }
     }
 

@@ -38,6 +38,7 @@ import app.watchd.R
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
@@ -111,30 +112,37 @@ fun DiscussionsScreen(
             }
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        PullToReload(
+            onRefresh = viewModel::refresh,
+            dataKey = state,
+            modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            val threads = state.threads
-            when {
-                state.failed -> item { ErrorState(null, viewModel::refresh) }
-                threads == null -> items(SKELETONS) {
-                    SkeletonBox(Modifier.fillMaxWidth().height(96.dp), shape = MaterialTheme.shapes.large)
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 32.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            ) {
+                val threads = state.threads
+                when {
+                    state.failed -> item { ErrorState(null, viewModel::refresh) }
+                    threads == null -> items(SKELETONS) {
+                        SkeletonBox(Modifier.fillMaxWidth().height(96.dp), shape = MaterialTheme.shapes.large)
+                    }
+                    threads.isEmpty() -> item { NoThreads() }
+                    else -> items(threads, key = { it.id }) { thread ->
+                        ThreadCard(thread, onOpen = { onOpenThread(thread.id, thread.title) })
+                    }
                 }
-                threads.isEmpty() -> item { NoThreads() }
-                else -> items(threads, key = { it.id }) { thread ->
-                    ThreadCard(thread, onOpen = { onOpenThread(thread.id, thread.title) })
+                if (state.loadingMore && state.threads != null) {
+                    item { SkeletonBox(Modifier.fillMaxWidth().height(96.dp), shape = MaterialTheme.shapes.large) }
                 }
-            }
-            if (state.loadingMore && state.threads != null) {
-                item { SkeletonBox(Modifier.fillMaxWidth().height(96.dp), shape = MaterialTheme.shapes.large) }
             }
         }
     }
@@ -169,17 +177,24 @@ fun ThreadScreen(
         topBar = { BrowseTopBar(stringResource(R.string.discussion_thread), onBack, scrollBehavior) },
         bottomBar = { if (canPost) ThreadComposer(state, viewModel) },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
+        PullToReload(
+            onRefresh = viewModel::load,
+            dataKey = state,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            threadContent(state, viewModel, onOpenUser, canPost)
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                threadContent(state, viewModel, onOpenUser, canPost)
+            }
         }
     }
 }

@@ -828,6 +828,7 @@ private fun NavGraphBuilder.reviewPages(navController: NavController) {
             onBack = navController::navigateUp,
             onOpenTitle = navController::openTitle,
             onOpenAnime = { navController.navigate(AnimeDetailRoute(it.aniListId, it.title, it.coverUrl)) },
+            onOpenCompany = { navController.navigate(CompanyRoute(it.kind.name, it.id, it.name)) },
         )
     }
     destination<ReviewRoute> {

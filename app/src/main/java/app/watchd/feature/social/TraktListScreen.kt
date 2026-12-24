@@ -40,6 +40,7 @@ import app.watchd.core.designsystem.component.CatalogItem
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
@@ -139,38 +140,45 @@ fun TraktListScreen(
             }
         },
     ) { padding ->
-        LazyVerticalGrid(
-            columns = catalogCells(),
-            contentPadding = PaddingValues(
-                start = ScreenGutter - 4.dp,
-                end = ScreenGutter - 4.dp,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        PullToReload(
+            onRefresh = viewModel::load,
+            dataKey = items,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            val result = items
-            val list = result?.getOrNull()
-            when {
-                result == null -> items(SKELETONS) { PosterSkeleton() }
-                list == null -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorState(null, viewModel::load) }
-                list.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
-                    MessageState(
-                        title = stringResource(R.string.social_list_empty),
-                        body = stringResource(R.string.social_list_empty_body),
-                        icon = TagSymbols.PlaylistAdd,
-                    )
-                }
-                else -> items(list, key = { "${it.type}:${it.tmdbId}" }) { item ->
-                    CatalogItem(
-                        title = item.title,
-                        posterUrl = item.posterUrl,
-                        onClick = { onOpenTitle(item) },
-                        subtitle = item.year,
-                        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
-                    )
+            LazyVerticalGrid(
+                columns = catalogCells(),
+                contentPadding = PaddingValues(
+                    start = ScreenGutter - 4.dp,
+                    end = ScreenGutter - 4.dp,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val result = items
+                val list = result?.getOrNull()
+                when {
+                    result == null -> items(SKELETONS) { PosterSkeleton() }
+                    list == null -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorState(null, viewModel::load) }
+                    list.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        MessageState(
+                            title = stringResource(R.string.social_list_empty),
+                            body = stringResource(R.string.social_list_empty_body),
+                            icon = TagSymbols.PlaylistAdd,
+                        )
+                    }
+                    else -> items(list, key = { "${it.type}:${it.tmdbId}" }) { item ->
+                        CatalogItem(
+                            title = item.title,
+                            posterUrl = item.posterUrl,
+                            onClick = { onOpenTitle(item) },
+                            subtitle = item.year,
+                            onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
+                        )
+                    }
                 }
             }
         }

@@ -34,6 +34,7 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.RankedItem
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.ShelfHeader
@@ -87,95 +88,97 @@ internal fun MoviesTvHome(
 ) {
     val type = state.type
 
-    LazyColumn(
-        contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item(key = "header") {
-            EditorialHeader(
-                eyebrow = stringResource(R.string.discover_eyebrow),
-                title = stringResource(
-                    if (type ==
-                        MediaType.Movie
-                    ) {
-                        R.string.movies_type_movies
-                    } else {
-                        R.string.movies_type_tv
-                    },
-                ),
-            ) {
-                GlassIconButton(
-                    Symbols.Tune,
-                    stringResource(R.string.browse_filters),
-                    onClick = { onOpenBrowse(type, null, null) },
-                )
-                GlassIconButton(
-                    Symbols.Search,
-                    stringResource(R.string.movies_search_hint),
-                    onClick = onOpenSearch,
-                )
-            }
-        }
-        item(key = "type") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
-                PillToggle(
-                    options = listOf(
-                        stringResource(R.string.movies_type_movies),
-                        stringResource(R.string.movies_type_tv),
+    PullToReload(onRefresh = onRetry, dataKey = state, modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "header") {
+                EditorialHeader(
+                    eyebrow = stringResource(R.string.discover_eyebrow),
+                    title = stringResource(
+                        if (type ==
+                            MediaType.Movie
+                        ) {
+                            R.string.movies_type_movies
+                        } else {
+                            R.string.movies_type_tv
+                        },
                     ),
-                    selectedIndex = MediaType.entries.indexOf(type),
-                    onSelect = { onType(MediaType.entries[it]) },
-                    icons = listOf(Symbols.Movie, Symbols.Tv),
-                )
+                ) {
+                    GlassIconButton(
+                        Symbols.Tune,
+                        stringResource(R.string.browse_filters),
+                        onClick = { onOpenBrowse(type, null, null) },
+                    )
+                    GlassIconButton(
+                        Symbols.Search,
+                        stringResource(R.string.movies_search_hint),
+                        onClick = onOpenSearch,
+                    )
+                }
             }
-        }
-        if (!state.configured) {
-            item(key = "unconfigured") {
-                MessageState(
-                    title = stringResource(R.string.tmdb_not_configured_title),
-                    body = stringResource(R.string.tmdb_not_configured_body),
-                    icon = Symbols.Key,
-                    modifier = Modifier.padding(top = 48.dp),
-                )
+            item(key = "type") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
+                    PillToggle(
+                        options = listOf(
+                            stringResource(R.string.movies_type_movies),
+                            stringResource(R.string.movies_type_tv),
+                        ),
+                        selectedIndex = MediaType.entries.indexOf(type),
+                        onSelect = { onType(MediaType.entries[it]) },
+                        icons = listOf(Symbols.Movie, Symbols.Tv),
+                    )
+                }
             }
-            return@LazyColumn
-        }
-        if (state.allFailed) {
-            item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
-            return@LazyColumn
-        }
-        heroAndTop(state, onOpenTitle, onOpenShelf)
-        shelf(
-            key = "for-you-$type",
-            title = { stringResource(R.string.discover_for_you) },
-            subtitle = { stringResource(R.string.discover_for_you_body) },
-            items = state.recommended.items,
-            loading = state.recommended.loading,
-            itemKey = { "for-you-${it.tmdbId}" },
-        ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, origin = "for-you") }
-        MediaShelf.forType(type).filter {
-            it != MediaShelf.TrendingToday && it != MediaShelf.TrendingWeek
-        }.forEach { s ->
-            val rail = state.rail(s)
+            if (!state.configured) {
+                item(key = "unconfigured") {
+                    MessageState(
+                        title = stringResource(R.string.tmdb_not_configured_title),
+                        body = stringResource(R.string.tmdb_not_configured_body),
+                        icon = Symbols.Key,
+                        modifier = Modifier.padding(top = 48.dp),
+                    )
+                }
+                return@LazyColumn
+            }
+            if (state.allFailed) {
+                item(key = "error") { ErrorState(null, onRetry, Modifier.padding(top = 48.dp)) }
+                return@LazyColumn
+            }
+            heroAndTop(state, onOpenTitle, onOpenShelf)
             shelf(
-                key = "${s.name}-$type",
-                title = { stringResource(s.title(type)) },
-                items = rail.items,
-                loading = rail.loading,
-                itemKey = { "${s.name}-${it.tmdbId}" },
-                onSeeAll = { onOpenShelf(type, s) },
-            ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, origin = s.name) }
-        }
-        if (state.genres.isNotEmpty()) {
-            item(key = "genres-header") {
-                ShelfHeader(stringResource(R.string.discover_genres), Modifier.padding(top = 24.dp, bottom = 10.dp))
+                key = "for-you-$type",
+                title = { stringResource(R.string.discover_for_you) },
+                subtitle = { stringResource(R.string.discover_for_you_body) },
+                items = state.recommended.items,
+                loading = state.recommended.loading,
+                itemKey = { "for-you-${it.tmdbId}" },
+            ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, origin = "for-you") }
+            MediaShelf.forType(type).filter {
+                it != MediaShelf.TrendingToday && it != MediaShelf.TrendingWeek
+            }.forEach { s ->
+                val rail = state.rail(s)
+                shelf(
+                    key = "${s.name}-$type",
+                    title = { stringResource(s.title(type)) },
+                    items = rail.items,
+                    loading = rail.loading,
+                    itemKey = { "${s.name}-${it.tmdbId}" },
+                    onSeeAll = { onOpenShelf(type, s) },
+                ) { _, item, itemModifier -> MediaPoster(item, onOpenTitle, itemModifier, origin = s.name) }
             }
-            item(key = "genres-$type") {
-                GenreTiles(state.genres.map { genre -> genre.name to { onOpenBrowse(type, genre.id, genre.name) } })
+            if (state.genres.isNotEmpty()) {
+                item(key = "genres-header") {
+                    ShelfHeader(stringResource(R.string.discover_genres), Modifier.padding(top = 24.dp, bottom = 10.dp))
+                }
+                item(key = "genres-$type") {
+                    GenreTiles(state.genres.map { genre -> genre.name to { onOpenBrowse(type, genre.id, genre.name) } })
+                }
             }
-        }
-        item(key = "browse-all") {
-            BrowseAllCard(type) { onOpenBrowse(type, null, null) }
+            item(key = "browse-all") {
+                BrowseAllCard(type) { onOpenBrowse(type, null, null) }
+            }
         }
     }
 }

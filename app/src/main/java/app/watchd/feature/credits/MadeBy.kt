@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +49,8 @@ import coil3.compose.AsyncImage
 
 private val PHOTO = 64.dp
 private val CARD_WIDTH = 96.dp
-private val LOGO = 28.dp
+private val LOGO_WIDTH = 72.dp
+private val LOGO_HEIGHT = 40.dp
 
 /**
  * Who made it: the key crew (tap for their page) and the studios, companies and networks behind
@@ -57,13 +64,21 @@ fun MadeBy(
     onOpenPerson: (Person) -> Unit,
     onOpenCompany: (Company) -> Unit,
     modifier: Modifier = Modifier,
+    /** Where to fix these credits, for "Wrong info?". */
+    report: ReportSubject? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.credits_made_by),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp),
+        ) {
+            Text(
+                stringResource(R.string.credits_made_by),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).padding(top = 8.dp),
+            )
+            if (report != null) WrongInfoButton(report)
+        }
         if (people.isNotEmpty()) {
             LazyRow(contentPadding = PaddingValues(horizontal = 10.dp)) {
                 items(people, key = { it.id }) { person -> CrewCard(person, onOpenPerson) }
@@ -140,24 +155,11 @@ private fun CompanyChip(company: Company, onOpen: (Company) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         ) {
-            // Logos are mostly dark marks on transparent: a light tile keeps them readable.
-            Box(
-                Modifier.size(LOGO + 8.dp).clip(CircleShape).background(
-                    if (company.logoUrl != null) Color.White else MaterialTheme.colorScheme.primaryContainer,
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (company.logoUrl != null) {
-                    AsyncImage(company.logoUrl, null, contentScale = ContentScale.Fit, modifier = Modifier.size(LOGO))
-                } else {
-                    Icon(
-                        company.icon(),
-                        null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
+            CompanyLogo(
+                company.logoUrl,
+                companyIcon(company.kind, company.role),
+                Modifier.size(if (company.logoUrl != null) LOGO_WIDTH else LOGO_HEIGHT, LOGO_HEIGHT),
+            )
             Column {
                 Text(company.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Text(
@@ -170,7 +172,35 @@ private fun CompanyChip(company: Company, onOpen: (Company) -> Unit) {
     }
 }
 
-private fun Company.icon(): ImageVector = when (kind) {
+/**
+ * A company's logo on a white tile (logos are mostly dark marks on transparent, so they stay
+ * readable in dark mode), or [fallback] when it has none.
+ */
+@Composable
+internal fun CompanyLogo(logoUrl: String?, fallback: ImageVector, modifier: Modifier = Modifier) {
+    var failed by remember(logoUrl) { mutableStateOf(false) }
+    val logo = logoUrl.takeUnless { failed }
+    Box(
+        modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(if (logo != null) Color.White else MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (logo != null) {
+            AsyncImage(
+                model = logo,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                onError = { failed = true },
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        } else {
+            Icon(fallback, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
+}
+
+internal fun companyIcon(kind: CompanyKind, role: String? = null): ImageVector = when (kind) {
     CompanyKind.TmdbNetwork -> TagSymbols.LiveTv
     CompanyKind.TmdbCompany -> TagSymbols.CorporateFare
     CompanyKind.AniListStudio -> if (role == PRODUCER_ROLE) TagSymbols.CorporateFare else TagSymbols.Animation

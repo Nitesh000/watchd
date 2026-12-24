@@ -9,6 +9,7 @@ import app.watchd.R
 import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.progress.PosterResolver
 import app.watchd.core.database.ProgressDao
+import app.watchd.core.sync.SyncScheduler
 import app.watchd.navigation.ProfileListRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -36,7 +37,11 @@ class ProfileListViewModel @Inject constructor(
     history: HistoryRepository,
     progressDao: ProgressDao,
     posters: PosterResolver,
+    private val sync: SyncScheduler,
 ) : ViewModel() {
+    /** Pull to refresh: the lists come from the cache, so sync it. */
+    fun refresh() = sync.syncNow()
+
     val list: ProfileList = ProfileList.valueOf(savedStateHandle.toRoute<ProfileListRoute>().list)
     private val posterCache = PosterCache(viewModelScope, posters)
 

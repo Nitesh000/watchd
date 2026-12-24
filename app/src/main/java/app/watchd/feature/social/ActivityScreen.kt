@@ -39,6 +39,7 @@ import app.watchd.core.data.social.SocialRepository
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
@@ -182,48 +183,55 @@ fun ActivityScreen(
             }
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        PullToReload(
+            onRefresh = viewModel::load,
+            dataKey = state,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            val activity = state.activity
-            when {
-                state.failed -> item { ErrorState(null, viewModel::load) }
-                activity == null -> item {
-                    SkeletonBox(Modifier.fillMaxWidth().height(180.dp), shape = MaterialTheme.shapes.extraLarge)
-                }
-                else -> {
-                    item(key = "activity") {
-                        ActivityCard(
-                            activity = activity,
-                            onOpenUser = onOpenUser,
-                            onOpenMedia = { activity.media?.let(onOpenMedia) },
-                            onLike = viewModel::likeActivity,
-                            onOpen = null,
-                        )
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val activity = state.activity
+                when {
+                    state.failed -> item { ErrorState(null, viewModel::load) }
+                    activity == null -> item {
+                        SkeletonBox(Modifier.fillMaxWidth().height(180.dp), shape = MaterialTheme.shapes.extraLarge)
                     }
-                    val replies = state.replies.orEmpty()
-                    item(key = "replies-header") {
-                        Text(
-                            if (replies.isEmpty()) {
-                                stringResource(
-                                    R.string.social_no_replies,
-                                )
-                            } else {
-                                stringResource(R.string.social_replies)
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-                        )
-                    }
-                    items(replies, key = { it.id }) { reply ->
-                        ReplyCard(reply, onOpenUser = onOpenUser, onLike = { viewModel.likeReply(reply.id) })
+                    else -> {
+                        item(key = "activity") {
+                            ActivityCard(
+                                activity = activity,
+                                onOpenUser = onOpenUser,
+                                onOpenMedia = { activity.media?.let(onOpenMedia) },
+                                onLike = viewModel::likeActivity,
+                                onOpen = null,
+                            )
+                        }
+                        val replies = state.replies.orEmpty()
+                        item(key = "replies-header") {
+                            Text(
+                                if (replies.isEmpty()) {
+                                    stringResource(
+                                        R.string.social_no_replies,
+                                    )
+                                } else {
+                                    stringResource(R.string.social_replies)
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                            )
+                        }
+                        items(replies, key = { it.id }) { reply ->
+                            ReplyCard(reply, onOpenUser = onOpenUser, onLike = { viewModel.likeReply(reply.id) })
+                        }
                     }
                 }
             }

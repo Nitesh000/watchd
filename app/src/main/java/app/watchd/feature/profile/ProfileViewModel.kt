@@ -23,6 +23,7 @@ import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
+import app.watchd.core.sync.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -76,6 +77,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val auth: TraktAuthRepository,
+    private val sync: SyncScheduler,
     history: HistoryRepository,
     progressDao: ProgressDao,
     posters: PosterResolver,
@@ -123,6 +125,16 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ProfileUiState())
 
     init {
+        reloadAccounts()
+    }
+
+    /** Pull to refresh: a sync for the lists, and fresh accounts. */
+    fun refresh() {
+        sync.syncNow()
+        reloadAccounts()
+    }
+
+    private fun reloadAccounts() {
         viewModelScope.launch { auth.refreshProfile() }
         viewModelScope.launch { runCatching { watchlistRepository.refreshAniList() } }
         // Picks up the AniList banner for accounts that signed in before it was stored.

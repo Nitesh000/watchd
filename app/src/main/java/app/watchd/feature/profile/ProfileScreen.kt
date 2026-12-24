@@ -47,6 +47,7 @@ import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ShelfHeader
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.posterKey
@@ -102,61 +103,68 @@ fun ProfileScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = bottom + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.fillMaxSize().padding(padding),
+        PullToReload(
+            onRefresh = viewModel::refresh,
+            dataKey = state,
+            modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            item(key = "header") {
-                ProfileHeader(state.accounts, onOpenSettings = onOpenSettings, onChoose = { choosing = true })
-            }
-            item(key = "actions") {
-                ProfileActions(
-                    showStats = state.signedIn,
-                    aniListConfigured = aniList.configured && LocalDisplayPrefs.current.anime,
-                    aniListSignedIn = aniListSession != null,
-                    onOpenStats = onOpenStats,
-                    onOpenLibrary = onOpenLibrary,
-                    onOpenCommunity = onOpenCommunity,
-                    onOpenHistory = onOpenHistory,
-                    onOpenCalendar = onOpenCalendar,
-                    onConnectAniList = { aniList.signIn(context) },
-                )
-            }
-            // Your watchlist comes first: it's what you came back for.
-            if (state.signedIn || aniListSession != null) {
-                watchlistRail(state.planned, POSTER_WIDTH, onOpenWatchlistEntry, onOpenWatchlist)
-            }
-            when {
-                !state.configured -> item(key = "unconfigured") {
-                    MessageState(
-                        title = stringResource(R.string.profile_sign_in_title),
-                        body = stringResource(R.string.trakt_not_configured),
-                        icon = Symbols.Person,
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = bottom + 16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+                item(key = "header") {
+                    ProfileHeader(state.accounts, onOpenSettings = onOpenSettings, onChoose = { choosing = true })
+                }
+                item(key = "actions") {
+                    ProfileActions(
+                        showStats = state.signedIn,
+                        aniListConfigured = aniList.configured && LocalDisplayPrefs.current.anime,
+                        aniListSignedIn = aniListSession != null,
+                        onOpenStats = onOpenStats,
+                        onOpenLibrary = onOpenLibrary,
+                        onOpenCommunity = onOpenCommunity,
+                        onOpenHistory = onOpenHistory,
+                        onOpenCalendar = onOpenCalendar,
+                        onConnectAniList = { aniList.signIn(context) },
                     )
                 }
-                !state.signedIn -> item(key = "signin") {
-                    MessageState(
-                        title = stringResource(R.string.profile_sign_in_title),
-                        body = stringResource(R.string.profile_sign_in_body),
-                        icon = Symbols.Person,
-                        actionLabel = stringResource(R.string.continue_sign_in_action),
-                        onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
-                    )
+                // Your watchlist comes first: it's what you came back for.
+                if (state.signedIn || aniListSession != null) {
+                    watchlistRail(state.planned, POSTER_WIDTH, onOpenWatchlistEntry, onOpenWatchlist)
                 }
-                else -> {
-                    state.summary?.let { summary -> item(key = "stats") { StatTiles(summary) } }
-                    val rows = ProfileRows(viewModel, onOpenTitle, onOpenList)
-                    posterRow(ProfileList.Shows, state.showCount, state.shows, rows)
-                    posterRow(ProfileList.Movies, state.movieCount, state.movies, rows)
-                    if (state.shows.isEmpty() && state.movies.isEmpty() && state.planned.isEmpty()) {
-                        item(key = "empty") {
-                            Text(
-                                stringResource(R.string.profile_nothing_yet),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                            )
+                when {
+                    !state.configured -> item(key = "unconfigured") {
+                        MessageState(
+                            title = stringResource(R.string.profile_sign_in_title),
+                            body = stringResource(R.string.trakt_not_configured),
+                            icon = Symbols.Person,
+                        )
+                    }
+                    !state.signedIn -> item(key = "signin") {
+                        MessageState(
+                            title = stringResource(R.string.profile_sign_in_title),
+                            body = stringResource(R.string.profile_sign_in_body),
+                            icon = Symbols.Person,
+                            actionLabel = stringResource(R.string.continue_sign_in_action),
+                            onAction = { openCustomTab(context, viewModel.authorizeUrl()) },
+                        )
+                    }
+                    else -> {
+                        state.summary?.let { summary -> item(key = "stats") { StatTiles(summary) } }
+                        val rows = ProfileRows(viewModel, onOpenTitle, onOpenList)
+                        posterRow(ProfileList.Shows, state.showCount, state.shows, rows)
+                        posterRow(ProfileList.Movies, state.movieCount, state.movies, rows)
+                        if (state.shows.isEmpty() && state.movies.isEmpty() && state.planned.isEmpty()) {
+                            item(key = "empty") {
+                                Text(
+                                    stringResource(R.string.profile_nothing_yet),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 20.dp),
+                                )
+                            }
                         }
                     }
                 }

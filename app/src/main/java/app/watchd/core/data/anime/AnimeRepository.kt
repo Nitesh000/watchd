@@ -1,6 +1,7 @@
 package app.watchd.core.data.anime
 
 import app.watchd.core.common.AnimeSeason
+import app.watchd.core.data.credits.StudioLogos
 import app.watchd.core.model.AiringEntry
 import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeDetails
@@ -31,7 +32,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 @Singleton
-class AnimeRepository @Inject constructor(private val api: AniListApi) {
+class AnimeRepository @Inject constructor(
+    private val api: AniListApi,
+    private val logos: StudioLogos,
+) {
     private companion object {
         const val BATCH = 50
         const val BROWSE_PAGE = 30
@@ -192,7 +196,8 @@ class AnimeRepository @Inject constructor(private val api: AniListApi) {
     suspend fun details(id: Long): AnimeDetails {
         val response = api.mediaDetail(GraphQlRequest(AniListQueries.MEDIA_DETAIL, buildJsonObject { put("id", id) }))
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
-        return response.data?.media?.toDetails() ?: throw IOException("Anime $id not found")
+        val details = response.data?.media?.toDetails() ?: throw IOException("Anime $id not found")
+        return details.copy(companies = logos.withLogos(details.companies))
     }
 
     /** Airings of [ids] between [from] and [to], 50 shows per request. */

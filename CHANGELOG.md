@@ -10,6 +10,9 @@ AniList reviews, an anime off switch and a working trailer player.
 
 ### Added
 - "Made by" on movie, show and anime pages: the director, creators, writers and composer (for anime: director, original creator, series composition, character design, music), and the studios, producers, production companies and networks. Tap a person for their page, or a studio, company or network (Madhouse, Marvel Studios, HBO, Tencent) for everything else it made. Settings, Display, "Who made it" turns it off.
+- Company, network and studio pages open with the logo, what and where it is, a short history, its parent company and its website. Anime studios get their logo from TMDB when the names match exactly.
+- "Wrong info?" on "Made by", company and person pages: fix the details at the source (TMDB or AniList, which Watchd reads) or report an app problem on GitHub.
+- Pull to refresh on every list page: home tabs, browse and shelves, person, history, calendar, schedule, lists, profile, community, discussions and reviews.
 - @names in comment replies read as tags; tap one to open that person's profile (Trakt comments, AniList threads and community posts).
 
 ### Fixed
