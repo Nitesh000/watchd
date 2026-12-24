@@ -150,6 +150,16 @@ fun AddToListSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(bottom = 16.dp),
                 ) {
+                    if (lists.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                stringResource(R.string.social_add_list_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 12.dp),
+                            )
+                        }
+                    }
                     items(lists, key = { it.id }) { list ->
                         ListChoice(list, list.id in state.containing, enabled = list.id !in state.busy) {
                             viewModel.toggle(list)

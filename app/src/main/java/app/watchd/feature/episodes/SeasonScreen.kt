@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.episodes.Episode
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SpoilerImage
 import app.watchd.core.designsystem.icon.Symbols
@@ -84,7 +85,7 @@ fun SeasonScreen(
                     }
                 },
                 actions = {
-                    if (state.canTrack && state.season != null) {
+                    if (state.canTrack && !state.season?.episodes.isNullOrEmpty()) {
                         IconButton(shapes = IconButtonDefaults.shapes(), onClick = viewModel::markAll) {
                             Icon(Symbols.DoneAll, contentDescription = stringResource(R.string.season_mark_all))
                         }
@@ -115,6 +116,15 @@ fun SeasonScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                 )
                             }
+                        }
+                    }
+                    if (season.episodes.isEmpty()) {
+                        item(key = "empty") {
+                            MessageState(
+                                title = stringResource(R.string.season_empty_title),
+                                body = stringResource(R.string.season_empty_body),
+                                icon = Symbols.CalendarMonth,
+                            )
                         }
                     }
                     items(season.episodes, key = { it.number }) { episode ->

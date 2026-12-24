@@ -967,4 +967,7 @@
         <item quantity="one">%1$s view</item>
         <item quantity="other">%1$s views</item>
     </plurals>
+    <string name="season_empty_title">No episodes yet</string>
+    <string name="season_empty_body">This season hasn\'t been given any episodes yet. They\'ll show up here as soon as they\'re announced.</string>
+    <string name="social_add_list_empty">You don\'t have any lists yet. Name one above to make your first.</string>
 </resources>
