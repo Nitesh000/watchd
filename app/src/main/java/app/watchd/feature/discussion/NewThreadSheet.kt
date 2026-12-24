@@ -44,8 +44,8 @@ internal const val CATEGORY_MANGA = 2
 private const val RELEASE_DISCUSSION = 5
 private const val RECOMMENDATIONS = 15
 
-/** AniList refuses very short threads: a title and a few words of body. */
-private const val MIN_TITLE = 3
+/** AniList refuses short threads: a title of 6 characters and a body of 10 at least. */
+private const val MIN_TITLE = 6
 private const val MIN_BODY = 10
 private const val BODY_MIN_HEIGHT = 160
 
@@ -93,6 +93,7 @@ internal fun NewThreadSheet(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(stringResource(R.string.discussion_new_title_hint)) },
+                supportingText = { Text(stringResource(R.string.discussion_new_title_help)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth(),

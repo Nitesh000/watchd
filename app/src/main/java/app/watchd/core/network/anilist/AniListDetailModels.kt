@@ -86,7 +86,13 @@ data class AniCharacterEdge(
 )
 
 @Serializable
-data class AniPerson(val id: Long, val name: AniName = AniName(), val image: AniImage? = null)
+data class AniPerson(
+    val id: Long,
+    val name: AniName = AniName(),
+    val image: AniImage? = null,
+    val isFavourite: Boolean = false,
+    val favourites: Int? = null,
+)
 
 @Serializable
 data class AniName(val userPreferred: String? = null)
@@ -113,7 +119,15 @@ data class AniMediaRef(
 data class AniRecommendationConnection(val nodes: List<AniRecommendation> = emptyList())
 
 @Serializable
-data class AniRecommendation(val mediaRecommendation: AniMediaRef? = null)
+data class AniRecommendation(
+    val id: Long = 0,
+    val rating: Int = 0,
+    val userRating: String? = null,
+    val mediaRecommendation: AniMediaRef? = null,
+)
+
+@Serializable
+data class SavedRecommendationData(val saved: AniRecommendation? = null)
 
 @Serializable
 data class AniExternalLink(
@@ -179,6 +193,7 @@ data class AniStaffDto(
     val homeTown: String? = null,
     val yearsActive: List<Int> = emptyList(),
     val favourites: Int? = null,
+    val isFavourite: Boolean = false,
     val siteUrl: String? = null,
     val characterMedia: AniStaffCharacterMedia? = null,
     val staffMedia: AniStaffMedia? = null,

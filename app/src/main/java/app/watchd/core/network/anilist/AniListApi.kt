@@ -76,6 +76,9 @@ interface AniListApi {
     @POST(".")
     suspend fun save(@Body body: GraphQlRequest): GraphQlResponse<SavedIdData>
 
+    @POST(".")
+    suspend fun rateRecommendation(@Body body: GraphQlRequest): GraphQlResponse<SavedRecommendationData>
+
     companion object {
         const val BASE_URL = "https://graphql.anilist.co/"
     }

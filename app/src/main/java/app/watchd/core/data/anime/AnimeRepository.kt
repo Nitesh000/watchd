@@ -9,6 +9,7 @@ import app.watchd.core.model.AnimeLink
 import app.watchd.core.model.AnimeRef
 import app.watchd.core.model.AnimeReview
 import app.watchd.core.model.AnimeTag
+import app.watchd.core.model.RecommendationVote
 import app.watchd.core.model.Video
 import app.watchd.core.network.anilist.AniAiringSchedule
 import app.watchd.core.network.anilist.AniListApi
@@ -358,7 +359,9 @@ internal fun AniMediaDetailDto.toDetails() = AnimeDetails(
     relations = relations?.edges.orEmpty().filter { it.node.type == (type ?: ANIME) }.map {
         it.node.toRef(it.relationType)
     },
-    recommendations = recommendations?.nodes.orEmpty().mapNotNull { it.mediaRecommendation?.toRef(null) },
+    recommendations = recommendations?.nodes.orEmpty().mapNotNull { node ->
+        node.mediaRecommendation?.toRef(null)?.copy(vote = RecommendationVote(node.rating, voteOf(node.userRating)))
+    },
     streamingLinks = externalLinks.filter {
         it.type == "STREAMING"
     }.map { AnimeLink(it.site, it.url, it.color, it.icon) },
@@ -383,6 +386,8 @@ private fun AniMediaDetailDto.characterList() = characters?.edges.orEmpty().map 
         voiceActor = va?.name?.userPreferred,
         voiceActorImageUrl = va?.image?.large,
         voiceActorId = va?.id,
+        favourite = edge.node.isFavourite,
+        favourites = edge.node.favourites,
     )
 }
 

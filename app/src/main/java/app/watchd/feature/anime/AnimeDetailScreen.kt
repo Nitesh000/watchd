@@ -117,6 +117,8 @@ fun AnimeDetailScreen(
                             onOpenUrl = { openUrl(context, it) },
                             onOpenGenre = { onOpenGenre(it, details.manga) },
                             onOpenVoiceActor = onOpenVoiceActor,
+                            onToggleFavourite = viewModel::toggleFavourite.takeIf { viewModel.canVote },
+                            onRateRecommendation = viewModel::rate.takeIf { viewModel.canVote },
                             onOpenReviewer = { review ->
                                 onOpenUser(
                                     SocialUser(
