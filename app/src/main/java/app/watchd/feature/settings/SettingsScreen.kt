@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +64,7 @@ import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
+import app.watchd.core.designsystem.haptics.VibrationLevel
 import app.watchd.core.designsystem.icon.Symbols
 
 /** The Settings home: a list of categories. Each one opens [SettingsCategoryScreen]. */
@@ -202,8 +205,54 @@ private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsVi
     item(key = "progress-style") {
         ProgressStylePicker(s.progressStyle, onSelect = { style -> viewModel.update { setProgressStyle(style) } })
     }
+    section(R.string.settings_vibration)
+    item(key = "vibration") {
+        VibrationPicker(s.vibration, onSelect = { level -> viewModel.update { setVibration(level) } })
+    }
+    item(key = "tap-vibration") {
+        SwitchRow(
+            R.string.settings_tap_vibration,
+            R.string.settings_tap_vibration_summary,
+            s.tapVibration && s.vibration != VibrationLevel.Off,
+            onChange = { on -> viewModel.update { setTapVibration(on) } },
+        )
+    }
     section(R.string.settings_app_icon)
     item(key = "app-icon") { AppIconPicker(snackbar) }
+}
+
+/** Off, Light, Normal, Strong. Picking one plays a sample at that strength. */
+@Composable
+private fun VibrationPicker(selected: VibrationLevel, onSelect: (VibrationLevel) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    var changed by remember { mutableStateOf(false) }
+    // The new level takes effect once saved, so the sample plays when it arrives.
+    LaunchedEffect(selected) {
+        if (changed) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
+    val labels = mapOf(
+        VibrationLevel.Off to R.string.settings_vibration_off,
+        VibrationLevel.Light to R.string.settings_vibration_light,
+        VibrationLevel.Normal to R.string.settings_vibration_normal,
+        VibrationLevel.Strong to R.string.settings_vibration_strong,
+    )
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillToggle(
+            options = VibrationLevel.entries.map { stringResource(labels.getValue(it)) },
+            selectedIndex = VibrationLevel.entries.indexOf(selected),
+            onSelect = {
+                changed = true
+                onSelect(VibrationLevel.entries[it])
+            },
+            fill = true,
+        )
+        Text(
+            stringResource(R.string.settings_vibration_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
 }
 
 private fun LazyListScope.contentItems(s: UserSettings, viewModel: SettingsViewModel) {

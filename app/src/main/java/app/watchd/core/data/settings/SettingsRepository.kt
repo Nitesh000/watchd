@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.PosterTitle
 import app.watchd.core.designsystem.component.ProgressStyle
+import app.watchd.core.designsystem.haptics.VibrationLevel
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,10 @@ class SettingsRepository @Inject constructor(
     suspend fun setGridColumns(columns: Int) = dataStore.edit { it[Keys.GridColumns] = columns }
     suspend fun setPosterTitle(position: PosterTitle) = dataStore.edit { it[Keys.PosterTitle] = position.name }
     suspend fun setProgressStyle(style: ProgressStyle) = dataStore.edit { it[Keys.ProgressStyle] = style.name }
+
+    suspend fun setVibration(level: VibrationLevel) = dataStore.edit { it[Keys.Vibration] = level.name }
+
+    suspend fun setTapVibration(on: Boolean) = dataStore.edit { it[Keys.TapVibration] = on }
     suspend fun setCatalogLayout(layout: CatalogLayout) = dataStore.edit { it[Keys.CatalogLayout] = layout.name }
     suspend fun setShowRatings(enabled: Boolean) = dataStore.edit { it[Keys.ShowRatings] = enabled }
 
@@ -89,6 +94,8 @@ private fun Preferences.toSettings(): UserSettings {
         gridColumns = getOr(Keys.GridColumns, defaults.gridColumns),
         posterTitle = enumOr(this[Keys.PosterTitle], defaults.posterTitle),
         progressStyle = enumOr(this[Keys.ProgressStyle], defaults.progressStyle),
+        vibration = enumOr(this[Keys.Vibration], defaults.vibration),
+        tapVibration = getOr(Keys.TapVibration, defaults.tapVibration),
         catalogLayout = enumOr(this[Keys.CatalogLayout], defaults.catalogLayout),
         showRatings = getOr(Keys.ShowRatings, defaults.showRatings),
         syncAniListProgress = getOr(Keys.SyncAniList, defaults.syncAniListProgress),
@@ -126,6 +133,8 @@ private object Keys {
     val GridColumns = intPreferencesKey("grid_columns")
     val PosterTitle = stringPreferencesKey("poster_title")
     val ProgressStyle = stringPreferencesKey("progress_style")
+    val Vibration = stringPreferencesKey("vibration")
+    val TapVibration = booleanPreferencesKey("tap_vibration")
     val CatalogLayout = stringPreferencesKey("catalog_layout")
     val ShowRatings = booleanPreferencesKey("show_ratings")
     val SyncAniList = booleanPreferencesKey("sync_anilist_progress")
