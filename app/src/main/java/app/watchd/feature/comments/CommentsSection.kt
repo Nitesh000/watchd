@@ -221,7 +221,9 @@ private fun CommentCard(
                             contentDescription = stringResource(R.string.comments_more_actions),
                         )
                     }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(expanded = menu, onDismissRequest = {
+                        menu = false
+                    }, shape = MaterialTheme.shapes.large) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.comments_report)) }, onClick = {
                             menu = false
                             actions.onReport(comment)

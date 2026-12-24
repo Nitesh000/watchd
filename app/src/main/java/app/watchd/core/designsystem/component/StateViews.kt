@@ -118,6 +118,15 @@ private const val GLOW_ALPHA = 0.10f
 private const val DOT_ALPHA = 0.45f
 private const val STAND_ALPHA = 0.55f
 
+/** An error from a request, in words: a rate limit reads as "busy, try again in a minute". */
+@Composable
+fun ErrorState(error: Throwable, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val busy = error is retrofit2.HttpException && error.code() == HTTP_TOO_MANY_REQUESTS
+    ErrorState(if (busy) stringResource(R.string.error_busy) else error.message, onRetry, modifier)
+}
+
+private const val HTTP_TOO_MANY_REQUESTS = 429
+
 @Composable
 fun ErrorState(message: String?, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     MessageState(

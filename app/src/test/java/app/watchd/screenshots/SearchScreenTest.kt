@@ -1,22 +1,20 @@
 package app.watchd.screenshots
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.watchd.core.database.LibraryEntity
+import app.watchd.core.designsystem.component.SearchFilterButton
+import app.watchd.core.designsystem.component.WatchdSearchField
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
+import app.watchd.feature.search.RecentSearches
 import app.watchd.feature.search.SearchFilters
 import app.watchd.feature.search.SearchResults
 import app.watchd.feature.search.SearchSuccess
@@ -81,20 +79,13 @@ class SearchScreenTest {
         compose.setContent {
             AppFrame {
                 Column {
-                    OutlinedTextField(
-                        value = "wed",
-                        onValueChange = {},
-                        singleLine = true,
-                        leadingIcon = { Icon(Symbols.ArrowBack, contentDescription = null) },
-                        trailingIcon = {
-                            Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                                Icon(Symbols.Close, contentDescription = null)
-                                Icon(Symbols.Tune, contentDescription = null)
-                            }
-                        },
-                        placeholder = { Text("") },
-                        shape = MaterialTheme.shapes.extraLarge,
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    WatchdSearchField(
+                        query = "wed",
+                        onQueryChange = {},
+                        placeholder = "Search movies, shows and anime",
+                        leading = { Icon(Symbols.ArrowBack, contentDescription = null) },
+                        actions = { SearchFilterButton(count = 0, onClick = {}) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                     SearchSuccess(
                         results = results,
@@ -109,6 +100,29 @@ class SearchScreenTest {
             }
         }
         compose.onRoot().captureRoboImage("screenshots/search_results.png")
+    }
+
+    @Test
+    fun recentSearches() {
+        compose.setContent {
+            AppFrame {
+                Column {
+                    WatchdSearchField(
+                        query = "",
+                        onQueryChange = {},
+                        placeholder = "Search movies, shows and anime, all in one place",
+                        leading = { Icon(Symbols.ArrowBack, contentDescription = null) },
+                        actions = {
+                            Icon(Symbols.Mic, contentDescription = null, modifier = Modifier.padding(12.dp))
+                            SearchFilterButton(count = 2, onClick = {})
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    RecentSearches(listOf("housemaid", "frieren", "wednesday", "one piece"), {}, {}, {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("screenshots/search_recent.png")
     }
 }
 

@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -32,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +53,7 @@ import app.watchd.core.designsystem.component.RatingPill
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.WatchdProgress
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.animeCoverKey
 import app.watchd.core.designsystem.component.currentLocale
@@ -253,10 +252,9 @@ private fun LibraryRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 item.total?.takeIf { it > 0 }?.let { total ->
-                    LinearProgressIndicator(
+                    WatchdProgress(
+                        Modifier.fillMaxWidth().padding(top = 2.dp),
                         progress = { (item.progress.toFloat() / total).coerceIn(0f, 1f) },
-                        strokeCap = StrokeCap.Round,
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                     )
                 }
                 if (item.score > 0) RatingPill(stringResource(R.string.library_score, item.score))

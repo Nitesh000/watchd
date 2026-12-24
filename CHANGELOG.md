@@ -4,6 +4,23 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Settings > Appearance > Progress lines: pick wavy, thick wavy, flat or thick flat (all Material 3 Expressive). Every progress line in the app follows it.
+- The anime airing schedule covers two weeks; the second week loads when you open one of its days.
+
+### Changed
+- One search field everywhere, built on Material 3's search bar: a filled pill in the theme's colours with back, clear and the filter button inside it, and a one-line placeholder that ends in "…". Anime, manga, shelf pages ("This season", "Trending now"), movies and shows browse, Community and Search all use it.
+- Browse pages lose the chip row above the results; the filter button's badge counts the filters set, and the sheet changes or resets them.
+- Recent searches are a grouped list of rounded tiles with a tinted history badge, and an empty search shows a start screen.
+- The anime schedule and the movies & TV calendar share one layout: a strip of day pills over the day's episodes, with the same rows.
+- Softer corners everywhere: menus, text fields, thumbnails and the share preview are rounded, the wallpaper sheet's actions are a rounded group with a segmented Backdrop/Poster choice, and settings rows press with a rounded highlight instead of a square box.
+- Share: the Story and Square choices use story and picture icons, and the Share button a send icon.
+- The floating navigation slides back in on a spring at the end of a list instead of appearing at once.
+
+### Fixed
+- Sideways rows (trailers, cast, characters, reviews, library matches) no longer change height while you swipe, so the content below them stays put.
+- Anime and manga browse could sit on loading placeholders: a cancelled request kept waiting out AniList's rate limit and held a connection the next search needed. Waits now stop on cancel, AniList gets its own connection pool, and a rate limit shows "The service is busy right now" with Retry.
+
 ## [0.6.5] - versionCode 17
 
 ### Changed

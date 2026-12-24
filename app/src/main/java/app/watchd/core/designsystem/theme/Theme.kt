@@ -38,6 +38,7 @@ fun WatchdTheme(
         colorScheme = colors,
         motionScheme = MotionScheme.expressive(),
         typography = WatchdTypography,
+        shapes = WatchdShapes,
     ) {
         // Compose's default content color is black. Anything drawn outside a Scaffold or Surface
         // (overlays, the floating nav, Box-based screens) would otherwise be black on dark.

@@ -1,5 +1,8 @@
 package app.watchd.core.designsystem.component
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -11,6 +14,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -23,6 +27,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /*
  * One scroll behaviour for the app's chrome, so every screen moves the same way:
@@ -82,21 +89,40 @@ fun CollapsingHeader(
 @Composable
 fun rememberNavScrollBehavior(): NavScrollBehavior {
     val behavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
-    return remember(behavior) { NavScrollBehavior(behavior) }
+    val scope = rememberCoroutineScope()
+    return remember(behavior, scope) { NavScrollBehavior(behavior, scope) }
 }
 
-/** Exit-always for the floating nav, which also comes back at the end of a list. */
+/**
+ * Exit-always for the floating nav, which also comes back at the end of a list. Coming back is
+ * always animated on a spring, never a jump.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-class NavScrollBehavior internal constructor(private val behavior: BottomAppBarScrollBehavior) {
+class NavScrollBehavior internal constructor(
+    private val behavior: BottomAppBarScrollBehavior,
+    private val scope: CoroutineScope,
+) {
+    private var reveal: Job? = null
+
+    /** At the end of a list: further pulls down must not hide the bar again. */
+    private var pinnedAtEnd = false
+
     /** Put this on a parent of the scrolling content: it sees every list's scrolling. */
     val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-            behavior.nestedScrollConnection.onPreScroll(available, source)
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (pinnedAtEnd && available.y < 0f) return Offset.Zero
+            if (available.y != 0f) reveal?.cancel()
+            return behavior.nestedScrollConnection.onPreScroll(available, source)
+        }
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             val result = behavior.nestedScrollConnection.onPostScroll(consumed, available, source)
+            if (consumed.y != 0f) pinnedAtEnd = false
             // Scrolled to the end and still pulling: there's nothing left to uncover, so show it.
-            if (available.y < 0f && consumed.y == 0f) show()
+            if (available.y < 0f && consumed.y == 0f && !pinnedAtEnd) {
+                pinnedAtEnd = true
+                show()
+            }
             return result
         }
 
@@ -114,9 +140,20 @@ class NavScrollBehavior internal constructor(private val behavior: BottomAppBarS
         if (behavior.state.heightOffsetLimit != -px) behavior.state.heightOffsetLimit = -px
     }
 
-    /** Brings the bar back, for example when the tab changes. */
+    /** Slides the bar back in, for example at the end of a list or when the tab changes. */
     fun show() {
-        behavior.state.heightOffset = 0f
+        val state = behavior.state
+        if (state.heightOffset == 0f || reveal?.isActive == true) return
+        reveal = scope.launch {
+            animate(
+                initialValue = state.heightOffset,
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            ) { value, _ -> state.heightOffset = value }
+        }
     }
 }
 

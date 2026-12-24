@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
+import okhttp3.Dispatcher
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -94,6 +95,9 @@ object NetworkModule {
     fun aniList(base: OkHttpClient, json: Json, auth: AniListAuthStore): AniListApi = retrofit(
         baseUrl = AniListApi.BASE_URL,
         client = base.newBuilder()
+            // Its own connection queue: the Anime tab loads a dozen rails at once, and a search
+            // must not wait in line behind them (OkHttp allows 5 calls per host by default).
+            .dispatcher(Dispatcher().apply { maxRequestsPerHost = ANILIST_PARALLEL_REQUESTS })
             .addInterceptor { chain ->
                 // Signed in: send the token, so list queries and mutations work and results follow
                 // the user's AniList content settings.
@@ -128,3 +132,5 @@ object NetworkModule {
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 }
+
+private const val ANILIST_PARALLEL_REQUESTS = 16

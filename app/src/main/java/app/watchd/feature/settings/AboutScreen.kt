@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -198,6 +199,6 @@ private fun LinkRow(title: String, summary: String?, icon: ImageVector?, onClick
         leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
         trailingContent = { Icon(Symbols.OpenInNew, contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
     )
 }

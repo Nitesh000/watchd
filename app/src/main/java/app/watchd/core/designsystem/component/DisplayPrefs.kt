@@ -20,6 +20,7 @@ data class DisplayPrefs(
     val posterTitle: PosterTitle = PosterTitle.Below,
     val layout: CatalogLayout = CatalogLayout.Grid,
     val showRatings: Boolean = true,
+    val progressStyle: ProgressStyle = ProgressStyle.Wavy,
 )
 
 val LocalDisplayPrefs = staticCompositionLocalOf { DisplayPrefs() }
