@@ -21,6 +21,8 @@ data class DisplayPrefs(
     val layout: CatalogLayout = CatalogLayout.Grid,
     val showRatings: Boolean = true,
     val progressStyle: ProgressStyle = ProgressStyle.Wavy,
+    /** Trailers play in Watchd's own player; off, they open in YouTube. */
+    val inAppTrailers: Boolean = true,
 )
 
 val LocalDisplayPrefs = staticCompositionLocalOf { DisplayPrefs() }
