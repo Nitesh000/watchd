@@ -42,7 +42,7 @@ jobs:
         run: |
           python3 store/crop_screens.py
           node store/render.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: store-graphics
           path: |
