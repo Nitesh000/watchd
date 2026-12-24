@@ -364,7 +364,13 @@ class SocialRepository @Inject constructor(
             user = owner.toSocial(),
             text = text?.let(::plainText),
             media = media?.let {
-                ActivityMedia(it.id, it.title.display, it.coverImage?.large, manga = it.type == "MANGA")
+                ActivityMedia(
+                    it.id,
+                    it.title.display,
+                    it.coverImage?.large,
+                    manga = it.type == "MANGA",
+                    bannerUrl = it.bannerImage,
+                )
             },
             status = status,
             progress = progress,

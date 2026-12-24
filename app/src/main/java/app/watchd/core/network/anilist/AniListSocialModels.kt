@@ -53,6 +53,7 @@ data class AniActivityMedia(
     val type: String? = null,
     val title: AniTitle = AniTitle(),
     val coverImage: AniCoverImage? = null,
+    val bannerImage: String? = null,
 )
 
 @Serializable
