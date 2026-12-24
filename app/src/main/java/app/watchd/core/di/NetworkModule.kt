@@ -107,7 +107,11 @@ object NetworkModule {
                 val response = chain.proceed(request.newBuilder().header("Authorization", "Bearer $token").build())
                 // A revoked or expired token must not break browsing: retry the request signed out,
                 // and mark the sign-in expired so the app asks the user to sign in again.
-                if (response.code != HTTP_UNAUTHORIZED) return@addInterceptor response
+                // AniList answers a revoked token with 400 "Invalid token", not 401.
+                val refused = response.code == HTTP_UNAUTHORIZED ||
+                    response.code == HTTP_BAD_REQUEST &&
+                    "Invalid token" in response.peekBody(PEEK_BYTES).string()
+                if (!refused) return@addInterceptor response
                 response.close()
                 auth.expire(token)
                 chain.proceed(request)
@@ -125,6 +129,8 @@ object NetworkModule {
     ).create(AnimeListsApi::class.java)
 
     private const val HTTP_UNAUTHORIZED = 401
+    private const val HTTP_BAD_REQUEST = 400
+    private const val PEEK_BYTES = 512L
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(baseUrl)

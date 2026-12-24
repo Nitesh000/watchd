@@ -66,6 +66,7 @@ import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.haptics.VibrationLevel
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.theme.MotionLevel
 
 /** The Settings home: a list of categories. Each one opens [SettingsCategoryScreen]. */
 @Composable
@@ -204,6 +205,31 @@ private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsVi
     section(R.string.settings_progress_style)
     item(key = "progress-style") {
         ProgressStylePicker(s.progressStyle, onSelect = { style -> viewModel.update { setProgressStyle(style) } })
+    }
+    section(R.string.settings_motion)
+    item(key = "motion") {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val labels = mapOf(
+                MotionLevel.Off to R.string.settings_motion_off,
+                MotionLevel.Subtle to R.string.settings_motion_subtle,
+                MotionLevel.Bouncy to R.string.settings_motion_bouncy,
+            )
+            PillToggle(
+                options = MotionLevel.entries.map { stringResource(labels.getValue(it)) },
+                selectedIndex = MotionLevel.entries.indexOf(s.motion),
+                onSelect = { index -> viewModel.update { setMotion(MotionLevel.entries[index]) } },
+                fill = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.settings_motion_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     section(R.string.settings_vibration)
     item(key = "vibration") {

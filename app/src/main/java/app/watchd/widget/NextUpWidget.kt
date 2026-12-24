@@ -27,6 +27,8 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.Alignment
@@ -99,12 +101,19 @@ class NextUpWidget : GlanceAppWidget() {
         val COMPACT = DpSize(180.dp, 80.dp)
         val MEDIUM = DpSize(250.dp, 150.dp)
         val TALL = DpSize(250.dp, 260.dp)
-        const val MAX_ROWS = 4
+
+        /** Posters loaded for the list; shows further down scroll in with their placeholder. */
+        const val MAX_ROWS = 12
     }
 }
 
 @Composable
-internal fun NextUpContent(rows: List<NextUpRow>, posters: Map<String, Bitmap>, openApp: Intent) {
+internal fun NextUpContent(
+    rows: List<NextUpRow>,
+    posters: Map<String, Bitmap>,
+    openApp: Intent,
+    scroll: Boolean = true,
+) {
     val context = androidx.glance.LocalContext.current
     val size = LocalSize.current
     WidgetSurface {
@@ -128,10 +137,19 @@ internal fun NextUpContent(rows: List<NextUpRow>, posters: Map<String, Bitmap>, 
                         )
                     },
                 )
-                val fit = ((size.height.value - HEADER_HEIGHT) / ROW_HEIGHT).toInt().coerceIn(1, NextUpWidget.MAX_ROWS)
-                rows.take(fit).forEach { row ->
-                    Spacer(GlanceModifier.height(8.dp))
-                    WidgetCard { NextUpLine(row, posters[row.posterUrl], posterWidth = 40) }
+                val card = @Composable { row: NextUpRow ->
+                    Column {
+                        Spacer(GlanceModifier.height(8.dp))
+                        WidgetCard { NextUpLine(row, posters[row.posterUrl], posterWidth = 40) }
+                    }
+                }
+                if (scroll) {
+                    // Scrolls through every show on the home screen.
+                    LazyColumn { items(rows, itemId = { it.showTraktId }) { card(it) } }
+                } else {
+                    // Previews can't draw a launcher's scrolling list: as many as fit.
+                    val fit = ((size.height.value - HEADER_HEIGHT) / ROW_HEIGHT).toInt().coerceAtLeast(1)
+                    rows.take(fit).forEach { card(it) }
                 }
             }
         }

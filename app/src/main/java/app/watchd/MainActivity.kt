@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 amoledBlack = settings.amoledBlack,
                 dynamicColor = settings.dynamicColor,
                 palette = settings.palette,
+                motion = settings.motion,
             ) {
                 CompositionLocalProvider(LocalDisplayPrefs provides settings.display) {
                     WatchdHaptics(settings.vibration, settings.tapVibration) {

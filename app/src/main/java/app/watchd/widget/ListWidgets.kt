@@ -19,6 +19,8 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -87,6 +89,7 @@ internal fun AiringContent(
     rows: List<AiringRow>,
     empty: String,
     openAll: Intent,
+    scroll: Boolean = true,
 ) {
     val context = LocalContext.current
     WidgetSurface {
@@ -115,11 +118,19 @@ internal fun AiringContent(
             if (rows.isEmpty()) {
                 WidgetEmpty(R.drawable.ic_widget_today, empty)
             } else {
-                // As many as fit; the calendar button has the rest.
-                val fit = ((LocalSize.current.height.value - HEADER_HEIGHT) / ROW_HEIGHT).toInt().coerceAtLeast(1)
-                rows.take(fit).forEach { row ->
-                    WidgetCard(GlanceModifier.clickable(actionStartActivity(row.open))) { AiringLine(row) }
-                    Spacer(GlanceModifier.height(6.dp))
+                val card = @Composable { row: AiringRow ->
+                    Column {
+                        WidgetCard(GlanceModifier.clickable(actionStartActivity(row.open))) { AiringLine(row) }
+                        Spacer(GlanceModifier.height(6.dp))
+                    }
+                }
+                if (scroll) {
+                    // A scrolling list on the home screen, every airing in it.
+                    LazyColumn { items(rows, itemId = { it.id }) { card(it) } }
+                } else {
+                    // Previews can't draw a launcher's scrolling list: as many as fit.
+                    val fit = ((LocalSize.current.height.value - HEADER_HEIGHT) / ROW_HEIGHT).toInt().coerceAtLeast(1)
+                    rows.take(fit).forEach { card(it) }
                 }
             }
         }

@@ -72,6 +72,8 @@ import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.sharedHeader
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.theme.LocalMotionLevel
+import app.watchd.core.designsystem.theme.pressExpansion
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
@@ -218,6 +220,7 @@ internal fun TitleActions(
     // A ButtonGroup: the pressed button widens and its neighbours squeeze (Expressive).
     ButtonGroup(
         overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
+        expandedRatio = LocalMotionLevel.current.pressExpansion,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         val watchlist = @Composable {

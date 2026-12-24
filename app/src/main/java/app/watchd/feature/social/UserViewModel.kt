@@ -33,6 +33,7 @@ enum class UserTab { Activity, Anime, Manga }
 data class UserUiState(
     val profile: UserProfile? = null,
     val failed: Boolean = false,
+    val error: Throwable? = null,
     val followBusy: Boolean = false,
     val tab: UserTab = UserTab.Activity,
     val anime: List<AniListGroup>? = null,
@@ -81,8 +82,9 @@ class UserViewModel @Inject constructor(
     fun load() {
         _state.update { it.copy(failed = false) }
         viewModelScope.launch {
-            val profile = runCatching { social.profile(user) }.getOrNull()
-            _state.update { it.copy(profile = profile, failed = profile == null) }
+            val result = runCatching { social.profile(user) }
+            val profile = result.getOrNull()
+            _state.update { it.copy(profile = profile, failed = profile == null, error = result.exceptionOrNull()) }
             if (profile == null) return@launch
             when (user.source) {
                 SocialSource.AniList -> pager.loadMore()
