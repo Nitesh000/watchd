@@ -56,6 +56,7 @@ import app.watchd.core.data.anime.ReviewRules
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
@@ -169,36 +170,43 @@ fun ReviewScreen(
         topBar = { BrowseTopBar(stringResource(R.string.review_title), onBack, scrollBehavior) },
     ) { padding ->
         val review = state.review
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    PaddingValues(
-                        start = ScreenGutter,
-                        end = ScreenGutter,
-                        top = padding.calculateTopPadding() + 4.dp,
-                        bottom = padding.calculateBottomPadding() + 32.dp,
-                    ),
-                )
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        PullToReload(
+            onRefresh = viewModel::load,
+            dataKey = state,
+            modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            when {
-                state.failed -> ErrorState(null, viewModel::load)
-                review == null -> SkeletonBox(
-                    Modifier.fillMaxWidth().height(320.dp),
-                    shape = MaterialTheme.shapes.extraLarge,
-                )
-                else -> ReviewBody(
-                    review = review,
-                    revealed = state.revealed,
-                    canVote = viewModel.signedIn && !state.voting,
-                    onReveal = viewModel::reveal,
-                    onVote = viewModel::vote,
-                    onOpenUser = onOpenUser,
-                    onOpenMedia = onOpenMedia,
-                )
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        PaddingValues(
+                            start = ScreenGutter,
+                            end = ScreenGutter,
+                            top = padding.calculateTopPadding() + 4.dp,
+                            bottom = padding.calculateBottomPadding() + 32.dp,
+                        ),
+                    )
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                when {
+                    state.failed -> ErrorState(null, viewModel::load)
+                    review == null -> SkeletonBox(
+                        Modifier.fillMaxWidth().height(320.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
+                    )
+                    else -> ReviewBody(
+                        review = review,
+                        revealed = state.revealed,
+                        canVote = viewModel.signedIn && !state.voting,
+                        onReveal = viewModel::reveal,
+                        onVote = viewModel::vote,
+                        onOpenUser = onOpenUser,
+                        onOpenMedia = onOpenMedia,
+                    )
+                }
             }
         }
     }

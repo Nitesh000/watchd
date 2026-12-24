@@ -119,7 +119,8 @@ class SignInExpiryTest {
         store.expire("token")
 
         assertThat(withTimeout(TIMEOUT_MS) { store.expired.first { it } }).isTrue()
-        assertThat(store.session.value).isNull()
+        // The session combines the sign-in with the anime switch, so it can follow a moment later.
+        assertThat(withTimeout(TIMEOUT_MS) { store.session.first { it == null } }).isNull()
         assertThat(store.currentToken()).isNull()
     }
 
