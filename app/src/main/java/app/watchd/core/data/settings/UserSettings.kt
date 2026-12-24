@@ -105,6 +105,8 @@ data class UserSettings(
     val widgetMode: ThemeMode = ThemeMode.System,
     /** Let the wallpaper show through widget backgrounds a little. */
     val widgetTranslucent: Boolean = false,
+    /** Play trailers in the app; off opens them in YouTube. */
+    val inAppTrailers: Boolean = true,
 ) {
     /** The start tab, falling back to Continue when the chosen tab is hidden. */
     val effectiveStartTab: StartTab get() = when {
@@ -113,5 +115,12 @@ data class UserSettings(
         else -> startTab
     }
 
-    val display: DisplayPrefs get() = DisplayPrefs(gridColumns, posterTitle, catalogLayout, showRatings, progressStyle)
+    val display: DisplayPrefs get() = DisplayPrefs(
+        gridColumns,
+        posterTitle,
+        catalogLayout,
+        showRatings,
+        progressStyle,
+        inAppTrailers,
+    )
 }

@@ -4,6 +4,16 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Fixed
+- Trailers showed a black picture with sound on some phones: the player now opens as its own full-screen screen instead of a pop-up, rotates to landscape in full screen, and pauses when you leave the app.
+
+### Added
+- Settings, Trailers: "Play trailers in Watchd" (on by default). Turn it off to open trailers in the YouTube app.
+- Your AniList card: tap the progress ("Ep 15 of 52") to jump straight to any episode or chapter with a slider or by typing the number, instead of tapping + over and over.
+
+### Changed
+- Custom lists on the Your AniList card are a small button beside the status (with a count of the lists the title is on), opening a sheet to tick lists or make a new one, instead of a row of chips.
+
 ## [0.6.11] - versionCode 23
 
 ### Added
