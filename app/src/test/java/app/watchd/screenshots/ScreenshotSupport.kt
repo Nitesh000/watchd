@@ -68,7 +68,7 @@ private const val FETCH_TIMEOUT_MS = 15_000
  * (`/screenshots/images/<sha1>.jpg`). With [fetchImages] it downloads the image instead. Otherwise,
  * or when that fails, it draws a gradient picked from the URL.
  */
-private val previewImages = AsyncImagePreviewHandler { request ->
+internal val previewImages = AsyncImagePreviewHandler { request ->
     val url = request.data.toString()
     val name = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
     val stream = Fixtures::class.java.getResourceAsStream("/screenshots/images/$name.jpg")
