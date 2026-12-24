@@ -147,7 +147,13 @@ enum class TriState { Off, Included, Excluded }
  * A chip that cycles off, included (check) and excluded (crossed out, in the error colours).
  */
 @Composable
-fun TriStateChip(label: String, state: TriState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TriStateChip(
+    label: String,
+    state: TriState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null,
+) {
     val excluded = state == TriState.Excluded
     val stateText = when (state) {
         TriState.Off -> stringResource(R.string.filter_state_off)
@@ -169,7 +175,7 @@ fun TriStateChip(label: String, state: TriState, onClick: () -> Unit, modifier: 
                 )
             }
         } else {
-            null
+            icon
         },
         colors = if (excluded) {
             FilterChipDefaults.filterChipColors(

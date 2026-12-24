@@ -94,6 +94,7 @@ import app.watchd.feature.profile.ProfileListScreen
 import app.watchd.feature.profile.ProfileScreen
 import app.watchd.feature.quick.QuickActionsHost
 import app.watchd.feature.quick.QuickTarget
+import app.watchd.feature.search.SearchScope
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.AboutScreen
 import app.watchd.feature.settings.SettingsCategory
@@ -576,6 +577,7 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
             onOpenTitle = navController::openTitle,
             onBack = navController::navigateUp,
             onOpenAnime = navController::openAnime,
+            onOpenFilters = { scope, query -> navController.navigate(browseRoute(scope, query)) },
         )
     }
     destination<TitleRoute> {
@@ -787,4 +789,15 @@ private fun NavController.openTitle(item: MediaItem) {
             backdropUrl = item.backdropUrl,
         ),
     )
+}
+
+/** The browse screen with every filter for a search scope, with the typed search filled in. */
+private fun browseRoute(scope: SearchScope, query: String): Any {
+    val text = query.takeIf { it.isNotBlank() }
+    return when (scope) {
+        SearchScope.Tv -> MediaBrowseRoute(MediaType.Tv.name, query = text)
+        SearchScope.Anime -> AnimeBrowseRoute(query = text)
+        SearchScope.Manga -> AnimeBrowseRoute(manga = true, query = text)
+        SearchScope.Movies, SearchScope.All -> MediaBrowseRoute(MediaType.Movie.name, query = text)
+    }
 }

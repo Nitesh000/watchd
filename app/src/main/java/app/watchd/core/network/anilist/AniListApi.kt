@@ -19,6 +19,9 @@ interface AniListApi {
     suspend fun viewerStats(@Body body: GraphQlRequest): GraphQlResponse<StatsViewerData>
 
     @POST(".")
+    suspend fun tags(@Body body: GraphQlRequest): GraphQlResponse<TagCollectionData>
+
+    @POST(".")
     suspend fun seasonal(@Body body: GraphQlRequest): GraphQlResponse<PageData<AniMediaDto>>
 
     @POST(".")

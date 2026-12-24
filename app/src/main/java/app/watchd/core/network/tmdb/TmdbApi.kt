@@ -47,7 +47,31 @@ interface TmdbApi {
         @Query("first_air_date_year") tvYear: Int? = null,
         @Query("include_adult") includeAdult: Boolean = false,
         @Query("vote_average.gte") minRating: Double? = null,
+        @Query("with_keywords") withKeywords: String? = null,
+        @Query("without_keywords") withoutKeywords: String? = null,
+        @Query("with_runtime.gte") runtimeMin: Int? = null,
+        @Query("with_runtime.lte") runtimeMax: Int? = null,
+        @Query("primary_release_date.gte") movieFrom: String? = null,
+        @Query("primary_release_date.lte") movieTo: String? = null,
+        @Query("first_air_date.gte") tvFrom: String? = null,
+        @Query("first_air_date.lte") tvTo: String? = null,
+        @Query("watch_region") watchRegion: String? = null,
+        @Query("with_watch_providers") withProviders: String? = null,
+        @Query("without_watch_providers") withoutProviders: String? = null,
+        @Query("with_watch_monetization_types") monetization: String? = null,
+        @Query("with_status") tvStatus: String? = null,
+        @Query("with_type") tvType: String? = null,
     ): TmdbPage<TmdbMediaDto>
+
+    @GET("search/keyword")
+    suspend fun searchKeywords(@Query("query") query: String, @Query("page") page: Int = 1): TmdbPage<TmdbKeyword>
+
+    /** Every streaming service TMDB (JustWatch) knows in a region, with its display priority. */
+    @GET("watch/providers/{mediaType}")
+    suspend fun providers(
+        @Path("mediaType") mediaType: String,
+        @Query("watch_region") region: String,
+    ): TmdbProviderList
 
     /** TMDB's curated lists: popular, top_rated, now_playing, upcoming (movie); airing_today, on_the_air (tv). */
     @GET("{mediaType}/{list}")

@@ -1,5 +1,6 @@
 package app.watchd.core.network.anilist
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -81,3 +82,9 @@ data class AniRecommendationNodes(val nodes: List<AniRecommendationNode> = empty
 
 @Serializable
 data class AniRecommendationNode(val rating: Int = 0, val mediaRecommendation: AniMediaDto? = null)
+
+@Serializable
+data class TagCollectionData(@SerialName("MediaTagCollection") val tags: List<AniTagDto> = emptyList())
+
+@Serializable
+data class AniTagDto(val name: String, val category: String? = null, val isAdult: Boolean = false)

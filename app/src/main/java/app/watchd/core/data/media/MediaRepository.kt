@@ -90,12 +90,28 @@ class MediaRepository @Inject constructor(private val tmdb: TmdbApi) {
         }.flow
 
     private val genreCache = ConcurrentHashMap<MediaType, List<TmdbGenre>>()
+    private val serviceCache = ConcurrentHashMap<String, List<StreamingService>>()
+
+    /** Keyword suggestions for the advanced filter, best matches first. */
+    suspend fun keywords(query: String): List<Keyword> =
+        tmdb.searchKeywords(query.trim()).results.take(KEYWORD_SUGGESTIONS).map { Keyword(it.id, it.name) }
+
+    /** Streaming services in [region], most-watched first. */
+    suspend fun streamingServices(type: MediaType, region: String): List<StreamingService> {
+        val key = "${type.name}:$region"
+        serviceCache[key]?.let { return it }
+        return tmdb.providers(if (type == MediaType.Movie) "movie" else "tv", region).results
+            .sortedBy { it.priority }
+            .map { StreamingService(it.id, it.name, TmdbApi.poster(it.logoPath, size = "w92")) }
+            .also { serviceCache[key] = it }
+    }
 
     private companion object {
         const val PAGE_SIZE = 20
         const val MAX_SEEDS = 6
         const val RECOMMENDATION_DEPTH = 20
         const val RECOMMENDED_COUNT = 20
+        const val KEYWORD_SUGGESTIONS = 12
     }
 }
 
