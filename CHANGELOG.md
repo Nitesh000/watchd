@@ -4,6 +4,8 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.11] - versionCode 23
+
 ### Added
 - Start a new AniList discussion thread from an anime or manga's Discussions page (signed in to AniList): a title, your post (Markdown and ~!spoilers!~ work) and the kind of thread. It opens once posted.
 - Trailers play inside the app with YouTube's own player, full screen included. Anime pages show AniList's trailer too. A video whose uploader blocks embedding offers Open in YouTube instead.

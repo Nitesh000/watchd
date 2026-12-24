@@ -1,0 +1,5 @@
+- Trailers play inside the app; anime pages show their trailer
+- Stories in Community: a day of updates from people you follow
+- Heart AniList characters and voice actors; vote on recommendations
+- Start AniList discussion threads
+- The watch streak is gone; the Stats widget shows episodes this month
