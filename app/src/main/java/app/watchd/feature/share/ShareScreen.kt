@@ -166,15 +166,8 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
                 },
                 selectedIndex = ShareFormat.entries.indexOf(state.format),
                 onSelect = { viewModel.setFormat(ShareFormat.entries[it]) },
-                icons = ShareFormat.entries.map {
-                    if (it ==
-                        ShareFormat.Story
-                    ) {
-                        TagSymbols.CropPortrait
-                    } else {
-                        TagSymbols.CropSquare
-                    }
-                },
+                // A tall story card and a framed picture read as "story" and "feed post" at a glance.
+                icons = ShareFormat.entries.map { if (it == ShareFormat.Story) Symbols.Story else Symbols.SquarePost },
             )
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +219,7 @@ private fun Controls(state: ShareUiState, viewModel: ShareViewModel, layer: Grap
                 enabled = !state.busy,
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(Symbols.Share, contentDescription = null)
+                Icon(Symbols.Send, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.share_action))
             }

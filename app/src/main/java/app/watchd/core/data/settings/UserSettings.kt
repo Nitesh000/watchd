@@ -3,6 +3,7 @@ package app.watchd.core.data.settings
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.PosterTitle
+import app.watchd.core.designsystem.component.ProgressStyle
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -66,6 +67,7 @@ data class UserSettings(
     /** Poster grid columns; 0 picks a count from the screen width. */
     val gridColumns: Int = 0,
     val posterTitle: PosterTitle = PosterTitle.Below,
+    val progressStyle: ProgressStyle = ProgressStyle.Wavy,
     val catalogLayout: CatalogLayout = CatalogLayout.Grid,
     val showRatings: Boolean = true,
     /** After each Trakt sync, raise AniList progress for mapped anime (when signed in to AniList). */
@@ -96,5 +98,5 @@ data class UserSettings(
         else -> startTab
     }
 
-    val display: DisplayPrefs get() = DisplayPrefs(gridColumns, posterTitle, catalogLayout, showRatings)
+    val display: DisplayPrefs get() = DisplayPrefs(gridColumns, posterTitle, catalogLayout, showRatings, progressStyle)
 }

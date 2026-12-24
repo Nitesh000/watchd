@@ -1,7 +1,6 @@
 package app.watchd.feature.movies
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -19,8 +18,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import app.watchd.R
 import app.watchd.core.data.media.DiscoverFilters
 import app.watchd.core.data.media.DiscoverSort
-import app.watchd.core.designsystem.component.ActiveFilter
-import app.watchd.core.designsystem.component.ActiveFilters
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.FilterSection
@@ -74,20 +71,9 @@ fun MediaBrowseScreen(
             )
         },
     ) { padding ->
-        val active = activeFilters(filters, genres, viewModel, locale)
-        MediaGrid(results, padding, onOpenTitle) {
-            item(key = "active", span = { GridItemSpan(maxLineSpan) }) {
-                ActiveFilters(
-                    // Search results come by relevance, so the sort doesn't apply while searching.
-                    sortLabel = stringResource(
-                        if (filters.query.isNotBlank()) R.string.sort_relevance else filters.sort.label(),
-                    ),
-                    filters = active,
-                    onOpenSheet = { sheetOpen = true },
-                    onClearAll = viewModel::clearFilters,
-                )
-            }
-        }
+        // No chip row above the results: the filter button's badge counts what's set, and the
+        // sheet changes or resets it.
+        MediaGrid(results, padding, onOpenTitle) {}
     }
 
     if (sheetOpen) {
@@ -100,29 +86,6 @@ fun MediaBrowseScreen(
             MediaFilterSections(filters, genres, viewModel, locale)
         }
     }
-}
-
-@Composable
-private fun activeFilters(
-    filters: DiscoverFilters,
-    genres: List<TmdbGenre>,
-    vm: MediaBrowseViewModel,
-    locale: Locale,
-): List<ActiveFilter> = buildList {
-    filters.genreIds.forEach { id ->
-        val name = genres.firstOrNull { it.id == id }?.name ?: return@forEach
-        add(ActiveFilter(name) { vm.removeGenre(id) })
-    }
-    filters.excludedGenreIds.forEach { id ->
-        val name = genres.firstOrNull { it.id == id }?.name ?: return@forEach
-        add(ActiveFilter(stringResource(R.string.filter_genre_without, name)) { vm.removeGenre(id) })
-    }
-    filters.year?.let { add(ActiveFilter(it.toString()) { vm.setYear(null) }) }
-    filters.minRating?.let {
-        add(ActiveFilter(stringResource(R.string.filter_rating_at_least, it)) { vm.setMinRating(null) })
-    }
-    filters.language?.let { add(ActiveFilter(languageName(it, locale)) { vm.setLanguage(null) }) }
-    filters.country?.let { add(ActiveFilter(countryName(it, locale)) { vm.setCountry(null) }) }
 }
 
 @Composable

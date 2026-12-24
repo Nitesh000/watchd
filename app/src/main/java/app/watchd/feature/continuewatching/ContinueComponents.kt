@@ -18,7 +18,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,6 +43,7 @@ import app.watchd.core.common.episodeCode
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
+import app.watchd.core.designsystem.component.WatchdProgress
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.network.tmdb.TmdbApi
@@ -172,9 +172,9 @@ internal fun UpNextRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (item.aired > 0) {
-                        LinearWavyProgressIndicator(
+                        WatchdProgress(
+                            Modifier.fillMaxWidth().padding(top = 4.dp),
                             progress = { item.completed.toFloat() / item.aired },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         )
                         val left = (item.aired - item.completed).coerceAtLeast(0)
                         val runtime = item.runtime

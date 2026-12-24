@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -42,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
@@ -57,6 +57,7 @@ import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferStage
 import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.SnackbarTone
+import app.watchd.core.designsystem.component.WatchdProgress
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 
@@ -203,6 +204,7 @@ private fun DataRow(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .alpha(fade)
+            .clip(MaterialTheme.shapes.large)
             .clickable(enabled = enabled, onClick = onClick),
     )
 }
@@ -241,20 +243,12 @@ private fun DataJobCard(job: DataJob?) {
                     Text(stringResource(current.title), style = MaterialTheme.typography.titleMedium)
                     Text(stageText(current.progress), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(12.dp))
-                    if (fraction != null) {
-                        LinearWavyProgressIndicator(
-                            progress = { animated },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = colors.onPrimaryContainer,
-                            trackColor = colors.onPrimaryContainer.copy(alpha = TRACK_ALPHA),
-                        )
-                    } else {
-                        LinearWavyProgressIndicator(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = colors.onPrimaryContainer,
-                            trackColor = colors.onPrimaryContainer.copy(alpha = TRACK_ALPHA),
-                        )
-                    }
+                    WatchdProgress(
+                        Modifier.fillMaxWidth(),
+                        progress = if (fraction != null) ({ animated }) else null,
+                        color = colors.onPrimaryContainer,
+                        trackColor = colors.onPrimaryContainer.copy(alpha = TRACK_ALPHA),
+                    )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         stringResource(R.string.data_job_keeps_going),
@@ -309,6 +303,7 @@ internal fun LazyListScope.blockedItems(blocked: List<String>, onUnblock: (Strin
                     },
                 )
             },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
     items(blocked, key = { "blocked-$it" }) { user ->
@@ -319,6 +314,7 @@ internal fun LazyListScope.blockedItems(blocked: List<String>, onUnblock: (Strin
                     onUnblock(user)
                 }) { Text(stringResource(R.string.blocked_unblock)) }
             },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
 }

@@ -21,7 +21,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import app.watchd.core.designsystem.component.BarChart
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.SkeletonBox
+import app.watchd.core.designsystem.component.WatchdProgress
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.icon.Symbols
 import java.time.format.DateTimeFormatter
@@ -114,7 +114,7 @@ private fun LazyListScope.statsSkeleton() {
     item {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.stats_syncing), style = MaterialTheme.typography.bodyMedium)
-            LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            WatchdProgress(Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(SKELETON_TILES) { SkeletonBox(Modifier.weight(1f).height(84.dp), MaterialTheme.shapes.large) }
             }

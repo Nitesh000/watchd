@@ -260,7 +260,7 @@ private fun PlayMenu(onRemove: () -> Unit) {
         IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
             Icon(Symbols.MoreVert, contentDescription = stringResource(R.string.history_more))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.history_remove)) },
                 leadingIcon = { Icon(TagSymbols.Delete, contentDescription = null) },

@@ -6,7 +6,6 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -24,17 +24,14 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,12 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +65,9 @@ import app.watchd.core.designsystem.component.FilterSheet
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.SearchFilterButton
+import app.watchd.core.designsystem.component.WatchdSearchField
+import app.watchd.core.designsystem.component.groupedShape
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeItem
@@ -124,49 +125,36 @@ fun SearchScreen(
     ) {
         // The screen already pads for the status bar.
         CollapsingHeader(header, windowInsets = WindowInsets(0)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = viewModel::onQueryChange,
-                placeholder = { Text(stringResource(R.string.search_everything_hint)) },
-                singleLine = true,
-                leadingIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
-                        Icon(
-                            Symbols.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        when {
-                            query.isNotEmpty() -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
-                                viewModel.onQueryChange("")
-                            }) {
-                                Icon(Symbols.Close, contentDescription = stringResource(R.string.search_clear))
-                            }
-                            voiceAvailable -> IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
-                                voice.launch(
-                                    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                                        .putExtra(
-                                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
-                                        ),
-                                )
-                            }) { Icon(Symbols.Mic, contentDescription = stringResource(R.string.search_voice)) }
-                        }
-                        // Type and sort live in a sheet, like the browse screens, so they never take
-                        // room from the results. The badge says how many are set.
-                        SearchFilterButton(filters.activeCount, onClick = { filtersOpen = true })
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {
+            WatchdSearchField(
+                query = query,
+                onQueryChange = viewModel::onQueryChange,
+                placeholder = stringResource(R.string.search_everything_hint),
+                onSearch = {
                     keyboard?.hide()
                     viewModel.submit()
-                }),
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
+                },
+                leading = {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) {
+                        Icon(Symbols.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (query.isEmpty() && voiceAvailable) {
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                            voice.launch(
+                                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                    .putExtra(
+                                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                                    ),
+                            )
+                        }) { Icon(Symbols.Mic, contentDescription = stringResource(R.string.search_voice)) }
+                    }
+                    // Type and sort live in a sheet, like the browse screens, so they never take
+                    // room from the results. The badge says how many are set.
+                    SearchFilterButton(filters.activeCount, onClick = { filtersOpen = true })
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
             )
         }
 
@@ -322,15 +310,6 @@ private fun LazyGridScope.libraryRow(
 private val SearchFilters.activeCount: Int
     get() = (if (scope != SearchScope.All) 1 else 0) + (if (sort != SearchSort.Relevance) 1 else 0)
 
-@Composable
-private fun SearchFilterButton(count: Int, onClick: () -> Unit) {
-    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick) {
-        BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
-            Icon(Symbols.Tune, contentDescription = stringResource(R.string.browse_filters))
-        }
-    }
-}
-
 /** Type and sort, in the same sheet the browse screens use. */
 @Composable
 private fun SearchFilterSheet(
@@ -390,38 +369,90 @@ private fun ResultGrid(content: androidx.compose.foundation.lazy.grid.LazyGridSc
     )
 }
 
+/**
+ * Recent searches as one grouped list, Material 3 Expressive style: rounded tiles that join into
+ * a single shape (large outer corners, small inner ones), each with a tinted history badge.
+ * Nothing searched yet: a friendly start state instead of a blank screen.
+ */
 @Composable
-private fun RecentSearches(
+internal fun RecentSearches(
     recent: List<String>,
     onPick: (String) -> Unit,
     onRemove: (String) -> Unit,
     onClear: () -> Unit,
 ) {
-    if (recent.isEmpty()) return
-    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            ListItem(
-                headlineContent = {
-                    Text(stringResource(R.string.search_recent), style = MaterialTheme.typography.titleSmall)
-                },
-                trailingContent = {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onClear) {
-                        Text(stringResource(R.string.search_clear_recent))
-                    }
-                },
+    if (recent.isEmpty()) {
+        MessageState(
+            title = stringResource(R.string.search_start_title),
+            body = stringResource(R.string.search_start_body),
+            icon = Symbols.Search,
+        )
+        return
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        item(key = "header") {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.search_recent),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onClear) {
+                    Text(stringResource(R.string.search_clear_recent))
+                }
+            }
+        }
+        itemsIndexed(recent, key = { _, q -> q }) { index, q ->
+            RecentSearchTile(
+                query = q,
+                shape = groupedShape(index, recent.size),
+                onPick = { onPick(q) },
+                onRemove = { onRemove(q) },
+                modifier = Modifier.animateItem(),
             )
         }
-        items(recent, key = { it }) { q ->
-            ListItem(
-                headlineContent = { Text(q) },
-                leadingContent = { Icon(Symbols.History, contentDescription = null) },
-                trailingContent = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onRemove(q) }) {
-                        Icon(Symbols.Close, contentDescription = stringResource(R.string.search_remove_recent, q))
-                    }
-                },
-                modifier = Modifier.clickable { onPick(q) }.animateItem(),
+    }
+}
+
+@Composable
+private fun RecentSearchTile(
+    query: String,
+    shape: Shape,
+    onPick: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = onPick, shape = shape, color = colors.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(shape = CircleShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                Icon(Symbols.History, contentDescription = null, modifier = Modifier.padding(8.dp).size(20.dp))
+            }
+            Text(
+                query,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onRemove) {
+                Icon(
+                    Symbols.Close,
+                    contentDescription = stringResource(R.string.search_remove_recent, query),
+                    tint = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }

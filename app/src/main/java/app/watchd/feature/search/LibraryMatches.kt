@@ -77,6 +77,8 @@ private fun LibraryMatch(match: LibraryEntity, onOpen: (LibraryEntity) -> Unit) 
                     match.title,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2,
+                    // Two lines always, so the row keeps one height while you swipe.
+                    minLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(

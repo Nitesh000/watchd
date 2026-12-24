@@ -482,10 +482,13 @@ private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
                             }
                         }
                     }
+                    // Two lines always: every trailer card is the same height, so the content
+                    // below doesn't jump while you swipe.
                     Text(
                         text = video.name,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 2,
+                        minLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 6.dp),
                     )
@@ -522,21 +525,23 @@ private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
                             contentScale = ContentScale.Crop,
                         )
                     }
+                    // Fixed lines (name 2, role 1, even when empty): every card is the same
+                    // height, so the content below doesn't jump while you swipe.
                     Text(
                         person.name,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 2,
+                        minLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    person.role?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = person.role.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        minLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

@@ -54,7 +54,7 @@ internal fun MediaGrid(
             is LoadState.Loading -> if (results.itemCount == 0) items(SKELETONS) { PosterSkeleton() }
             is LoadState.Error -> if (results.itemCount == 0) {
                 item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
-                    ErrorState(refresh.error.message, results::retry)
+                    ErrorState(refresh.error, results::retry)
                 }
             }
             is LoadState.NotLoading -> if (results.itemCount == 0) {

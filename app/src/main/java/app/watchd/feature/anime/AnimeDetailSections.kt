@@ -511,21 +511,23 @@ private fun CharacterCard(character: AnimeCharacter, onOpen: (AnimeCharacter) ->
                 }
             }
         }
+        // Fixed lines (name 2, voice actor 1, even when empty): every card in the row is the
+        // same height, so the content below doesn't jump while you swipe.
         Text(
             character.name,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 2,
+            minLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        character.voiceActor?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            character.voiceActor.orEmpty(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            minLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -588,6 +590,8 @@ private fun ReviewCard(review: AnimeReview, onOpenUrl: (String) -> Unit) {
                 review.summary,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = REVIEW_LINES,
+                // Same height for every review card in the row.
+                minLines = REVIEW_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -105,6 +105,36 @@ object Symbols {
             )
             .build()
     }
+    val Story: ImageVector by lazy {
+        icon("Story", autoMirror = false)
+            .addPath(
+                addPathNodes(
+                    "M680 800v-640q33 0 56.5 23.5T760 240v480q0 33-23.5 56.5T680 800ZM160 880q-33 0-56.5-23.5T80 800v-640q0-33 23.5-56.5T160 80h360q33 0 56.5 23.5T600 160v640q0 33-23.5 56.5T520 880H160Zm680-160v-480q25 0 42.5 17.5T900 300v360q0 25-17.5 42.5T840 720Zm-680 80h360v-640H160v640Zm0-640v640-640Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
+    val SquarePost: ImageVector by lazy {
+        icon("SquarePost", autoMirror = false)
+            .addPath(
+                addPathNodes(
+                    "M200 840q-33 0-56.5-23.5T120 760v-560q0-33 23.5-56.5T200 120h560q33 0 56.5 23.5T840 200v560q0 33-23.5 56.5T760 840H200Zm0-80h560v-560H200v560Zm0 0v-560 560Zm80-80h400q12 0 18-11t-2-21L586 501q-6-8-16-8t-16 8L450 640l-74-99q-6-8-16-8t-16 8l-80 107q-8 10-2 21t18 11Zm60-280q25 0 42.5-17.5T400 340q0-25-17.5-42.5T340 280q-25 0-42.5 17.5T280 340q0 25 17.5 42.5T340 400Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
+    val Send: ImageVector by lazy {
+        icon("Send", autoMirror = true)
+            .addPath(
+                addPathNodes(
+                    "M792 517 176 777q-20 8-38-3.5T120 740v-520q0-22 18-33.5t38-3.5l616 260q25 11 25 37t-25 37ZM200 680l474-200-474-200v140l240 60-240 60v140Zm0 0v-400 400Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
     val Share: ImageVector by lazy {
         icon("Share", autoMirror = false)
             .addPath(

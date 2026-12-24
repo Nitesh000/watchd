@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -197,6 +198,10 @@ private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsVi
             onPalette = { palette -> viewModel.update { setPalette(palette) } },
         )
     }
+    section(R.string.settings_progress_style)
+    item(key = "progress-style") {
+        ProgressStylePicker(s.progressStyle, onSelect = { style -> viewModel.update { setProgressStyle(style) } })
+    }
     section(R.string.settings_app_icon)
     item(key = "app-icon") { AppIconPicker(snackbar) }
 }
@@ -240,7 +245,7 @@ private fun LazyListScope.syncItems(s: UserSettings, viewModel: SettingsViewMode
             supportingContent = { Text(stringResource(R.string.settings_sync_now_summary)) },
             leadingContent = { Icon(Symbols.Sync, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable(onClick = onSyncNow),
+            modifier = Modifier.clip(MaterialTheme.shapes.large).clickable(onClick = onSyncNow),
         )
     }
 }
@@ -331,9 +336,9 @@ private fun FetchIntervalPicker(selected: FetchInterval, onSelect: (FetchInterva
             headlineContent = { Text(stringResource(R.string.settings_fetch_interval)) },
             supportingContent = { Text(stringResource(selected.label())) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { expanded = true },
+            modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { expanded = true },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, shape = MaterialTheme.shapes.large) {
             FetchInterval.entries.forEach { interval ->
                 DropdownMenuItem(
                     text = { Text(stringResource(interval.label())) },
@@ -382,17 +387,19 @@ private fun AlertsRow(enabled: Boolean, viewModel: SettingsViewModel) {
                         )
                     }) { Text(stringResource(R.string.settings_notifications_allow)) }
                 },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }
         if (enabled && !canExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_exact_alerts)) },
                 supportingContent = { Text(stringResource(R.string.settings_exact_alerts_summary)) },
-                modifier = Modifier.clickable {
+                modifier = Modifier.clip(MaterialTheme.shapes.large).clickable {
                     context.startActivity(
                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
                     )
                 },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }
     }

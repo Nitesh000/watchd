@@ -81,20 +81,24 @@ fun AnimeBrowseScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         topBar = {
+            val title = stringResource(
+                viewModel.shelf?.title() ?: viewModel.mangaShelf?.title()
+                    ?: if (viewModel.manga) R.string.manga_browse_title else R.string.anime_browse_title,
+            )
             BrowseTopBar(
-                title = stringResource(
-                    viewModel.shelf?.title() ?: viewModel.mangaShelf?.title()
-                        ?: if (viewModel.manga) R.string.manga_browse_title else R.string.anime_browse_title,
-                ),
+                title = title,
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
                 filterCount = query.activeCount,
                 onOpenFilters = { sheetOpen = true },
                 search = query.search,
                 onSearchChange = viewModel::setSearch,
-                searchHint = stringResource(
-                    if (viewModel.manga) R.string.manga_search_hint else R.string.anime_search_hint,
-                ),
+                // A shelf ("This season", "Trending now") keeps its name in the hint.
+                searchHint = if (viewModel.shelf != null || viewModel.mangaShelf != null) {
+                    stringResource(R.string.search_in, title)
+                } else {
+                    stringResource(if (viewModel.manga) R.string.manga_search_hint else R.string.anime_search_hint)
+                },
                 focusSearch = viewModel.focusSearch,
             )
         },
@@ -111,14 +115,8 @@ fun AnimeBrowseScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "active", span = { GridItemSpan(maxLineSpan) }) {
-                ActiveFilters(
-                    sortLabel = stringResource(query.sort.label()),
-                    filters = activeFilters(query, viewModel),
-                    onOpenSheet = { sheetOpen = true },
-                    onClearAll = viewModel::clearFilters,
-                )
-            }
+            // No chip row above the results: the filter button's badge counts what's set, and
+            // the sheet changes or resets it.
             animeResults(results, now) { onOpenAnime(it.aniListId, it.title, it.coverUrl) }
         }
     }
@@ -141,7 +139,7 @@ private fun LazyGridScope.animeResults(results: LazyPagingItems<AnimeItem>, now:
         is LoadState.Error -> if (results.itemCount == 0) {
             item(key = "error", span = {
                 GridItemSpan(maxLineSpan)
-            }) { ErrorState(refresh.error.message, results::retry) }
+            }) { ErrorState(refresh.error, results::retry) }
         }
         is LoadState.NotLoading -> if (results.itemCount == 0) {
             item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
