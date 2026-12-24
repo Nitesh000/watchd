@@ -51,6 +51,8 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import app.watchd.feature.settings.AniListAccountViewModel
 import java.text.NumberFormat
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -255,6 +257,7 @@ private fun LazyListScope.posterRow(list: ProfileList, count: Int, titles: List<
                         title = entry.item.title,
                         posterUrl = entry.item.posterUrl,
                         onClick = { shared.click { rows.onOpenTitle(entry.item) } },
+                        onLongClick = LocalQuickActions.current.let { quick -> { quick(entry.item.quickTarget()) } },
                         imageModifier = shared.modifier,
                         subtitle = if (entry.count > 0) {
                             pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)

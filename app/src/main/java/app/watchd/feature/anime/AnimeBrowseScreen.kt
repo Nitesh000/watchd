@@ -55,6 +55,8 @@ import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.model.AnimeItem
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import java.time.Instant
 
 private const val SKELETONS = 12
@@ -173,6 +175,7 @@ private fun AnimeCatalogItem(item: AnimeItem, now: Instant, onOpen: (AnimeItem) 
         rating = item.score?.let { "$it%" },
         onClick = { onOpen(item) },
         imageModifier = sharedElementModifier(animeCoverKey(item.aniListId)),
+        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
         badge = if (airing != null && episode != null) {
             {
                 CountdownBadge(

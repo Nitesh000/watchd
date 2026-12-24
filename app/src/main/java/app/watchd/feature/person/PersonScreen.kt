@@ -70,6 +70,8 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.QuickTarget
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -378,6 +380,13 @@ private fun CreditCard(credit: PersonCredit, onOpen: (PersonCredit) -> Unit, mod
         title = credit.title,
         posterUrl = credit.posterUrl,
         onClick = { shared.click { onOpen(credit) } },
+        onLongClick = LocalQuickActions.current.let { quick ->
+            val target = when (val t = credit.target) {
+                is CreditTarget.Title -> QuickTarget.Title(t.type, t.tmdbId, credit.title, credit.posterUrl)
+                is CreditTarget.Anime -> QuickTarget.Anime(t.aniListId, credit.title, credit.posterUrl)
+            }
+            { quick(target) }
+        },
         imageModifier = shared.modifier,
         subtitle = subtitle.ifEmpty { null },
         rating = credit.score,

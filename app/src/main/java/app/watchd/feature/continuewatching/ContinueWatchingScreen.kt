@@ -58,6 +58,8 @@ import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import java.time.Instant
 import kotlinx.coroutines.delay
 
@@ -261,6 +263,9 @@ internal fun ContinueContent(
                                     posterUrl = TmdbApi.poster(item.posterPath),
                                     subtitle = item.year?.toString(),
                                     onClick = { media?.let { shared?.click { onOpenTitle(it) } } },
+                                    onLongClick = LocalQuickActions.current.let { quick ->
+                                        media?.let { { quick(it.quickTarget()) } }
+                                    },
                                     imageModifier = shared?.modifier ?: Modifier,
                                     modifier = Modifier.width(112.dp),
                                 )

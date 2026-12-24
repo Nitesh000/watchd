@@ -4,6 +4,9 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Long-press any poster for shortcuts without opening its page. Movies and shows: add to or remove from the watchlist, mark watched (a show asks for a second tap before marking every aired episode), add to a list, share, open. Anime and manga: set the AniList status, log one more episode or chapter, share, open. Works on the homes, browse grids, search, similar titles, related anime, profile lists, Trakt lists, person credits and Up next's watchlist.
+
 ## [0.6.6] - versionCode 18
 
 ### Added

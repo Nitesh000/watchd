@@ -45,6 +45,8 @@ import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaItem
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import app.watchd.navigation.TraktListRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -162,9 +164,13 @@ fun TraktListScreen(
                     )
                 }
                 else -> items(list, key = { "${it.type}:${it.tmdbId}" }) { item ->
-                    CatalogItem(title = item.title, posterUrl = item.posterUrl, onClick = {
-                        onOpenTitle(item)
-                    }, subtitle = item.year)
+                    CatalogItem(
+                        title = item.title,
+                        posterUrl = item.posterUrl,
+                        onClick = { onOpenTitle(item) },
+                        subtitle = item.year,
+                        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
+                    )
                 }
             }
         }

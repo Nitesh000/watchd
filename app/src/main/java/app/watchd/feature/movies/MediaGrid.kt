@@ -24,6 +24,8 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 
 private const val SKELETONS = 12
 private const val APPEND_SKELETONS = 3
@@ -83,5 +85,6 @@ private fun MediaCatalogItem(item: MediaItem, onOpenTitle: (MediaItem) -> Unit) 
         rating = item.ratingLabel(),
         onClick = { onOpenTitle(item) },
         imageModifier = sharedElementModifier(posterKey(item.type.name, item.tmdbId)),
+        onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
     )
 }

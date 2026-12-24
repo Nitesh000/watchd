@@ -91,6 +91,8 @@ import app.watchd.feature.movies.MoviesTvScreen
 import app.watchd.feature.person.PersonScreen
 import app.watchd.feature.profile.ProfileListScreen
 import app.watchd.feature.profile.ProfileScreen
+import app.watchd.feature.quick.QuickActionsHost
+import app.watchd.feature.quick.QuickTarget
 import app.watchd.feature.search.SearchScreen
 import app.watchd.feature.settings.AboutScreen
 import app.watchd.feature.settings.SettingsCategory
@@ -247,7 +249,39 @@ fun WatchdRoot(
         (it != TopLevel.MoviesTv || showMoviesTv) && (it != TopLevel.Anime || showAnime)
     }
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    QuickActionsHost(
+        onOpen = { target ->
+            when (target) {
+                is QuickTarget.Title ->
+                    navController.navigate(TitleRoute(target.type.name, target.tmdbId, target.title, target.imageUrl))
+                is QuickTarget.Anime ->
+                    navController.navigate(AnimeDetailRoute(target.aniListId, target.title, target.imageUrl))
+            }
+        },
+        onShare = { target ->
+            when (target) {
+                is QuickTarget.Title ->
+                    navController.navigate(ShareRoute(ShareViewModel.SOURCE_TMDB, target.tmdbId, target.type.name))
+                is QuickTarget.Anime ->
+                    navController.navigate(ShareRoute(ShareViewModel.SOURCE_ANILIST, target.aniListId))
+            }
+        },
+        modifier = modifier,
+    ) {
+        RootContent(navController, tabsController, startTab, tabs, openContinue) { openContinue = it }
+    }
+}
+
+@Composable
+private fun RootContent(
+    navController: NavHostController,
+    tabsController: NavHostController,
+    startTab: StartTab,
+    tabs: List<TopLevel>,
+    openContinue: Boolean,
+    setOpenContinue: (Boolean) -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalFloatingNavInset provides FloatingNavReservedSpace) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -268,7 +302,7 @@ fun WatchdRoot(
                                 startTab = startTab,
                                 tabs = tabs,
                                 openContinue = openContinue,
-                                onConsumeOpenContinue = { openContinue = false },
+                                onConsumeOpenContinue = { setOpenContinue(false) },
                             )
                         }
                         graph(navController)

@@ -253,7 +253,7 @@ private fun StatusDropdown(
     }
 }
 
-private fun ListStatus.icon(): ImageVector = when (this) {
+internal fun ListStatus.icon(): ImageVector = when (this) {
     ListStatus.Current -> Symbols.PlayArrow
     ListStatus.Repeating -> TagSymbols.Replay
     ListStatus.Planning -> Symbols.BookmarkAdd

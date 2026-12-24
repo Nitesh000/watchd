@@ -70,6 +70,8 @@ import app.watchd.core.model.Provider
 import app.watchd.core.model.RatingDistribution
 import app.watchd.core.model.TitleDetails
 import app.watchd.core.model.Video
+import app.watchd.feature.quick.LocalQuickActions
+import app.watchd.feature.quick.quickTarget
 import coil3.compose.AsyncImage
 import java.util.Locale
 
@@ -597,6 +599,7 @@ private fun Similar(items: List<MediaItem>, onOpenTitle: (MediaItem) -> Unit) {
                     posterUrl = item.posterUrl,
                     subtitle = item.year,
                     onClick = { shared.click { onOpenTitle(item) } },
+                    onLongClick = LocalQuickActions.current.let { quick -> { quick(item.quickTarget()) } },
                     imageModifier = shared.modifier,
                     modifier = Modifier.width(SIMILAR_WIDTH),
                 )
