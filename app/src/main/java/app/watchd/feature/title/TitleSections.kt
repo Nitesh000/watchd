@@ -82,6 +82,8 @@ import app.watchd.core.model.RatingDistribution
 import app.watchd.core.model.TitleDetails
 import app.watchd.core.model.Video
 import app.watchd.feature.credits.MadeBy
+import app.watchd.feature.credits.ReportSubject
+import app.watchd.feature.credits.tmdbTitleEditUrl
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
 import app.watchd.feature.video.TrailerRow
@@ -361,7 +363,19 @@ private fun LazyListScope.peopleSections(
 ) {
     if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
     if (showCredits && (details.crew.isNotEmpty() || details.companies.isNotEmpty())) {
-        item(key = "made-by") { MadeBy(details.crew, details.companies, onOpenPerson, onOpenCompany) }
+        item(key = "made-by") {
+            MadeBy(
+                details.crew,
+                details.companies,
+                onOpenPerson,
+                onOpenCompany,
+                report = ReportSubject(
+                    details.title,
+                    R.string.report_source_tmdb,
+                    tmdbTitleEditUrl(details.tmdbId, details.type == MediaType.Movie),
+                ),
+            )
+        }
     }
 }
 

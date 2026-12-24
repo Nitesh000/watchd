@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScheduleTopBar
 import app.watchd.core.designsystem.component.SelectedDayDock
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
@@ -53,24 +54,31 @@ fun AnimeScheduleScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding(),
-                    bottom =
-                    padding.calculateBottomPadding() + 24.dp,
-                ),
+            PullToReload(
+                onRefresh = viewModel::refresh,
+                dataKey = state,
                 modifier = Modifier.fillMaxSize(),
+                indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
             ) {
-                when {
-                    state.error != null && entries.isEmpty() -> item { ErrorState(state.error, viewModel::retry) }
-                    !state.loading && entries.isEmpty() -> item {
-                        MessageState(
-                            title = stringResource(R.string.anime_schedule_empty_title),
-                            body = stringResource(R.string.anime_schedule_empty_body),
-                        )
-                    }
-                    else -> airingList(state.selected, entries, state.loading, Instant.now()) {
-                        onOpenAnime(it.anime.id, it.anime.title, it.anime.coverUrl)
+                LazyColumn(
+                    contentPadding = PaddingValues(
+                        top = padding.calculateTopPadding(),
+                        bottom =
+                        padding.calculateBottomPadding() + 24.dp,
+                    ),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    when {
+                        state.error != null && entries.isEmpty() -> item { ErrorState(state.error, viewModel::retry) }
+                        !state.loading && entries.isEmpty() -> item {
+                            MessageState(
+                                title = stringResource(R.string.anime_schedule_empty_title),
+                                body = stringResource(R.string.anime_schedule_empty_body),
+                            )
+                        }
+                        else -> airingList(state.selected, entries, state.loading, Instant.now()) {
+                            onOpenAnime(it.anime.id, it.anime.title, it.anime.coverUrl)
+                        }
                     }
                 }
             }

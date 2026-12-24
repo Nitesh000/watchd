@@ -40,6 +40,7 @@ import app.watchd.core.designsystem.component.HeroItem
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.RankedItem
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.ShelfHeader
@@ -85,39 +86,43 @@ fun AnimeScreen(
     }
     // One list for both sides, like Movies & TV: the header and the toggle stay where they are, so the
     // toggle animates and only the shelves below it change.
-    LazyColumn(
-        contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item(key = "header") {
-            Crossfade(manga, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "header") {
-                if (it) MangaHeader(onOpenMangaBrowse) else AnimeHeader(state, onOpenSchedule, onOpenBrowse)
-            }
-        }
-        if (showManga) {
-            item(key = "kind") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
-                    PillToggle(
-                        options = listOf(stringResource(R.string.tab_anime), stringResource(R.string.tab_manga)),
-                        selectedIndex = if (manga) 1 else 0,
-                        onSelect = { mangaSelected = it == 1 },
-                        icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
-                    )
+    PullToReload(onRefresh = {
+        if (manga) mangaViewModel.refresh() else viewModel.refresh()
+    }, dataKey = if (manga) mangaState else state, modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = LocalFloatingNavInset.current + 24.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "header") {
+                Crossfade(manga, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "header") {
+                    if (it) MangaHeader(onOpenMangaBrowse) else AnimeHeader(state, onOpenSchedule, onOpenBrowse)
                 }
             }
-        }
-        if (manga) {
-            mangaContent(mangaState, onOpenAnime, onOpenMangaBrowse, mangaViewModel::refresh)
-        } else {
-            animeContent(
-                state,
-                now,
-                onOpenAnime,
-                onOpenBrowse,
-                onOpenSchedule,
-                viewModel::setTopWindow,
-                viewModel::refresh,
-            )
+            if (showManga) {
+                item(key = "kind") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = ScreenGutter, vertical = 4.dp)) {
+                        PillToggle(
+                            options = listOf(stringResource(R.string.tab_anime), stringResource(R.string.tab_manga)),
+                            selectedIndex = if (manga) 1 else 0,
+                            onSelect = { mangaSelected = it == 1 },
+                            icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
+                        )
+                    }
+                }
+            }
+            if (manga) {
+                mangaContent(mangaState, onOpenAnime, onOpenMangaBrowse, mangaViewModel::refresh)
+            } else {
+                animeContent(
+                    state,
+                    now,
+                    onOpenAnime,
+                    onOpenBrowse,
+                    onOpenSchedule,
+                    viewModel::setTopWindow,
+                    viewModel::refresh,
+                )
+            }
         }
     }
 }

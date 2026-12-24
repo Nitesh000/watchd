@@ -42,6 +42,7 @@ import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
@@ -140,71 +141,78 @@ fun CommunityScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        PullToReload(
+            onRefresh = viewModel::refresh,
+            dataKey = if (viewModel.aniListSignedIn) feed else state,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            when {
-                state.searching -> skeletonRows()
-                state.results != null -> searchResults(state.results.orEmpty(), onOpenUser)
-                else -> {
-                    item(key = "me") { YouRow(state.me, onOpenUser) }
-                    if (viewModel.aniListSignedIn && viewModel.traktSignedIn) {
-                        item(key = "source") {
-                            PillToggle(
-                                options = listOf(
-                                    stringResource(R.string.profile_source_anilist),
-                                    stringResource(R.string.profile_source_trakt),
-                                ),
-                                selectedIndex = if (state.source == SocialSource.AniList) 0 else 1,
-                                onSelect = {
-                                    viewModel.setSource(
-                                        if (it ==
-                                            0
-                                        ) {
-                                            SocialSource.AniList
-                                        } else {
-                                            SocialSource.Trakt
-                                        },
-                                    )
-                                },
-                                fill = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                    when {
-                        !viewModel.aniListSignedIn && !viewModel.traktSignedIn -> item(key = "signin") {
-                            MessageState(
-                                title = stringResource(R.string.social_sign_in_title),
-                                body = stringResource(
-                                    if (LocalDisplayPrefs.current.anime) {
-                                        R.string.social_sign_in_body
-                                    } else {
-                                        R.string.social_sign_in_body_trakt
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 8.dp,
+                    bottom = padding.calculateBottomPadding() + 32.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                when {
+                    state.searching -> skeletonRows()
+                    state.results != null -> searchResults(state.results.orEmpty(), onOpenUser)
+                    else -> {
+                        item(key = "me") { YouRow(state.me, onOpenUser) }
+                        if (viewModel.aniListSignedIn && viewModel.traktSignedIn) {
+                            item(key = "source") {
+                                PillToggle(
+                                    options = listOf(
+                                        stringResource(R.string.profile_source_anilist),
+                                        stringResource(R.string.profile_source_trakt),
+                                    ),
+                                    selectedIndex = if (state.source == SocialSource.AniList) 0 else 1,
+                                    onSelect = {
+                                        viewModel.setSource(
+                                            if (it ==
+                                                0
+                                            ) {
+                                                SocialSource.AniList
+                                            } else {
+                                                SocialSource.Trakt
+                                            },
+                                        )
                                     },
-                                ),
-                                icon = TagSymbols.Groups,
-                            )
+                                    fill = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
-                        state.source == SocialSource.AniList && viewModel.aniListSignedIn ->
-                            aniListFeed(
-                                feed,
-                                state.posting,
-                                viewModel,
-                                onOpenUser,
-                                onOpenActivity,
-                                onOpenMedia,
-                                stories = { StoriesRow(stories, seenStories, onOpen = { openStory = it }) },
-                            )
-                        else -> traktCircle(state, onOpenUser)
+                        when {
+                            !viewModel.aniListSignedIn && !viewModel.traktSignedIn -> item(key = "signin") {
+                                MessageState(
+                                    title = stringResource(R.string.social_sign_in_title),
+                                    body = stringResource(
+                                        if (LocalDisplayPrefs.current.anime) {
+                                            R.string.social_sign_in_body
+                                        } else {
+                                            R.string.social_sign_in_body_trakt
+                                        },
+                                    ),
+                                    icon = TagSymbols.Groups,
+                                )
+                            }
+                            state.source == SocialSource.AniList && viewModel.aniListSignedIn ->
+                                aniListFeed(
+                                    feed,
+                                    state.posting,
+                                    viewModel,
+                                    onOpenUser,
+                                    onOpenActivity,
+                                    onOpenMedia,
+                                    stories = { StoriesRow(stories, seenStories, onOpen = { openStory = it }) },
+                                )
+                            else -> traktCircle(state, onOpenUser)
+                        }
                     }
                 }
             }

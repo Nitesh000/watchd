@@ -61,6 +61,7 @@ import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PosterCard
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
@@ -119,48 +120,55 @@ fun UserScreen(nav: UserNav, modifier: Modifier = Modifier, viewModel: UserViewM
         containerColor = Color.Transparent,
         topBar = { BrowseTopBar(state.profile?.user?.name ?: viewModel.user.name, nav.onBack, scrollBehavior) },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        PullToReload(
+            onRefresh = viewModel::load,
+            dataKey = state,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            val profile = state.profile
-            when {
-                state.failed -> item(key = "failed") {
-                    val error = state.error
-                    if (error !=
-                        null
-                    ) {
-                        ErrorState(error, onRetry = viewModel::load)
-                    } else {
-                        ErrorState(message = null, onRetry = viewModel::load)
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 32.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val profile = state.profile
+                when {
+                    state.failed -> item(key = "failed") {
+                        val error = state.error
+                        if (error !=
+                            null
+                        ) {
+                            ErrorState(error, onRetry = viewModel::load)
+                        } else {
+                            ErrorState(message = null, onRetry = viewModel::load)
+                        }
                     }
-                }
-                profile == null -> item(key = "loading") {
-                    SkeletonBox(Modifier.fillMaxWidth().height(260.dp), shape = MaterialTheme.shapes.extraLarge)
-                }
-                else -> {
-                    item(key = "header") {
-                        UserHeader(
-                            profile = profile,
-                            canFollow = viewModel.canFollow,
-                            followBusy = state.followBusy,
-                            onToggleFollow = viewModel::toggleFollow,
-                            onOpenPeople = { nav.onOpenPeople(profile.user, it) },
-                        )
+                    profile == null -> item(key = "loading") {
+                        SkeletonBox(Modifier.fillMaxWidth().height(260.dp), shape = MaterialTheme.shapes.extraLarge)
                     }
-                    when (profile.user.source) {
-                        SocialSource.AniList -> aniListSections(state, feed, viewModel, nav)
-                        SocialSource.Trakt -> traktSections(state, profile.user, profile.isMe, nav, onNewList = {
-                            creating =
-                                true
-                        })
+                    else -> {
+                        item(key = "header") {
+                            UserHeader(
+                                profile = profile,
+                                canFollow = viewModel.canFollow,
+                                followBusy = state.followBusy,
+                                onToggleFollow = viewModel::toggleFollow,
+                                onOpenPeople = { nav.onOpenPeople(profile.user, it) },
+                            )
+                        }
+                        when (profile.user.source) {
+                            SocialSource.AniList -> aniListSections(state, feed, viewModel, nav)
+                            SocialSource.Trakt -> traktSections(state, profile.user, profile.isMe, nav, onNewList = {
+                                creating =
+                                    true
+                            })
+                        }
                     }
                 }
             }

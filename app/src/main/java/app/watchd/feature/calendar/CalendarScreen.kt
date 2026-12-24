@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.common.Countdown
 import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScheduleDayHeader
 import app.watchd.core.designsystem.component.ScheduleRow
 import app.watchd.core.designsystem.component.ScheduleTopBar
@@ -89,37 +90,44 @@ fun CalendarScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    start = ScreenGutter,
-                    end = ScreenGutter,
-                    top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + 32.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            PullToReload(
+                onRefresh = viewModel::refresh,
+                dataKey = all,
                 modifier = Modifier.fillMaxSize(),
+                indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
             ) {
-                item(key = "day") { ScheduleDayHeader(selected, today) }
-                when {
-                    all == null -> items(SKELETON_ROWS) {
-                        SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.large)
-                    }
-                    all.orEmpty().isEmpty() -> item(key = "empty") {
-                        MessageState(
-                            title = stringResource(R.string.calendar_empty),
-                            body = stringResource(R.string.calendar_empty_body),
-                            icon = Symbols.CalendarMonth,
-                        )
-                    }
-                    airings.isEmpty() -> item(key = "none") {
-                        MessageState(
-                            title = stringResource(R.string.anime_schedule_empty_title),
-                            body = stringResource(R.string.anime_schedule_empty_body),
-                            icon = Symbols.CalendarMonth,
-                        )
-                    }
-                    else -> itemsIndexed(airings, key = { _, airing -> airing.key }) { index, airing ->
-                        AiringRow(airing, groupedShape(index, airings.size)) { onOpenAiring(airing) }
+                LazyColumn(
+                    contentPadding = PaddingValues(
+                        start = ScreenGutter,
+                        end = ScreenGutter,
+                        top = padding.calculateTopPadding(),
+                        bottom = padding.calculateBottomPadding() + 32.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item(key = "day") { ScheduleDayHeader(selected, today) }
+                    when {
+                        all == null -> items(SKELETON_ROWS) {
+                            SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.large)
+                        }
+                        all.orEmpty().isEmpty() -> item(key = "empty") {
+                            MessageState(
+                                title = stringResource(R.string.calendar_empty),
+                                body = stringResource(R.string.calendar_empty_body),
+                                icon = Symbols.CalendarMonth,
+                            )
+                        }
+                        airings.isEmpty() -> item(key = "none") {
+                            MessageState(
+                                title = stringResource(R.string.anime_schedule_empty_title),
+                                body = stringResource(R.string.anime_schedule_empty_body),
+                                icon = Symbols.CalendarMonth,
+                            )
+                        }
+                        else -> itemsIndexed(airings, key = { _, airing -> airing.key }) { index, airing ->
+                            AiringRow(airing, groupedShape(index, airings.size)) { onOpenAiring(airing) }
+                        }
                     }
                 }
             }

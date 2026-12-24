@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -32,8 +33,10 @@ import androidx.paging.cachedIn
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.watchd.R
+import app.watchd.core.data.credits.CompanyProfile
 import app.watchd.core.data.credits.CompanyRepository
 import app.watchd.core.data.credits.WorksPagingSource
+import app.watchd.core.data.credits.sourceUrl
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.PillToggle
@@ -42,6 +45,7 @@ import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.model.AnimeItem
+import app.watchd.core.model.Company
 import app.watchd.core.model.CompanyKind
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -51,6 +55,7 @@ import app.watchd.navigation.CompanyRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +63,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CompanyViewModel @Inject constructor(
@@ -67,6 +73,35 @@ class CompanyViewModel @Inject constructor(
 ) : ViewModel() {
     val route = savedStateHandle.toRoute<CompanyRoute>()
     val kind: CompanyKind = runCatching { CompanyKind.valueOf(route.kind) }.getOrDefault(CompanyKind.TmdbCompany)
+
+    /** Null while loading; if it can't load, just the name, so the page still works. */
+    private val _profile = MutableStateFlow<CompanyProfile?>(null)
+    val profile: StateFlow<CompanyProfile?> = _profile.asStateFlow()
+
+    init {
+        loadProfile()
+    }
+
+    fun loadProfile() {
+        viewModelScope.launch {
+            _profile.value = runCatching { repository.profile(kind, route.id) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrElse { _profile.value ?: fallbackProfile() }
+        }
+    }
+
+    private fun fallbackProfile() = CompanyProfile(
+        name = route.name,
+        logoUrl = null,
+        description = null,
+        headquarters = null,
+        country = null,
+        homepage = null,
+        parent = null,
+        favourites = null,
+        animationStudio = kind == CompanyKind.AniListStudio,
+        sourceUrl = sourceUrl(kind, route.id),
+    )
 
     /** A company makes movies and shows; a network only shows. */
     private val _type = MutableStateFlow(if (kind == CompanyKind.TmdbNetwork) MediaType.Tv else MediaType.Movie)
@@ -103,10 +138,17 @@ fun CompanyScreen(
     onBack: () -> Unit,
     onOpenTitle: (MediaItem) -> Unit,
     onOpenAnime: (AnimeItem) -> Unit,
+    onOpenCompany: (Company) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CompanyViewModel = hiltViewModel(),
 ) {
     val scrollBehavior = rememberHeaderScrollBehavior()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val header: LazyGridScope.() -> Unit = {
+        item(key = "profile", span = { GridItemSpan(maxLineSpan) }) {
+            CompanyHeader(profile, viewModel.kind, onOpenCompany)
+        }
+    }
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
@@ -114,15 +156,20 @@ fun CompanyScreen(
         topBar = { BrowseTopBar(viewModel.route.name, onBack, scrollBehavior) },
     ) { padding ->
         if (viewModel.kind == CompanyKind.AniListStudio) {
-            StudioWorks(viewModel.anime.collectAsLazyPagingItems(), padding, onOpenAnime)
+            StudioWorks(viewModel.anime.collectAsLazyPagingItems(), padding, header, onOpenAnime)
         } else {
-            TmdbWorks(viewModel, padding, onOpenTitle)
+            TmdbWorks(viewModel, padding, header, onOpenTitle)
         }
     }
 }
 
 @Composable
-private fun TmdbWorks(viewModel: CompanyViewModel, padding: PaddingValues, onOpenTitle: (MediaItem) -> Unit) {
+private fun TmdbWorks(
+    viewModel: CompanyViewModel,
+    padding: PaddingValues,
+    header: LazyGridScope.() -> Unit,
+    onOpenTitle: (MediaItem) -> Unit,
+) {
     val type by viewModel.type.collectAsStateWithLifecycle()
     val results = viewModel.titles.collectAsLazyPagingItems()
     val types = listOf(MediaType.Movie, MediaType.Tv)
@@ -132,9 +179,10 @@ private fun TmdbWorks(viewModel: CompanyViewModel, padding: PaddingValues, onOpe
             padding = padding,
             onOpenTitle = onOpenTitle,
             header = if (viewModel.kind == CompanyKind.TmdbNetwork) {
-                null
+                header
             } else {
                 {
+                    header()
                     item(key = "type", span = { GridItemSpan(maxLineSpan) }) {
                         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                             PillToggle(
@@ -154,7 +202,12 @@ private fun TmdbWorks(viewModel: CompanyViewModel, padding: PaddingValues, onOpe
 }
 
 @Composable
-private fun StudioWorks(results: LazyPagingItems<AnimeItem>, padding: PaddingValues, onOpen: (AnimeItem) -> Unit) {
+private fun StudioWorks(
+    results: LazyPagingItems<AnimeItem>,
+    padding: PaddingValues,
+    header: LazyGridScope.() -> Unit,
+    onOpen: (AnimeItem) -> Unit,
+) {
     val now = remember { Instant.now() }
     Refreshable(results) {
         LazyVerticalGrid(
@@ -169,6 +222,7 @@ private fun StudioWorks(results: LazyPagingItems<AnimeItem>, padding: PaddingVal
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            header()
             animeResults(results, now, onOpen)
         }
     }

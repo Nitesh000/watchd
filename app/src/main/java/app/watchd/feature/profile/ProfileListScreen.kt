@@ -25,6 +25,7 @@ import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.CatalogItem
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PosterSkeleton
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.posterKey
@@ -60,42 +61,51 @@ fun ProfileListScreen(
         containerColor = Color.Transparent,
         topBar = { BrowseTopBar(stringResource(viewModel.list.title), onBack, scrollBehavior) },
     ) { padding ->
-        LazyVerticalGrid(
-            columns = catalogCells(),
-            state = gridState,
-            contentPadding = PaddingValues(
-                start = ScreenGutter - 4.dp,
-                end = ScreenGutter - 4.dp,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        PullToReload(
+            onRefresh = viewModel::refresh,
+            dataKey = items,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            val all = items
-            when {
-                all == null -> items(SKELETONS) { PosterSkeleton() }
-                all.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    MessageState(
-                        title = stringResource(R.string.profile_list_empty_title),
-                        body = stringResource(R.string.profile_nothing_yet),
-                    )
-                }
-                else -> items(all, key = { posterKey(it.item) }) { entry ->
-                    val shared = sharedPoster(posterKey(entry.item.type.name, entry.item.tmdbId), "list")
-                    CatalogItem(
-                        title = entry.item.title,
-                        posterUrl = entry.item.posterUrl,
-                        onClick = { shared.click { onOpenTitle(entry.item) } },
-                        onLongClick = LocalQuickActions.current.let { quick -> { quick(entry.item.quickTarget()) } },
-                        imageModifier = shared.modifier,
-                        subtitle = if (entry.count > 0) {
-                            pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)
-                        } else {
-                            entry.item.year
-                        },
-                    )
+            LazyVerticalGrid(
+                columns = catalogCells(),
+                state = gridState,
+                contentPadding = PaddingValues(
+                    start = ScreenGutter - 4.dp,
+                    end = ScreenGutter - 4.dp,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val all = items
+                when {
+                    all == null -> items(SKELETONS) { PosterSkeleton() }
+                    all.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                        MessageState(
+                            title = stringResource(R.string.profile_list_empty_title),
+                            body = stringResource(R.string.profile_nothing_yet),
+                        )
+                    }
+                    else -> items(all, key = { posterKey(it.item) }) { entry ->
+                        val shared = sharedPoster(posterKey(entry.item.type.name, entry.item.tmdbId), "list")
+                        CatalogItem(
+                            title = entry.item.title,
+                            posterUrl = entry.item.posterUrl,
+                            onClick = { shared.click { onOpenTitle(entry.item) } },
+                            onLongClick = LocalQuickActions.current.let { quick ->
+                                { quick(entry.item.quickTarget()) }
+                            },
+                            imageModifier = shared.modifier,
+                            subtitle = if (entry.count > 0) {
+                                pluralStringResource(R.plurals.profile_episodes_watched, entry.count, entry.count)
+                            } else {
+                                entry.item.year
+                            },
+                        )
+                    }
                 }
             }
         }

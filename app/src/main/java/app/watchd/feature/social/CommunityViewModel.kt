@@ -82,6 +82,15 @@ class CommunityViewModel @Inject constructor(
 
     fun loadMore() = pager.loadMore()
 
+    /** Pull to refresh: the feed, stories and your Trakt circle. */
+    fun refresh() {
+        if (aniListSignedIn) {
+            refreshFeed()
+            loadStories()
+        }
+        if (traktSignedIn) loadTrakt()
+    }
+
     fun refreshFeed() {
         pager.refresh()
         loadStories()

@@ -57,6 +57,14 @@ class AnimeScheduleViewModel @Inject constructor(
         refreshLoading()
     }
 
+    /** Pull to refresh: load the selected day's week again. */
+    fun refresh() {
+        val week = weekOf(_state.value.selected)
+        if (week in inFlight) return
+        loaded -= week
+        ensureWeek(week)
+    }
+
     /** Try the selected day's week again after an error. */
     fun retry() = ensureWeek(weekOf(_state.value.selected))
 

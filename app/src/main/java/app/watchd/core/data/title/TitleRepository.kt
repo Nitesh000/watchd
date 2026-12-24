@@ -191,8 +191,8 @@ internal fun TmdbDetailsDto.toDetails(type: MediaType, country: String): TitleDe
     collectionName = collection?.name,
     imdbId = (externalIds?.get("imdb_id") as? JsonPrimitive)?.content?.takeIf { it.startsWith("tt") },
     companies = productionCompanies.map {
-        Company(it.id, it.name, CompanyKind.TmdbCompany, TmdbApi.poster(it.logoPath, size = "w185"))
-    } + networks.map { Company(it.id, it.name, CompanyKind.TmdbNetwork, TmdbApi.poster(it.logoPath, size = "w185")) },
+        Company(it.id, it.name, CompanyKind.TmdbCompany, TmdbApi.logo(it.logoPath, size = "w185"))
+    } + networks.map { Company(it.id, it.name, CompanyKind.TmdbNetwork, TmdbApi.logo(it.logoPath, size = "w185")) },
 )
 
 private fun TmdbCountryProviders.toProviders(country: String) = WatchProviders(

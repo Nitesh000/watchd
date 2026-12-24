@@ -57,6 +57,7 @@ import app.watchd.core.data.person.CreditGroup
 import app.watchd.core.data.person.CreditTarget
 import app.watchd.core.data.person.PersonCredit
 import app.watchd.core.data.person.PersonDetails
+import app.watchd.core.data.person.PersonSource
 import app.watchd.core.designsystem.component.CatalogItem
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.ErrorState
@@ -64,6 +65,7 @@ import app.watchd.core.designsystem.component.GlassIconButton
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.animeCoverKey
@@ -72,8 +74,11 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.feature.credits.ReportSubject
+import app.watchd.feature.credits.WrongInfoButton
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
+import app.watchd.navigation.PersonRoute
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -115,27 +120,29 @@ internal fun PersonContent(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            val details = state.details
-            when {
-                details != null -> PersonList(state, details, onOpenCredit, onGroup)
-                state.loading -> PersonSkeleton(state)
-                else -> ErrorState(state.error, onRetry, Modifier.align(Alignment.Center))
-            }
-            GlassIconButton(
-                Symbols.ArrowBack,
-                stringResource(R.string.action_back),
-                onBack,
-                Modifier.statusBarsPadding().padding(start = 12.dp, top = 8.dp),
-            )
-            val favourite = state.details?.favourite
-            if (favourite != null && onToggleFavourite != null) {
+        PullToReload(onRefresh = onRetry, dataKey = state, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                val details = state.details
+                when {
+                    details != null -> PersonList(state, details, onOpenCredit, onGroup)
+                    state.loading -> PersonSkeleton(state)
+                    else -> ErrorState(state.error, onRetry, Modifier.align(Alignment.Center))
+                }
                 GlassIconButton(
-                    if (favourite) Symbols.FavoriteFilled else Symbols.Favorite,
-                    stringResource(if (favourite) R.string.person_unheart else R.string.person_heart),
-                    onToggleFavourite,
-                    Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 8.dp),
+                    Symbols.ArrowBack,
+                    stringResource(R.string.action_back),
+                    onBack,
+                    Modifier.statusBarsPadding().padding(start = 12.dp, top = 8.dp),
                 )
+                val favourite = state.details?.favourite
+                if (favourite != null && onToggleFavourite != null) {
+                    GlassIconButton(
+                        if (favourite) Symbols.FavoriteFilled else Symbols.Favorite,
+                        stringResource(if (favourite) R.string.person_unheart else R.string.person_heart),
+                        onToggleFavourite,
+                        Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 8.dp),
+                    )
+                }
             }
         }
     }
@@ -171,8 +178,20 @@ private fun PersonList(
             }
             creditGrid(details.credits[selected].orEmpty(), columns, onOpenCredit)
         }
+        item(key = "report") {
+            Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+                WrongInfoButton(personReport(details.name, state.route))
+            }
+        }
     }
 }
+
+private fun personReport(name: String, route: PersonRoute): ReportSubject =
+    if (route.source == PersonSource.AniList.name) {
+        ReportSubject(name, R.string.report_source_anilist, "https://anilist.co/edit/staff/${route.id}")
+    } else {
+        ReportSubject(name, R.string.report_source_tmdb, "https://www.themoviedb.org/person/${route.id}/edit")
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

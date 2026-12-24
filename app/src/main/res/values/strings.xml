@@ -1217,6 +1217,26 @@
     <string name="credits_production">Production</string>
     <string name="credits_studio">Studio</string>
     <string name="credits_producer">Producer</string>
+    <string name="credits_kind_animation_studio">Animation studio</string>
+    <string name="credits_kind_company">Production company</string>
+    <string name="credits_kind_network">TV network</string>
+    <string name="credits_part_of">Part of %1$s</string>
+    <string name="credits_website">Website</string>
+    <string name="credits_show_more">Show more</string>
+    <string name="credits_show_less">Show less</string>
+    <plurals name="credits_favourites">
+        <item quantity="one">%1$s favourite on AniList</item>
+        <item quantity="other">%1$s favourites on AniList</item>
+    </plurals>
+    <string name="report_wrong_info">Wrong info?</string>
+    <string name="report_title">Something wrong here?</string>
+    <string name="report_body">Names, photos, logos and credits come from %1$s. Fix them there and every app that uses %1$s gets the correction, Watchd included.</string>
+    <string name="report_fix_on">Fix it on %1$s</string>
+    <string name="report_fix_on_body">Opens this page on %1$s, where anyone with an account can edit it</string>
+    <string name="report_app">Report a problem in Watchd</string>
+    <string name="report_app_body">If it\'s right on %1$s but wrong here, tell us on GitHub</string>
+    <string name="report_source_tmdb">TMDB</string>
+    <string name="report_source_anilist">AniList</string>
     <string name="display_credits">Who made it</string>
     <string name="display_credits_show">Show crew and studios</string>
     <string name="display_credits_hide">Hide</string>

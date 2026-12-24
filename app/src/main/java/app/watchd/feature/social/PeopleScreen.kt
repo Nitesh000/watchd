@@ -29,6 +29,7 @@ import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
@@ -99,31 +100,38 @@ fun PeopleScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = ScreenGutter,
-                end = ScreenGutter,
-                top = padding.calculateTopPadding() + 4.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        PullToReload(
+            onRefresh = viewModel::load,
+            dataKey = people,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            val result = people
-            val list = result?.getOrNull()
-            when {
-                result == null -> items(SKELETON_ROWS) {
-                    SkeletonBox(Modifier.fillMaxWidth().height(64.dp), shape = MaterialTheme.shapes.large)
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = ScreenGutter,
+                    end = ScreenGutter,
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val result = people
+                val list = result?.getOrNull()
+                when {
+                    result == null -> items(SKELETON_ROWS) {
+                        SkeletonBox(Modifier.fillMaxWidth().height(64.dp), shape = MaterialTheme.shapes.large)
+                    }
+                    list == null -> item { ErrorState(message = null, onRetry = viewModel::load) }
+                    list.isEmpty() -> item {
+                        MessageState(
+                            title = stringResource(R.string.social_nobody),
+                            body = stringResource(R.string.social_nobody_body),
+                            icon = TagSymbols.Groups,
+                        )
+                    }
+                    else -> items(list, key = { it.id }) { UserRow(it, onClick = { onOpenUser(it) }) }
                 }
-                list == null -> item { ErrorState(message = null, onRetry = viewModel::load) }
-                list.isEmpty() -> item {
-                    MessageState(
-                        title = stringResource(R.string.social_nobody),
-                        body = stringResource(R.string.social_nobody_body),
-                        icon = TagSymbols.Groups,
-                    )
-                }
-                else -> items(list, key = { it.id }) { UserRow(it, onClick = { onOpenUser(it) }) }
             }
         }
     }

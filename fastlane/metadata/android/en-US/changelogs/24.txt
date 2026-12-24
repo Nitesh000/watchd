@@ -5,3 +5,6 @@
 - Jump straight to any episode on your AniList card
 - Custom lists in a tidy sheet
 - Trakt profiles show real totals
+- Made by: directors, studios and networks, with their other work
+- Report wrong info at the source
+- Pull to refresh everywhere

@@ -11,6 +11,7 @@ import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.model.AiringEntry
 import app.watchd.core.network.tmdb.TmdbApi
+import app.watchd.core.sync.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.Duration
@@ -50,6 +51,7 @@ private val CALENDAR_STATUSES = setOf(ListStatus.Current, ListStatus.Repeating, 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     progressDao: ProgressDao,
+    private val sync: SyncScheduler,
     private val library: AniListLibrary,
     private val anime: AnimeRepository,
     private val mappings: AnimeMappingDao,
@@ -80,6 +82,16 @@ class CalendarViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     init {
+        loadAnime()
+    }
+
+    /** Pull to refresh: sync Trakt shows and load anime airings again. */
+    fun refresh() {
+        sync.syncNow()
+        loadAnime()
+    }
+
+    private fun loadAnime() {
         if (library.signedIn) {
             viewModelScope.launch {
                 val list = runCatching {

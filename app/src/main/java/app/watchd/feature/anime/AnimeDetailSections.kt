@@ -88,6 +88,8 @@ import app.watchd.core.model.Person
 import app.watchd.core.model.RecommendationVote
 import app.watchd.core.model.Video
 import app.watchd.feature.credits.MadeBy
+import app.watchd.feature.credits.ReportSubject
+import app.watchd.feature.credits.aniListEditUrl
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
 import app.watchd.feature.review.WriteReviewButton
@@ -299,7 +301,15 @@ internal fun LazyListScope.animeSections(
         }
     }
     if (showCredits && (details.credits.isNotEmpty() || details.companies.isNotEmpty())) {
-        item(key = "made-by") { MadeBy(details.credits, details.companies, onOpenStaff, onOpenCompany) }
+        item(key = "made-by") {
+            MadeBy(
+                details.credits,
+                details.companies,
+                onOpenStaff,
+                onOpenCompany,
+                report = ReportSubject(details.title, R.string.report_source_anilist, aniListEditUrl(details.id)),
+            )
+        }
     }
     if (details.relations.isNotEmpty()) {
         item(key = "relations") { Refs(stringResource(R.string.anime_relations), details.relations, onOpenAnime) }

@@ -115,6 +115,15 @@ interface TmdbApi {
         @Query("append_to_response") append: String = "combined_credits",
     ): TmdbPersonDto
 
+    @GET("company/{id}")
+    suspend fun company(@Path("id") id: Long): TmdbCompanyDetails
+
+    @GET("network/{id}")
+    suspend fun network(@Path("id") id: Long): TmdbCompanyDetails
+
+    @GET("search/company")
+    suspend fun searchCompany(@Query("query") query: String): TmdbCompanySearch
+
     @GET("tv/{id}/season/{season}")
     suspend fun season(
         @Path("id") id: Long,
@@ -129,6 +138,7 @@ interface TmdbApi {
 
         fun poster(path: String?, size: String = "w342"): String? = path?.let { "$IMAGE_BASE$size$it" }
         fun backdrop(path: String?, size: String = "w1280"): String? = path?.let { "$IMAGE_BASE$size$it" }
+        fun logo(path: String?, size: String = "w300"): String? = path?.let { "$IMAGE_BASE$size$it" }
         fun original(path: String?): String? = path?.let { "${IMAGE_BASE}original$it" }
     }
 }

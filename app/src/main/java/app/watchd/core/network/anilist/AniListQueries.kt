@@ -338,7 +338,7 @@ object AniListQueries {
     val STUDIO = """
         query (${'$'}id: Int, ${'$'}page: Int) {
           studio: Studio(id: ${'$'}id) {
-            id name
+            id name isAnimationStudio favourites siteUrl
             media(page: ${'$'}page, perPage: 30, sort: [POPULARITY_DESC]) {
               pageInfo { hasNextPage currentPage }
               nodes { $MEDIA_CARD_FIELDS isAdult }

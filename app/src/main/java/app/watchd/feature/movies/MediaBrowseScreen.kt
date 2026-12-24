@@ -33,6 +33,7 @@ import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
+import app.watchd.feature.credits.Refreshable
 import java.util.Locale
 
 private val LANGUAGES = listOf("en", "ja", "ko", "hi", "ta", "te", "ml", "es", "fr", "de", "it", "zh", "pt", "tr")
@@ -77,7 +78,9 @@ fun MediaBrowseScreen(
     ) { padding ->
         // No chip row above the results: the filter button's badge counts what's set, and the
         // sheet changes or resets it.
-        MediaGrid(results, padding, onOpenTitle) {}
+        Refreshable(results) {
+            MediaGrid(results, padding, onOpenTitle) {}
+        }
     }
 
     if (sheetOpen) {

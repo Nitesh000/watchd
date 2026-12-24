@@ -12,6 +12,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import app.watchd.core.designsystem.component.BrowseTopBar
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.model.MediaItem
+import app.watchd.feature.credits.Refreshable
 
 /** "See all" for one of the Movies & TV shelves. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +30,8 @@ fun MediaShelfScreen(
         containerColor = Color.Transparent,
         topBar = { BrowseTopBar(stringResource(viewModel.shelf.title(viewModel.type)), onBack, scrollBehavior) },
     ) { padding ->
-        MediaGrid(results, padding, onOpenTitle)
+        Refreshable(results) {
+            MediaGrid(results, padding, onOpenTitle)
+        }
     }
 }

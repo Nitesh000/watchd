@@ -49,6 +49,7 @@ import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.component.PullToReload
 import app.watchd.core.designsystem.component.RatingPill
 import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.SkeletonBox
@@ -115,35 +116,42 @@ internal fun LibraryContent(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { WatchdSnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + LocalFloatingNavInset.current + 24.dp,
-            ),
+        PullToReload(
+            onRefresh = actions.onRetry,
+            dataKey = state,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            item(key = "header") { LibraryHeader(state, actions) }
-            when {
-                state.loading && state.all.isEmpty() -> items(SKELETON_ROWS) { LibraryRowSkeleton() }
-                state.error != null && state.all.isEmpty() -> item(key = "error") {
-                    ErrorState(state.error, actions.onRetry, Modifier.padding(top = 48.dp))
-                }
-                state.all.isEmpty() -> item(key = "empty") {
-                    MessageState(
-                        title = stringResource(R.string.library_empty_title),
-                        body = stringResource(R.string.library_empty_body),
-                        icon = Symbols.Inventory2,
-                        modifier = Modifier.padding(top = 32.dp),
-                    )
-                }
-                else -> items(state.visible, key = { it.entryId }) { item ->
-                    LibraryRow(
-                        item = item,
-                        saving = item.entryId in state.saving,
-                        onOpen = { actions.onOpen(item) },
-                        onIncrement = { actions.onIncrement(item) },
-                        modifier = Modifier.animateItem(),
-                    )
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + LocalFloatingNavInset.current + 24.dp,
+                ),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "header") { LibraryHeader(state, actions) }
+                when {
+                    state.loading && state.all.isEmpty() -> items(SKELETON_ROWS) { LibraryRowSkeleton() }
+                    state.error != null && state.all.isEmpty() -> item(key = "error") {
+                        ErrorState(state.error, actions.onRetry, Modifier.padding(top = 48.dp))
+                    }
+                    state.all.isEmpty() -> item(key = "empty") {
+                        MessageState(
+                            title = stringResource(R.string.library_empty_title),
+                            body = stringResource(R.string.library_empty_body),
+                            icon = Symbols.Inventory2,
+                            modifier = Modifier.padding(top = 32.dp),
+                        )
+                    }
+                    else -> items(state.visible, key = { it.entryId }) { item ->
+                        LibraryRow(
+                            item = item,
+                            saving = item.entryId in state.saving,
+                            onOpen = { actions.onOpen(item) },
+                            onIncrement = { actions.onIncrement(item) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
             }
         }
