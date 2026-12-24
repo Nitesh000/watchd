@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import app.watchd.core.data.social.SocialRepository
 import app.watchd.core.data.social.SocialSource
 import app.watchd.core.data.social.SocialUser
+import app.watchd.core.data.social.StorySeen
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +21,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val SEARCH_DEBOUNCE_MS = 350L
+
+/** Stories are what people did in the last day. */
+private val STORY_WINDOW: Duration = Duration.ofHours(24)
 
 data class CommunityUiState(
     val me: List<SocialUser> = emptyList(),
@@ -34,7 +40,11 @@ data class CommunityUiState(
 /** The Community page: find people, the AniList feed of people you follow, and your Trakt circle. */
 @HiltViewModel
 @OptIn(FlowPreview::class)
-class CommunityViewModel @Inject constructor(private val social: SocialRepository) : ViewModel() {
+class CommunityViewModel @Inject constructor(
+    private val social: SocialRepository,
+    private val storySeen: StorySeen,
+    private val clock: Clock,
+) : ViewModel() {
     val traktSignedIn: Boolean = social.traktSignedIn
     val aniListSignedIn: Boolean = social.aniListSignedIn()
 
@@ -46,12 +56,20 @@ class CommunityViewModel @Inject constructor(private val social: SocialRepositor
     private val pager = FeedPager(viewModelScope, social) { page -> social.activities(page) }
     val feed = pager.feed
 
+    /** Stories from the last day, null while loading. */
+    private val _stories = MutableStateFlow<List<StoryGroup>?>(null)
+    val stories: StateFlow<List<StoryGroup>?> = _stories.asStateFlow()
+    val seenStories: StateFlow<Set<Long>> = storySeen.seen
+
     private val _events = MutableStateFlow<CommunityEvent?>(null)
     val events: StateFlow<CommunityEvent?> = _events.asStateFlow()
 
     init {
         viewModelScope.launch { _state.update { it.copy(me = runCatching { social.me() }.getOrDefault(emptyList())) } }
-        if (aniListSignedIn) pager.loadMore()
+        if (aniListSignedIn) {
+            pager.loadMore()
+            loadStories()
+        }
         if (traktSignedIn) loadTrakt()
         viewModelScope.launch {
             _state.map { it.query.trim() }.distinctUntilChanged().debounce(SEARCH_DEBOUNCE_MS).collect(::search)
@@ -64,7 +82,40 @@ class CommunityViewModel @Inject constructor(private val social: SocialRepositor
 
     fun loadMore() = pager.loadMore()
 
-    fun refreshFeed() = pager.refresh()
+    fun refreshFeed() {
+        pager.refresh()
+        loadStories()
+    }
+
+    fun loadStories() {
+        viewModelScope.launch {
+            val since = clock.instant().minus(STORY_WINDOW)
+            val activities = runCatching { social.stories(since) }.getOrDefault(emptyList())
+            _stories.value = groupStories(activities, storySeen.seen.value)
+        }
+    }
+
+    fun markStorySeen(id: Long) = storySeen.mark(id)
+
+    /** Likes or unlikes a story slide, keeping the same activity in the feed in step. */
+    fun toggleStoryLike(id: Long) {
+        val before = _stories.value?.flatMap { it.slides }?.firstOrNull { it.id == id } ?: return
+        setStoryLike(id, before.likes + if (before.liked) -1 else 1, !before.liked)
+        viewModelScope.launch {
+            val (count, liked) = runCatching { social.toggleLike(id, reply = false) }
+                .getOrDefault(before.likes to before.liked)
+            setStoryLike(id, count, liked)
+        }
+    }
+
+    private fun setStoryLike(id: Long, count: Int, liked: Boolean) {
+        _stories.update { groups ->
+            groups?.map { group ->
+                group.copy(slides = group.slides.map { if (it.id == id) it.copy(likes = count, liked = liked) else it })
+            }
+        }
+        pager.setLike(id, count, liked)
+    }
 
     fun toggleLike(id: Long) = pager.toggleLike(id)
 

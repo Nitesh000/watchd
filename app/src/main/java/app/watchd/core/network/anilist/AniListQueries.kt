@@ -355,6 +355,17 @@ object AniListQueries {
         }
     """.trimIndent()
 
+    /** Stories: what the people you follow posted or watched since [since] (unix seconds). */
+    val STORIES = """
+        query (${'$'}since: Int) {
+          page: Page(page: 1, perPage: 50) {
+            pageInfo { hasNextPage currentPage }
+            activities(isFollowing: true, createdAt_greater: ${'$'}since, sort: ID_DESC,
+              type_in: [TEXT, ANIME_LIST, MANGA_LIST]) { $ACTIVITY_FIELDS }
+          }
+        }
+    """.trimIndent()
+
     val ACTIVITY = """
         query (${'$'}id: Int) { activity: Activity(id: ${'$'}id) { $ACTIVITY_FIELDS } }
     """.trimIndent()

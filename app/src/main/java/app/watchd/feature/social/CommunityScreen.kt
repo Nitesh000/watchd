@@ -20,7 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +67,35 @@ fun CommunityScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val feed by viewModel.feed.collectAsStateWithLifecycle()
     val event by viewModel.events.collectAsStateWithLifecycle()
+    val stories by viewModel.stories.collectAsStateWithLifecycle()
+    val seenStories by viewModel.seenStories.collectAsStateWithLifecycle()
+    var openStory by rememberSaveable { mutableStateOf<Int?>(null) }
+    val storyGroups = stories
+    val storyIndex = openStory
+    if (storyGroups != null && storyIndex != null && storyIndex in storyGroups.indices) {
+        StoryViewer(
+            groups = storyGroups,
+            startGroup = storyIndex,
+            seen = seenStories,
+            actions = StoryActions(
+                onSeen = viewModel::markStorySeen,
+                onLike = viewModel::toggleStoryLike,
+                onOpenMedia = {
+                    openStory = null
+                    onOpenMedia(it)
+                },
+                onOpenActivity = {
+                    openStory = null
+                    onOpenActivity(it)
+                },
+                onOpenUser = {
+                    openStory = null
+                    onOpenUser(it)
+                },
+            ),
+            onDismiss = { openStory = null },
+        )
+    }
     val snackbar = remember { SnackbarHostState() }
     val posted = stringResource(R.string.social_posted)
     val failed = stringResource(R.string.social_post_failed)
@@ -156,7 +188,15 @@ fun CommunityScreen(
                             )
                         }
                         state.source == SocialSource.AniList && viewModel.aniListSignedIn ->
-                            aniListFeed(feed, state.posting, viewModel, onOpenUser, onOpenActivity, onOpenMedia)
+                            aniListFeed(
+                                feed,
+                                state.posting,
+                                viewModel,
+                                onOpenUser,
+                                onOpenActivity,
+                                onOpenMedia,
+                                stories = { StoriesRow(stories, seenStories, onOpen = { openStory = it }) },
+                            )
                         else -> traktCircle(state, onOpenUser)
                     }
                 }
@@ -216,7 +256,9 @@ private fun LazyListScope.aniListFeed(
     onOpenUser: (SocialUser) -> Unit,
     onOpenActivity: (Long) -> Unit,
     onOpenMedia: (ActivityMedia) -> Unit,
+    stories: @Composable () -> Unit,
 ) {
+    item(key = "stories") { stories() }
     item(key = "composer") {
         Composer(hint = stringResource(R.string.social_status_hint), sending = posting, onSend = viewModel::post)
     }

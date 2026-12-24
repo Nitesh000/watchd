@@ -75,7 +75,7 @@ internal class FeedPager(
         }
     }
 
-    private fun setLike(id: Long, count: Int, liked: Boolean) = _feed.update { feed ->
+    fun setLike(id: Long, count: Int, liked: Boolean) = _feed.update { feed ->
         feed.copy(items = feed.items.map { if (it.id == id) it.copy(likes = count, liked = liked) else it })
     }
 }
