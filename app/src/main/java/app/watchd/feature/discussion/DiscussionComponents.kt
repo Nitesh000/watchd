@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -32,6 +33,8 @@ import app.watchd.core.data.social.ForumComment
 import app.watchd.core.data.social.ForumThread
 import app.watchd.core.data.social.SPOILER_MARK
 import app.watchd.core.data.social.SocialUser
+import app.watchd.core.designsystem.component.LocalOpenLink
+import app.watchd.core.designsystem.component.appendLinked
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
@@ -218,7 +221,13 @@ internal fun CommentCard(
 /** Hidden spoilers read as a quiet "spoiler" chip in the text rather than as blank blocks. */
 @Composable
 private fun withSpoilerChips(text: String): AnnotatedString {
-    if (SPOILER_MARK !in text) return AnnotatedString(text)
+    val open = LocalOpenLink.current
+    val linkColor = MaterialTheme.colorScheme.primary
+    if (SPOILER_MARK !in text) {
+        return remember(text, open, linkColor) {
+            AnnotatedString.Builder().apply { appendLinked(text, linkColor, open) }.toAnnotatedString()
+        }
+    }
     val label = stringResource(R.string.discussion_spoiler)
     val chip = SpanStyle(
         background = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -228,7 +237,7 @@ private fun withSpoilerChips(text: String): AnnotatedString {
     val parts = text.split(SPOILER_MARK)
     return buildAnnotatedString {
         parts.forEachIndexed { index, part ->
-            append(part)
+            appendLinked(part, linkColor, open)
             if (index < parts.lastIndex) withStyle(chip) { append("\u00A0$label\u00A0") }
         }
     }

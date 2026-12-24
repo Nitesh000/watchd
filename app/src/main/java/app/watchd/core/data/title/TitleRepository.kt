@@ -31,10 +31,17 @@ class TitleRepository @Inject constructor(
 ) {
     private val traktIds = ConcurrentHashMap<String, Long>()
 
-    suspend fun details(type: MediaType, tmdbId: Long, country: String = Locale.getDefault().country): TitleDetails {
+    /** [fresh] skips the HTTP cache, for a pull to refresh. */
+    suspend fun details(
+        type: MediaType,
+        tmdbId: Long,
+        country: String = Locale.getDefault().country,
+        fresh: Boolean = false,
+    ): TitleDetails {
+        val cache = if (fresh) NO_CACHE else null
         val dto = when (type) {
-            MediaType.Movie -> tmdb.movie(tmdbId)
-            MediaType.Tv -> tmdb.tv(tmdbId)
+            MediaType.Movie -> tmdb.movie(tmdbId, cacheControl = cache)
+            MediaType.Tv -> tmdb.tv(tmdbId, cacheControl = cache)
         }
         return dto.toDetails(type, country)
     }
@@ -178,3 +185,6 @@ private fun TmdbCountryProviders.toProviders(country: String) = WatchProviders(
 )
 
 private fun TmdbProvider.toProvider() = Provider(id, name, TmdbApi.poster(logoPath, size = "w92"))
+
+/** Cache-Control for a request that must reach the server. */
+internal const val NO_CACHE = "no-cache"

@@ -383,12 +383,15 @@ class SocialRepository @Inject constructor(
 }
 
 private val TAGS = Regex("<[^>]+>")
+private val HTML_LINK = Regex("""<a\s[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", RegexOption.IGNORE_CASE)
 private val IMAGES = Regex("""img\d*%?\((.*?)\)""")
 private val SPOILERS = Regex("""~!(.*?)!~""", RegexOption.DOT_MATCHES_ALL)
 private val YOUTUBE = Regex("""youtube\((.*?)\)""")
 
 /** AniList text is Markdown with HTML and its own image/video tags: keep the words, drop the markup. */
 internal fun plainText(text: String): String = text
+    // Keep HTML links as Markdown links so the text can still show them as tappable.
+    .replace(HTML_LINK) { "[${it.groupValues[2].replace(TAGS, "").trim()}](${it.groupValues[1]})" }
     .replace(TAGS, "")
     .replace(IMAGES, "")
     .replace(YOUTUBE, "$1")

@@ -42,6 +42,7 @@ import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SpoilerImage
+import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.icon.Symbols
 
 private const val SKELETON_ROWS = 6
@@ -96,57 +97,64 @@ fun SeasonScreen(
         },
     ) { padding ->
         val season = state.season
-        LazyColumn(
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom =
-                padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        WatchdPullToRefresh(
+            isRefreshing = state.refreshing,
+            onRefresh = viewModel::refresh,
             modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            when {
-                season != null -> {
-                    season.overview?.let { overview ->
-                        if (!state.spoilerSafe) {
-                            item(key = "overview") {
-                                Text(
-                                    overview,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding() + 8.dp,
+                    bottom =
+                    padding.calculateBottomPadding() + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                when {
+                    season != null -> {
+                        season.overview?.let { overview ->
+                            if (!state.spoilerSafe) {
+                                item(key = "overview") {
+                                    Text(
+                                        overview,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                }
+                            }
+                        }
+                        if (season.episodes.isEmpty()) {
+                            item(key = "empty") {
+                                MessageState(
+                                    title = stringResource(R.string.season_empty_title),
+                                    body = stringResource(R.string.season_empty_body),
+                                    icon = Symbols.CalendarMonth,
                                 )
                             }
                         }
-                    }
-                    if (season.episodes.isEmpty()) {
-                        item(key = "empty") {
-                            MessageState(
-                                title = stringResource(R.string.season_empty_title),
-                                body = stringResource(R.string.season_empty_body),
-                                icon = Symbols.CalendarMonth,
+                        items(season.episodes, key = { it.number }) { episode ->
+                            val watched = state.isWatched(episode.number)
+                            EpisodeRow(
+                                episode = episode,
+                                watched = watched,
+                                // Spoiler-safe mode hides everything about episodes the user hasn't seen.
+                                hideDetails = state.spoilerSafe && !watched,
+                                canTrack = state.canTrack,
+                                onToggle = { viewModel.toggle(episode.number) },
+                                onClick = { onOpenEpisode(episode.season, episode.number) },
                             )
                         }
                     }
-                    items(season.episodes, key = { it.number }) { episode ->
-                        val watched = state.isWatched(episode.number)
-                        EpisodeRow(
-                            episode = episode,
-                            watched = watched,
-                            // Spoiler-safe mode hides everything about episodes the user hasn't seen.
-                            hideDetails = state.spoilerSafe && !watched,
-                            canTrack = state.canTrack,
-                            onToggle = { viewModel.toggle(episode.number) },
-                            onClick = { onOpenEpisode(episode.season, episode.number) },
+                    state.loading -> items(SKELETON_ROWS) {
+                        SkeletonBox(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(96.dp),
+                            MaterialTheme.shapes.large,
                         )
                     }
+                    else -> item { ErrorState(state.error, viewModel::load) }
                 }
-                state.loading -> items(SKELETON_ROWS) {
-                    SkeletonBox(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(96.dp),
-                        MaterialTheme.shapes.large,
-                    )
-                }
-                else -> item { ErrorState(state.error, viewModel::load) }
             }
         }
     }

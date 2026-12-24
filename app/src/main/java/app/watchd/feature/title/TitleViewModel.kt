@@ -40,6 +40,8 @@ data class TitleUiState(
     val route: TitleRoute,
     val details: TitleDetails? = null,
     val loading: Boolean = true,
+    /** A pull to refresh is running; the page stays on screen. */
+    val refreshing: Boolean = false,
     val error: String? = null,
     val ratings: RatingDistribution? = null,
     val signedIn: Boolean = false,
@@ -94,16 +96,26 @@ class TitleViewModel @Inject constructor(
         load()
     }
 
-    fun load() {
-        local.update { it.copy(loading = true, error = null) }
+    /** Pull to refresh: details from TMDB (skipping the cache), ratings and your watch state. */
+    fun refresh() {
+        if (local.value.refreshing) return
+        local.update { it.copy(refreshing = true) }
+        load(fresh = true)
+    }
+
+    fun load(fresh: Boolean = false) {
+        local.update { it.copy(loading = !fresh, error = null) }
         viewModelScope.launch {
             try {
-                val details = repository.details(type, route.tmdbId)
-                local.update { it.copy(details = details, loading = false) }
+                val details = repository.details(type, route.tmdbId, fresh = fresh)
+                local.update { it.copy(details = details, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                local.update { it.copy(loading = false, error = e.message) }
+                // A failed refresh keeps what's on screen.
+                local.update {
+                    it.copy(loading = false, refreshing = false, error = if (it.details == null) e.message else null)
+                }
             }
         }
         if (auth.isConfigured) {

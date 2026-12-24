@@ -87,11 +87,15 @@ class AnimeListEntryViewModel @Inject constructor(
     val state: StateFlow<ListEntryUiState> = _state.asStateFlow()
 
     init {
-        if (library.signedIn) {
-            viewModelScope.launch {
-                val entry = runCatching { library.entry(mediaId) }
-                _state.update { it.copy(entry = entry.getOrNull(), error = entry.exceptionOrNull()?.message) }
-            }
+        reload()
+    }
+
+    /** Fetches your list entry again (also on a pull to refresh of the page). */
+    fun reload() {
+        if (!library.signedIn) return
+        viewModelScope.launch {
+            val entry = runCatching { library.entry(mediaId) }
+            _state.update { it.copy(entry = entry.getOrNull() ?: it.entry, error = entry.exceptionOrNull()?.message) }
         }
     }
 

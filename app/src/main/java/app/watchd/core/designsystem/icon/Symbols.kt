@@ -165,6 +165,26 @@ object Symbols {
             )
             .build()
     }
+    val ContentCopy: ImageVector by lazy {
+        icon("ContentCopy", autoMirror = false)
+            .addPath(
+                addPathNodes(
+                    "M360 720q-33 0-56.5-23.5T280 640v-480q0-33 23.5-56.5T360 80h360q33 0 56.5 23.5T800 160v480q0 33-23.5 56.5T720 720H360Zm0-80h360v-480H360v480ZM200 880q-33 0-56.5-23.5T120 800v-520q0-17 11.5-28.5T160 240q17 0 28.5 11.5T200 280v520h400q17 0 28.5 11.5T640 840q0 17-11.5 28.5T600 880H200Zm160-240v-480 480Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
+    val Link: ImageVector by lazy {
+        icon("Link", autoMirror = false)
+            .addPath(
+                addPathNodes(
+                    "M280 680q-83 0-141.5-58.5T80 480q0-83 58.5-141.5T280 280h120q17 0 28.5 11.5T440 320q0 17-11.5 28.5T400 360H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440 640q0 17-11.5 28.5T400 680H280Zm80-160q-17 0-28.5-11.5T320 480q0-17 11.5-28.5T360 440h240q17 0 28.5 11.5T640 480q0 17-11.5 28.5T600 520H360Zm200 160q-17 0-28.5-11.5T520 640q0-17 11.5-28.5T560 600h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520 320q0-17 11.5-28.5T560 280h120q83 0 141.5 58.5T880 480q0 83-58.5 141.5T680 680H560Z",
+                ),
+                fill = Black,
+            )
+            .build()
+    }
     val Share: ImageVector by lazy {
         icon("Share", autoMirror = false)
             .addPath(

@@ -2,6 +2,7 @@ package app.watchd.core.data.episodes
 
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
+import app.watchd.core.data.title.NO_CACHE
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.RatingDistribution
@@ -69,8 +70,8 @@ class EpisodeRepository @Inject constructor(
     private val titles: TitleRepository,
     private val watchlist: WatchlistKeeper,
 ) {
-    suspend fun season(showTmdbId: Long, season: Int): SeasonDetails {
-        val dto = tmdb.season(showTmdbId, season)
+    suspend fun season(showTmdbId: Long, season: Int, fresh: Boolean = false): SeasonDetails {
+        val dto = tmdb.season(showTmdbId, season, if (fresh) NO_CACHE else null)
         return SeasonDetails(
             number = dto.seasonNumber,
             name = dto.name ?: "Season $season",

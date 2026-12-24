@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +50,7 @@ import app.watchd.core.common.episodeCode
 import app.watchd.core.data.episodes.Episode
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.SpoilerImage
+import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.icon.Symbols
@@ -93,7 +95,13 @@ fun EpisodeScreen(
     Scaffold(modifier = modifier, snackbarHost = {
         WatchdSnackbarHost(snackbar.state)
     }, contentWindowInsets = WindowInsets(0)) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // Pull down for fresh details and your own state; the indicator sits below the status bar.
+        WatchdPullToRefresh(
+            isRefreshing = state.refreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize().padding(padding),
+            indicatorPadding = WindowInsets.statusBars.asPaddingValues(),
+        ) {
             LazyColumn(
                 contentPadding = PaddingValues(
                     bottom =

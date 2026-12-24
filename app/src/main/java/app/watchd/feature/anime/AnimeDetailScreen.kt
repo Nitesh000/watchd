@@ -1,7 +1,6 @@
 package app.watchd.feature.anime
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.FilledTonalIconButton
@@ -27,6 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeCharacter
 import app.watchd.core.model.AnimeRef
@@ -59,7 +60,16 @@ fun AnimeDetailScreen(
     val context = LocalContext.current
 
     Scaffold(modifier = modifier, contentWindowInsets = WindowInsets(0)) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // Pull down for fresh details and your own state; the indicator sits below the status bar.
+        WatchdPullToRefresh(
+            isRefreshing = state.refreshing,
+            onRefresh = {
+                viewModel.refresh()
+                listViewModel.reload()
+            },
+            modifier = Modifier.fillMaxSize().padding(padding),
+            indicatorPadding = WindowInsets.statusBars.asPaddingValues(),
+        ) {
             val details = state.details
             LazyColumn(
                 contentPadding = PaddingValues(
