@@ -65,7 +65,12 @@ class AnimeBrowseViewModel @Inject constructor(
 
     private val _query = MutableStateFlow(
         shelf?.query(season) ?: mangaShelf?.query()
-            ?: AnimeQuery(manga = route.manga, genres = setOfNotNull(route.genre), search = route.query.orEmpty()),
+            ?: AnimeQuery(
+                manga = route.manga,
+                genres = setOfNotNull(route.genre),
+                tags = setOfNotNull(route.tag),
+                search = route.query.orEmpty(),
+            ),
     )
     val query: StateFlow<AnimeQuery> = _query.asStateFlow()
 

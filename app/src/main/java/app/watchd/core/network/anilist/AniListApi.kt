@@ -77,6 +77,9 @@ interface AniListApi {
     suspend fun save(@Body body: GraphQlRequest): GraphQlResponse<SavedIdData>
 
     @POST(".")
+    suspend fun review(@Body body: GraphQlRequest): GraphQlResponse<ReviewData>
+
+    @POST(".")
     suspend fun rateRecommendation(@Body body: GraphQlRequest): GraphQlResponse<SavedRecommendationData>
 
     companion object {

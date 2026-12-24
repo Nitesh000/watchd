@@ -130,16 +130,18 @@ internal fun LazyListScope.dataItems(
     actions: DataActions,
     job: DataJob?,
     autoBackup: AutoBackupUi = AutoBackupUi(),
+    /** Anime on: show the MyAnimeList import and export. */
+    anime: Boolean = true,
 ) {
     item(key = "job") { DataJobCard(job) }
     section(R.string.data_group_export)
-    ExportKind.entries.filter { it != ExportKind.Settings }.forEach { kind ->
+    ExportKind.entries.filter { it != ExportKind.Settings && (anime || it != ExportKind.Mal) }.forEach { kind ->
         item(key = "export-$kind") {
             DataRow(kind.title, kind.summary, Symbols.Download, job) { actions.export(kind) }
         }
     }
     section(R.string.data_group_import)
-    ImportKind.entries.filter { it != ImportKind.Settings }.forEach { kind ->
+    ImportKind.entries.filter { it != ImportKind.Settings && (anime || it != ImportKind.Mal) }.forEach { kind ->
         item(key = "import-$kind") {
             DataRow(kind.title, kind.summary, Symbols.Upload, job) { actions.import(kind) }
         }

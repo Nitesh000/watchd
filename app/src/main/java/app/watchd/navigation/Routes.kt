@@ -60,6 +60,8 @@ data class AnimeBrowseRoute(
     val manga: Boolean = false,
     /** A search to start with, from the search screen's "More filters". */
     val query: String? = null,
+    /** An AniList tag to start with, from a tag on a title's page. */
+    val tag: String? = null,
 )
 
 @Serializable
@@ -129,6 +131,14 @@ data object CalendarRoute
 /** AniList forum threads about one anime or manga. */
 @Serializable
 data class DiscussionsRoute(val mediaId: Long, val title: String = "", val manga: Boolean = false)
+
+/** One AniList review in full. */
+@Serializable
+data class ReviewRoute(val id: Long)
+
+/** Write an AniList review of [mediaId]. */
+@Serializable
+data class WriteReviewRoute(val mediaId: Long, val title: String = "")
 
 /** One AniList forum thread with its comments. */
 @Serializable

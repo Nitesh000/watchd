@@ -150,9 +150,20 @@ data class AniReview(
     val rating: Int = 0,
     /** Total number of helpful/unhelpful votes. */
     val ratingAmount: Int = 0,
+    /** Your vote: UP_VOTE, DOWN_VOTE or NO_VOTE. */
+    val userRating: String? = null,
     val siteUrl: String? = null,
     val user: AniUser? = null,
+    val body: String? = null,
+    val createdAt: Long = 0,
+    val media: AniReviewMedia? = null,
 )
+
+@Serializable
+data class AniReviewMedia(val id: Long, val type: String? = null, val title: AniTitle = AniTitle())
+
+@Serializable
+data class ReviewData(val review: AniReview? = null)
 
 @Serializable
 data class AiringPageData(val page: AiringPage)

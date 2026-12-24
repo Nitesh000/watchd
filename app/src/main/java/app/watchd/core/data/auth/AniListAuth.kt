@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.watchd.BuildConfig
+import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.di.AniListAuthPreferences
 import app.watchd.core.di.ApplicationScope
 import app.watchd.core.network.anilist.AniListApi
@@ -19,6 +20,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -39,9 +42,14 @@ data class AniListSession(
 class AniListAuthStore @Inject constructor(
     @AniListAuthPreferences private val dataStore: DataStore<Preferences>,
     @ApplicationScope private val scope: CoroutineScope,
+    settings: SettingsRepository,
 ) {
-    val session: StateFlow<AniListSession?> = dataStore.data
+    /** False while anime is turned off in Settings: AniList then counts as signed out everywhere. */
+    private val enabled = settings.settings.map { it.animeEnabled }.distinctUntilChanged()
+
+    val session: StateFlow<AniListSession?> = combine(dataStore.data, enabled) { prefs, on -> prefs.takeIf { on } }
         .map { prefs ->
+            prefs ?: return@map null
             val token = prefs[Keys.Token] ?: return@map null
             AniListSession(
                 accessToken = token,
@@ -55,8 +63,9 @@ class AniListAuthStore @Inject constructor(
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** True after the saved AniList sign-in expired or was refused, until the user signs in again or dismisses it. */
-    val expired: StateFlow<Boolean> = dataStore.data
-        .map { it[Keys.Expired] == true }
+    val expired: StateFlow<Boolean> = combine(dataStore.data, enabled) { prefs, on ->
+        on && prefs[Keys.Expired] == true
+    }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     /**

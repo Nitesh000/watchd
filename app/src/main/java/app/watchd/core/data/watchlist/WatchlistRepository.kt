@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -58,8 +59,14 @@ class WatchlistRepository @Inject constructor(
     /** Null until AniList has answered once (or straight away when not signed in to AniList). */
     val aniListLoaded: StateFlow<List<WatchlistEntry>?> = planning.asStateFlow()
 
-    val entries: Flow<List<WatchlistEntry>> = combine(dao.watchlist(), planning) { trakt, ani ->
-        (trakt.mapNotNull { it.toEntry() } + ani.orEmpty()).sortedByDescending { it.addedAt ?: Instant.EPOCH }
+    /** With anime turned off, AniList Planning stays out even if it was loaded earlier. */
+    val entries: Flow<List<WatchlistEntry>> = combine(
+        dao.watchlist(),
+        planning,
+        settings.settings.map { it.animeEnabled }.distinctUntilChanged(),
+    ) { trakt, ani, anime ->
+        (trakt.mapNotNull { it.toEntry() } + ani.orEmpty().takeIf { anime }.orEmpty())
+            .sortedByDescending { it.addedAt ?: Instant.EPOCH }
     }
 
     val aniListSignedIn: Boolean get() = library.signedIn

@@ -101,6 +101,9 @@ data class TraktWatchedShow(
 )
 
 @Serializable
+data class TraktWatchedMovie(val plays: Int = 0, val movie: TraktMovie)
+
+@Serializable
 data class TraktShowProgress(
     val aired: Int = 0,
     val completed: Int = 0,

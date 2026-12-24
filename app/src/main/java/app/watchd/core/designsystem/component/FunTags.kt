@@ -177,10 +177,14 @@ fun TagMeter(
     spoiler: Boolean,
     modifier: Modifier = Modifier,
     category: String? = null,
+    /** Tapping the tag: titles with it. */
+    onClick: (() -> Unit)? = null,
 ) {
     val (start, end) = tileColors(name)
     val border = if (spoiler) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant
     Surface(
+        onClick = onClick ?: {},
+        enabled = onClick != null,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, border.copy(alpha = 0.7f)),

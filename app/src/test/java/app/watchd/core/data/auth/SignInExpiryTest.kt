@@ -3,6 +3,7 @@ package app.watchd.core.data.auth
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.database.WatchdDatabase
 import app.watchd.core.network.trakt.TraktApi
 import com.google.common.truth.Truth.assertThat
@@ -111,7 +112,7 @@ class SignInExpiryTest {
 
     @Test
     fun refusedAniListTokenSignsOutAndAsks() = runBlocking {
-        val store = AniListAuthStore(dataStore("anilist"), scope)
+        val store = AniListAuthStore(dataStore("anilist"), scope, SettingsRepository(dataStore("anilist-settings")))
         store.save(AniListSession("token", expiresAt = 0, userId = 1, name = "sam", avatarUrl = null))
         withTimeout(TIMEOUT_MS) { store.session.first { it != null } }
 
@@ -123,8 +124,24 @@ class SignInExpiryTest {
     }
 
     @Test
+    fun turningAnimeOffCountsAsSignedOutAndKeepsTheSignIn() = runBlocking {
+        val settings = SettingsRepository(dataStore("anilist-off-settings"))
+        val store = AniListAuthStore(dataStore("anilist-off"), scope, settings)
+        store.save(AniListSession("token", expiresAt = 0, userId = 1, name = "sam", avatarUrl = null))
+        withTimeout(TIMEOUT_MS) { store.session.first { it != null } }
+
+        settings.setAnimeEnabled(false)
+        withTimeout(TIMEOUT_MS) { store.session.first { it == null } }
+        assertThat(store.currentToken()).isNull()
+
+        settings.setAnimeEnabled(true)
+        assertThat(withTimeout(TIMEOUT_MS) { store.session.first { it != null } }?.accessToken).isEqualTo("token")
+    }
+
+    @Test
     fun aniListTokenPastItsDateIsNotSentAndAsks() = runBlocking {
-        val store = AniListAuthStore(dataStore("anilist-old"), scope)
+        val store =
+            AniListAuthStore(dataStore("anilist-old"), scope, SettingsRepository(dataStore("anilist-old-settings")))
         store.save(AniListSession("token", expiresAt = 1, userId = 1, name = "sam", avatarUrl = null))
         withTimeout(TIMEOUT_MS) { store.session.first { it != null } }
 
@@ -134,7 +151,8 @@ class SignInExpiryTest {
 
     @Test
     fun aStaleRefusalDoesNotSignOutANewerAniListSignIn() = runBlocking {
-        val store = AniListAuthStore(dataStore("anilist-new"), scope)
+        val store =
+            AniListAuthStore(dataStore("anilist-new"), scope, SettingsRepository(dataStore("anilist-new-settings")))
         store.save(AniListSession("new-token", expiresAt = 0, userId = 1, name = "sam", avatarUrl = null))
         withTimeout(TIMEOUT_MS) { store.session.first { it != null } }
 

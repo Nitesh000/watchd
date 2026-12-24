@@ -39,6 +39,7 @@ import app.watchd.core.data.social.ActivityMedia
 import app.watchd.core.data.social.SocialSource
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.BrowseTopBar
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.ScreenGutter
@@ -183,7 +184,13 @@ fun CommunityScreen(
                         !viewModel.aniListSignedIn && !viewModel.traktSignedIn -> item(key = "signin") {
                             MessageState(
                                 title = stringResource(R.string.social_sign_in_title),
-                                body = stringResource(R.string.social_sign_in_body),
+                                body = stringResource(
+                                    if (LocalDisplayPrefs.current.anime) {
+                                        R.string.social_sign_in_body
+                                    } else {
+                                        R.string.social_sign_in_body_trakt
+                                    },
+                                ),
                                 icon = TagSymbols.Groups,
                             )
                         }

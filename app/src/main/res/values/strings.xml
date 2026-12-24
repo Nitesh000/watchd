@@ -1190,4 +1190,26 @@
         <item quantity="other">On %d lists</item>
     </plurals>
     <string name="list_no_custom_lists">You have no custom lists on AniList yet.</string>
+    <string name="review_title">Review</string>
+    <string name="review_helpful">Was this review helpful?</string>
+    <string name="review_vote_up">Helpful</string>
+    <string name="review_vote_down">Not helpful</string>
+    <string name="review_vote_failed">Couldn\'t save your vote</string>
+    <string name="review_write">Write a review</string>
+    <string name="review_summary">Summary</string>
+    <string name="review_summary_hint">%1$d characters, %2$d to %3$d</string>
+    <string name="review_body">Your review</string>
+    <plurals name="review_body_left">
+        <item quantity="one">%d more character, AniList asks for 2,600 at least</item>
+        <item quantity="other">%d more characters, AniList asks for 2,600 at least</item>
+    </plurals>
+    <string name="review_body_ready">Long enough to post</string>
+    <string name="review_score">Score</string>
+    <string name="review_spoiler_tip">Wrap spoilers in ~! and !~ so readers can choose to see them.</string>
+    <string name="review_post">Post review</string>
+    <string name="review_posting">Posting…</string>
+    <string name="review_post_failed">Couldn\'t post the review.</string>
+    <string name="settings_anime_enabled">Anime &amp; manga</string>
+    <string name="settings_anime_enabled_summary">Off, Watchd is just for movies and TV: no Anime tab, no anime in search, lists or stats, and no AniList sign-in. Your AniList sign-in stays saved for when you turn it back on.</string>
+    <string name="social_sign_in_body_trakt">Connect Trakt to see who you follow, post a status and read what friends are watching. You can still search for people.</string>
 </resources>

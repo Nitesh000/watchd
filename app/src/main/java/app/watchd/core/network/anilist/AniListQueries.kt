@@ -50,7 +50,7 @@ object AniListQueries {
             externalLinks { site url type color icon }
             trailer { id site }
             reviews(sort: RATING_DESC, perPage: 5) {
-              nodes { id summary score rating ratingAmount siteUrl user { id name avatar { medium } } }
+              nodes { id summary score rating ratingAmount userRating siteUrl user { id name avatar { medium } } }
             }
             siteUrl
           }
@@ -330,6 +330,29 @@ object AniListQueries {
           saved: SaveRecommendation(mediaId: ${'$'}media, mediaRecommendationId: ${'$'}rec, rating: ${'$'}rating) {
             id rating userRating
           }
+        }
+    """.trimIndent()
+
+    /** One review in full. */
+    val REVIEW = """
+        query (${'$'}id: Int) {
+          review: Review(id: ${'$'}id) {
+            id summary body(asHtml: false) score rating ratingAmount userRating createdAt siteUrl
+            user { id name avatar { large medium } }
+            media { id type title { romaji english userPreferred } }
+          }
+        }
+    """.trimIndent()
+
+    val RATE_REVIEW = """
+        mutation (${'$'}id: Int, ${'$'}rating: ReviewRating) {
+          review: RateReview(reviewId: ${'$'}id, rating: ${'$'}rating) { id rating ratingAmount userRating }
+        }
+    """.trimIndent()
+
+    val SAVE_REVIEW = """
+        mutation (${'$'}media: Int, ${'$'}summary: String, ${'$'}body: String, ${'$'}score: Int) {
+          saved: SaveReview(mediaId: ${'$'}media, summary: ${'$'}summary, body: ${'$'}body, score: ${'$'}score) { id }
         }
     """.trimIndent()
 

@@ -74,7 +74,7 @@ class SearchViewModel @Inject constructor(
 
     val configured: Boolean get() = media.isConfigured
 
-    val showManga: StateFlow<Boolean> = settings.settings.map { it.showManga }.distinctUntilChanged()
+    val showManga: StateFlow<Boolean> = settings.settings.map { it.showManga && it.animeEnabled }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
     private val _filters = MutableStateFlow(SearchFilters())
@@ -94,7 +94,9 @@ class SearchViewModel @Inject constructor(
             ) {
                 emptyList()
             } else {
+                val anime = settings.settings.first().animeEnabled
                 runCatching { libraryDao.search(match, LOCAL_RESULTS) }.getOrDefault(emptyList())
+                    .filter { anime || it.kind !in ANIME_KINDS }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
@@ -136,6 +138,7 @@ class SearchViewModel @Inject constructor(
                 if (media.isConfigured) runCatching { media.search(q, includeAdult = !hideAdult) } else null
             }
             val animeResults = async {
+                if (!prefs.animeEnabled) return@async Result.success(emptyList())
                 runCatching {
                     anime.browse(
                         AnimeQuery(search = q, includeAdult = !hideAdult),
@@ -145,7 +148,7 @@ class SearchViewModel @Inject constructor(
                 }
             }
             val mangaResults = async {
-                if (!prefs.showManga) return@async null
+                if (!prefs.showManga || !prefs.animeEnabled) return@async null
                 runCatching {
                     anime.browse(
                         AnimeQuery(search = q, manga = true, includeAdult = !hideAdult),
@@ -173,6 +176,7 @@ class SearchViewModel @Inject constructor(
         const val LOCAL_RESULTS = 20
         const val MIN_QUERY = 2
         const val ANIME_RESULTS = 24
+        val ANIME_KINDS = setOf("anime", "manga")
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }

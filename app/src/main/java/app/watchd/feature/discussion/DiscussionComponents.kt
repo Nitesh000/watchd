@@ -151,7 +151,7 @@ internal fun ThreadHeader(
 }
 
 @Composable
-private fun SpoilerButton(onClick: () -> Unit) {
+internal fun SpoilerButton(onClick: () -> Unit) {
     TextButton(shapes = ButtonDefaults.shapes(), onClick = onClick) {
         Icon(Symbols.Visibility, null, Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
@@ -220,7 +220,7 @@ internal fun CommentCard(
 
 /** Hidden spoilers read as a quiet "spoiler" chip in the text rather than as blank blocks. */
 @Composable
-private fun withSpoilerChips(text: String): AnnotatedString {
+internal fun withSpoilerChips(text: String): AnnotatedString {
     val open = LocalOpenLink.current
     val linkColor = MaterialTheme.colorScheme.primary
     if (SPOILER_MARK !in text) {
