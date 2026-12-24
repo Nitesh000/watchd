@@ -1,22 +1,32 @@
 package app.watchd.screenshots
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.data.anime.ListEntry
+import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.data.comments.Comment
 import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.credits.CompanyProfile
+import app.watchd.core.designsystem.component.GenrePills
+import app.watchd.core.designsystem.component.TagMeter
 import app.watchd.core.model.Company
 import app.watchd.core.model.CompanyKind
 import app.watchd.core.model.Person
+import app.watchd.feature.anime.ProgressStepper
 import app.watchd.feature.comments.CommentActions
 import app.watchd.feature.comments.CommentsUiState
 import app.watchd.feature.comments.commentsSection
@@ -35,6 +45,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h914dp-xxhdpi", application = android.app.Application::class)
+@OptIn(ExperimentalLayoutApi::class)
 class CreditsTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -131,6 +142,40 @@ class CreditsTest {
             }
         }
         compose.onRoot().captureRoboImage("screenshots/company_header.png")
+    }
+
+    @Test
+    fun tappableTagsAndProgress() {
+        compose.setContent {
+            AppFrame {
+                Box {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Surface(
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            Box(Modifier.padding(16.dp)) {
+                                ProgressStepper(
+                                    ListEntry(1, 1, ListStatus.Completed, progress = 26, score = 0, total = 26),
+                                    saving = false,
+                                    onChange = {},
+                                    onSet = {},
+                                )
+                            }
+                        }
+                        GenrePills(listOf("Action", "Adventure", "Drama"), onClick = {})
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf("Urban Fantasy" to 93, "Shounen" to 92, "Curses" to 90, "Super Power" to 88)
+                                .forEach { (name, rank) -> TagMeter(name, rank, spoiler = false, onClick = {}) }
+                        }
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("screenshots/tags_progress.png")
     }
 
     private companion object {

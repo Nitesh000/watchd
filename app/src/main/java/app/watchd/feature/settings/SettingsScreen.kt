@@ -244,20 +244,9 @@ private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsVi
             onChange = { on -> viewModel.update { setTapVibration(on) } },
         )
     }
-    trailerItems(s, viewModel)
     widgetItems(s, viewModel)
     section(R.string.settings_app_icon)
     item(key = "app-icon") { AppIconPicker(snackbar) }
-}
-
-/** Trailers: Watchd's own player, or the YouTube app. */
-private fun LazyListScope.trailerItems(s: UserSettings, viewModel: SettingsViewModel) {
-    section(R.string.settings_trailers)
-    item(key = "in-app-trailers") {
-        SwitchRow(R.string.settings_in_app_trailers, R.string.settings_in_app_trailers_summary, s.inAppTrailers) { on ->
-            viewModel.update { setInAppTrailers(on) }
-        }
-    }
 }
 
 /** Home screen widgets: the app's theme, or their own palette, light or dark, and translucency. */

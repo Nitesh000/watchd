@@ -2,6 +2,7 @@ package app.watchd.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -145,11 +146,12 @@ fun GenrePill(name: String, modifier: Modifier = Modifier, onClick: (() -> Unit)
             Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
-    if (onClick != null) {
-        Surface(onClick = onClick, shape = CircleShape, color = Color.Transparent, modifier = modifier) { content() }
-    } else {
-        Surface(shape = CircleShape, color = Color.Transparent, modifier = modifier) { content() }
-    }
+    // Not Surface(onClick), which pads the pill to a 48dp touch target.
+    Surface(
+        shape = CircleShape,
+        color = Color.Transparent,
+        modifier = modifier.clip(CircleShape).clickable(enabled = onClick != null, onClick = onClick ?: {}),
+    ) { content() }
 }
 
 /** Genre pills, wrapped onto lines. */
@@ -182,13 +184,15 @@ fun TagMeter(
 ) {
     val (start, end) = tileColors(name)
     val border = if (spoiler) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant
+    // Not Surface(onClick): that pads the tag to a 48dp touch target and doubles its height.
     Surface(
-        onClick = onClick ?: {},
-        enabled = onClick != null,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, border.copy(alpha = 0.7f)),
-        modifier = modifier.height(IntrinsicSize.Min),
+        modifier = modifier
+            .height(IntrinsicSize.Min)
+            .clip(CircleShape)
+            .clickable(enabled = onClick != null, onClick = onClick ?: {}),
     ) {
         Box(Modifier.width(IntrinsicSize.Max)) {
             Box(

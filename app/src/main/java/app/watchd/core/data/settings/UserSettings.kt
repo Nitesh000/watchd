@@ -105,8 +105,6 @@ data class UserSettings(
     val widgetMode: ThemeMode = ThemeMode.System,
     /** Let the wallpaper show through widget backgrounds a little. */
     val widgetTranslucent: Boolean = false,
-    /** Play trailers in the app; off opens them in YouTube. */
-    val inAppTrailers: Boolean = true,
     /**
      * Anime and manga at all. Off, Watchd is for movies and TV only: no Anime tab, no anime in
      * search, lists or stats, and AniList counts as signed out (the sign-in stays saved).
@@ -132,7 +130,6 @@ data class UserSettings(
         catalogLayout,
         showRatings,
         progressStyle,
-        inAppTrailers,
         animeEnabled,
         showCredits,
     )

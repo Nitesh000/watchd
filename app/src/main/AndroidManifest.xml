@@ -39,14 +39,6 @@
         android:theme="@style/Theme.Watchd"
         tools:targetApi="37">
 
-        <!-- YouTube trailers in YouTube's embedded player; rotating keeps the video playing. -->
-        <activity
-            android:name=".feature.video.TrailerActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:exported="false"
-            android:hardwareAccelerated="true"
-            android:theme="@style/Theme.Watchd" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"

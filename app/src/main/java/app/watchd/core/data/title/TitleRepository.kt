@@ -160,6 +160,7 @@ internal fun TmdbDetailsDto.toDetails(type: MediaType, country: String): TitleDe
     voteCount = voteCount,
     status = status,
     genres = genres.map { it.name },
+    genreIds = genres.map { it.id },
     keywords = keywords?.all.orEmpty().map { it.name },
     seasons = seasons.map {
         SeasonSummary(
