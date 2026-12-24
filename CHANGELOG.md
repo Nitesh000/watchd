@@ -15,6 +15,8 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 - Pull to refresh on movie, show, season, episode, anime and manga pages, with the Expressive loading indicator. It reloads the details (skipping the cache) and your own watch state, rating and list entry.
 
 ### Changed
+- All six widgets redesigned in the Material 3 Expressive style, and they update live. Up next lists as many shows as fit, each with its poster, a progress bar, episodes left and a big tick to mark it watched, plus a refresh button. This week and Today show date or time badges and countdown pills, with a button to the calendar. Countdown fills with the accent color and has an arrow to step through your next airings. Stats gives hours, finished titles and your streak their own colored tiles and opens Stats. Tonight's pick has a shuffle button and a scrim so the title reads on any poster.
+- Widgets match the app's theme by default. Settings → Appearance → Home screen widgets lets you give them their own palette or wallpaper colors, light, dark or system mode, and a translucent background.
 - Segmented toggles and the title page's action buttons are Expressive button groups: the button you press widens and squeezes its neighbours.
 - Titles with no poster get a typeset stand-in (a tonal gradient picked per title, a big Expressive shape and the title's initial) instead of a large box with a film icon.
 - Person pages use proper icons (cake, pin, flower, mic, heart) for birthday, birthplace and other facts instead of emoji.

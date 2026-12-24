@@ -240,6 +240,8 @@ fun WatchdRoot(
             when (link) {
                 is DeepLink.Title -> navController.navigate(TitleRoute(link.type.name, link.tmdbId, link.title))
                 is DeepLink.Anime -> navController.navigate(AnimeDetailRoute(link.aniListId, link.title))
+                DeepLink.Stats -> navController.navigate(StatsRoute)
+                DeepLink.Calendar -> navController.navigate(CalendarRoute)
                 DeepLink.Continue -> {
                     navController.popBackStack(MainRoute, inclusive = false)
                     openContinue = true

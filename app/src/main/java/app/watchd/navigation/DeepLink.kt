@@ -10,6 +10,8 @@ import app.watchd.core.model.MediaType
 sealed interface DeepLink {
     data class Title(val type: MediaType, val tmdbId: Long, val title: String) : DeepLink
     data object Continue : DeepLink
+    data object Stats : DeepLink
+    data object Calendar : DeepLink
     data class Anime(val aniListId: Long, val title: String) : DeepLink
 
     companion object {
@@ -20,6 +22,8 @@ sealed interface DeepLink {
         private const val TARGET_TITLE = "title"
         private const val TARGET_CONTINUE = "continue"
         private const val TARGET_ANIME = "anime"
+        private const val TARGET_STATS = "stats"
+        private const val TARGET_CALENDAR = "calendar"
         private const val EXTRA_ANILIST = "app.watchd.extra.ANILIST"
 
         fun intent(context: Context, link: DeepLink): Intent = Intent(context, MainActivity::class.java).apply {
@@ -34,6 +38,14 @@ sealed interface DeepLink {
                     putExtra(EXTRA_TITLE, link.title)
                 }
                 Continue -> putExtra(EXTRA_TARGET, TARGET_CONTINUE)
+                Stats -> {
+                    data = android.net.Uri.parse("watchd-internal://stats")
+                    putExtra(EXTRA_TARGET, TARGET_STATS)
+                }
+                Calendar -> {
+                    data = android.net.Uri.parse("watchd-internal://calendar")
+                    putExtra(EXTRA_TARGET, TARGET_CALENDAR)
+                }
                 is Anime -> {
                     data = android.net.Uri.parse("watchd-internal://anime/${link.aniListId}")
                     putExtra(EXTRA_TARGET, TARGET_ANIME)
@@ -57,6 +69,8 @@ sealed interface DeepLink {
                 if (type != null && id > 0) Title(type, id, intent.getStringExtra(EXTRA_TITLE).orEmpty()) else null
             }
             TARGET_CONTINUE -> Continue
+            TARGET_STATS -> Stats
+            TARGET_CALENDAR -> Calendar
             TARGET_ANIME -> intent.getLongExtra(EXTRA_ANILIST, -1).takeIf { it > 0 }
                 ?.let { Anime(it, intent.getStringExtra(EXTRA_TITLE).orEmpty()) }
             else -> null

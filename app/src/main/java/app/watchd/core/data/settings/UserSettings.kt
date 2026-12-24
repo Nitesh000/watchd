@@ -95,6 +95,14 @@ data class UserSettings(
     val vibration: VibrationLevel = VibrationLevel.Normal,
     /** A light tick on every tap, not only on toggles and confirmations. */
     val tapVibration: Boolean = true,
+    /** Home screen widgets follow the app's theme, or use their own below. */
+    val widgetMatchApp: Boolean = true,
+    val widgetPalette: ColorPalette = ColorPalette.Gruvbox,
+    /** Wallpaper colors for widgets (Android 12+), when not matching the app. */
+    val widgetWallpaper: Boolean = false,
+    val widgetMode: ThemeMode = ThemeMode.System,
+    /** Let the wallpaper show through widget backgrounds a little. */
+    val widgetTranslucent: Boolean = false,
 ) {
     /** The start tab, falling back to Continue when the chosen tab is hidden. */
     val effectiveStartTab: StartTab get() = when {
