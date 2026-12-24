@@ -108,7 +108,13 @@ object WatchStats {
         return best
     }
 
-    fun yearInReview(history: List<HistoryEntity>, year: Int, zone: ZoneId): YearInReview {
+    /** [otherDays] are AniList activity days: they count towards the longest streak, like in [summary]. */
+    fun yearInReview(
+        history: List<HistoryEntity>,
+        year: Int,
+        zone: ZoneId,
+        otherDays: Set<LocalDate> = emptySet(),
+    ): YearInReview {
         val plays = history.filter { it.date(zone).year == year }
         val episodes = plays.filter { it.type == TYPE_EPISODE }
         val busiest = plays.groupBy { YearMonth.from(it.date(zone)) }
@@ -121,7 +127,11 @@ object WatchStats {
             episodes = episodes.size,
             shows = episodes.distinctBy { it.traktId }.size,
             busiestMonth = busiest,
-            longestStreakDays = longestStreak(plays.map { it.date(zone) }.toSet()),
+            longestStreakDays = longestStreak(
+                plays.map {
+                    it.date(zone)
+                }.toSet() + otherDays.filter { it.year == year },
+            ),
             topShows = episodes.groupBy { it.traktId }.values
                 .map { items ->
                     TitleCount(

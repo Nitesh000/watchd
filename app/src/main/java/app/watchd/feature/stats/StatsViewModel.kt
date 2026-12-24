@@ -87,7 +87,7 @@ class StatsViewModel @Inject constructor(
             summary = summary,
             traktTotals = t.totals,
             selectedYear = year,
-            review = year?.let { WatchStats.yearInReview(plays, it, zone) },
+            review = year?.let { WatchStats.yearInReview(plays, it, zone, otherDays = aniListDays) },
             hasHistory = plays.isNotEmpty(),
             aniList = t.aniList,
             ratings = t.ratings,

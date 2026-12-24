@@ -45,7 +45,7 @@ For now, releases go to GitHub Releases as a signed APK. The Play Store comes la
    ```
 
 4. Install the release APK on a device and smoke-test it: sign in, mark an episode watched, open an anime page, run Sync now, add a widget and share an image.
-5. Run the **Release** workflow on `main` (Actions → Release → Run workflow), or push a tag `v<versionName>`. It builds the signed APK and bundle, creates the tag if needed, and publishes a GitHub Release with the APK. Versions starting with `0.` are marked as pre-releases.
+5. Run the **Release** workflow on `main` (Actions → Release → Run workflow), or push a tag `v<versionName>`. It builds the signed APK and bundle, creates the tag if needed, and publishes a GitHub Release with the APK. Its **Release type** input picks the GitHub release type: `auto` (the default) marks versions starting with `0.` as pre-releases, `full` publishes a regular release marked as the latest, and `prerelease` always marks a pre-release. A tag push always uses `auto`.
 
 ## Later: Google Play
 
