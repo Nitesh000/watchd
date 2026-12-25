@@ -1,6 +1,5 @@
 package app.watchd.feature.credits
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,10 +23,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.credits.CompanyProfile
+import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.icon.Symbols
@@ -76,7 +74,7 @@ internal fun CompanyHeader(
                 )
             }
         }
-        profile.description?.let { Description(it) }
+        profile.description?.let { Description(it, profile.descriptionUrl) }
         profile.parent?.let { ParentChip(it, onOpenCompany) }
         Links(profile, kind)
     }
@@ -102,23 +100,18 @@ private fun subtitle(profile: CompanyProfile, kind: CompanyKind): String {
 }
 
 @Composable
-private fun Description(text: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var overflows by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.animateContentSize().clickable(enabled = overflows || expanded) { expanded = !expanded }) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (expanded) Int.MAX_VALUE else DESCRIPTION_LINES,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
-        )
-        if (overflows || expanded) {
+private fun Description(text: String, wikipediaUrl: String?) {
+    Column {
+        ExpandableText(text, collapsedLines = DESCRIPTION_LINES)
+        // Wikipedia text is CC BY-SA: say where it's from, and link to the article.
+        if (wikipediaUrl != null) {
+            val context = LocalContext.current
             Text(
-                stringResource(if (expanded) R.string.credits_show_less else R.string.credits_show_more),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 4.dp),
+                stringResource(R.string.credits_from_wikipedia),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.padding(top = 8.dp).clickable { openUrl(context, wikipediaUrl) },
             )
         }
     }

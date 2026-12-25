@@ -1,9 +1,7 @@
 package app.watchd.feature.title
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,24 +22,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ButtonGroupMenuState
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +43,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.component.DetailActionGroup
+import app.watchd.core.designsystem.component.DetailButton
+import app.watchd.core.designsystem.component.DetailToggle
+import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
@@ -68,12 +58,11 @@ import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.headerKey
 import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.providerSearchUrl
+import app.watchd.core.designsystem.component.pullUp
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.sharedHeader
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.icon.Symbols
-import app.watchd.core.designsystem.theme.LocalMotionLevel
-import app.watchd.core.designsystem.theme.pressExpansion
 import app.watchd.core.model.Company
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
@@ -128,7 +117,7 @@ internal fun TitleHero(
             )
         }
         Row(
-            Modifier.padding(horizontal = 16.dp).offset(y = -POSTER_OVERLAP),
+            Modifier.padding(horizontal = 16.dp).pullUp(POSTER_OVERLAP),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -184,7 +173,7 @@ internal fun TitleHero(
                 }
             }
         }
-        Spacer(Modifier.height(16.dp - POSTER_OVERLAP))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -221,108 +210,32 @@ internal fun TitleActions(
     series: SeriesAction? = null,
 ) {
     if (!signedIn) return
-    // Taller, rounded-rectangle buttons side by side, so they read as actions, not as the pill tags below.
-    // A ButtonGroup: the pressed button widens and its neighbours squeeze (Expressive).
-    ButtonGroup(
-        overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
-        expandedRatio = LocalMotionLevel.current.pressExpansion,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        val watchlist = @Composable {
-            Icon(
-                if (onWatchlist) Symbols.BookmarkAddedFilled else Symbols.BookmarkAdd,
-                contentDescription = null,
+    // One connected Expressive group, the same on movie, show, anime and manga pages.
+    val items = buildList<@Composable (ToggleButtonShapes, Modifier) -> Unit> {
+        add { shapes, modifier ->
+            DetailToggle(
+                label = stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist),
+                icon = Symbols.BookmarkAdd,
+                checkedIcon = Symbols.BookmarkAddedFilled,
+                checked = onWatchlist,
+                onClick = onToggleWatchlist,
+                enabled = !busy,
+                shapes = shapes,
+                modifier = modifier,
             )
-            Spacer(Modifier.width(8.dp))
-            ActionLabel(stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist))
         }
-        customItem(
-            buttonGroupContent = {
-                val interaction = remember { MutableInteractionSource() }
-                val size = Modifier.weight(1f).animateWidth(interaction).heightIn(min = ActionButtonHeight)
-                if (onWatchlist) {
-                    FilledTonalButton(
-                        shapes = actionButtonShapes(),
-                        contentPadding = ActionButtonPadding,
-                        onClick = onToggleWatchlist,
-                        enabled = !busy,
-                        interactionSource = interaction,
-                        modifier = size,
-                    ) { watchlist() }
-                } else {
-                    Button(
-                        shapes = actionButtonShapes(),
-                        onClick = onToggleWatchlist,
-                        enabled = !busy,
-                        contentPadding = ActionButtonPadding,
-                        interactionSource = interaction,
-                        modifier = size,
-                    ) { watchlist() }
-                }
-            },
-            menuContent = { menu -> MenuAction(stringResource(R.string.title_add_watchlist), onToggleWatchlist, menu) },
-        )
         if (onTick != null) {
-            customItem(
-                buttonGroupContent = {
-                    val interaction = remember { MutableInteractionSource() }
-                    OutlinedButton(
-                        shapes = actionButtonShapes(),
-                        onClick = onTick,
-                        enabled = !busy,
-                        contentPadding = ActionButtonPadding,
-                        interactionSource = interaction,
-                        modifier = Modifier.weight(1f).animateWidth(interaction).heightIn(min = ActionButtonHeight),
-                    ) {
-                        Icon(Symbols.Check, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        ActionLabel(stringResource(R.string.title_watched))
-                    }
-                },
-                menuContent = { menu -> MenuAction(stringResource(R.string.title_watched), onTick, menu) },
-            )
+            add { shapes, modifier ->
+                DetailButton(stringResource(R.string.title_watched), Symbols.Check, onTick, shapes, modifier, !busy)
+            }
         }
         if (series != null) {
-            customItem(
-                buttonGroupContent = {
-                    val interaction = remember { MutableInteractionSource() }
-                    SeriesWatchedButton(
-                        series.watched,
-                        busy,
-                        details.title,
-                        series.onMark,
-                        Modifier.weight(1f).animateWidth(interaction),
-                        interaction,
-                    )
-                },
-                menuContent = { menu -> MenuAction(stringResource(R.string.title_watched), series.onMark, menu) },
-            )
+            add { shapes, modifier ->
+                SeriesWatchedButton(series.watched, busy, details.title, series.onMark, shapes, modifier)
+            }
         }
     }
-}
-
-@Composable
-private fun MenuAction(label: String, onClick: () -> Unit, menu: ButtonGroupMenuState) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        onClick = {
-            onClick()
-            menu.dismiss()
-        },
-    )
-}
-
-/** The title page's action buttons: 56 dp, rounded rectangles that squash a little when pressed. */
-internal val ActionButtonHeight = 56.dp
-internal val ActionButtonPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-
-@Composable
-internal fun actionButtonShapes() =
-    ButtonDefaults.shapes(shape = MaterialTheme.shapes.large, pressedShape = MaterialTheme.shapes.small)
-
-@Composable
-internal fun ActionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    DetailActionGroup(items, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
 }
 
 internal fun LazyListScope.titleSections(
@@ -415,11 +328,8 @@ private fun Genres(details: TitleDetails, onOpenGenre: (type: MediaType, id: Int
 
 @Composable
 private fun Overview(details: TitleDetails) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().clickable {
-            expanded = !expanded
-        }.padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         details.tagline?.let {
@@ -431,12 +341,7 @@ private fun Overview(details: TitleDetails) {
             )
         }
         details.overview?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = if (expanded) Int.MAX_VALUE else OVERVIEW_COLLAPSED_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
+            ExpandableText(it, collapsedLines = OVERVIEW_COLLAPSED_LINES, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

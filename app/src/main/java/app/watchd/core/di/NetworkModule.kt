@@ -12,6 +12,7 @@ import app.watchd.core.network.tmdb.TmdbApi
 import app.watchd.core.network.tmdb.TmdbAuthInterceptor
 import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktHeadersInterceptor
+import app.watchd.core.network.wikipedia.WikipediaApi
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -127,6 +128,14 @@ object NetworkModule {
         client = base,
         json = json,
     ).create(AnimeListsApi::class.java)
+
+    @Provides
+    @Singleton
+    fun wikipedia(base: OkHttpClient, json: Json): WikipediaApi = retrofit(
+        baseUrl = WikipediaApi.BASE_URL,
+        client = base,
+        json = json,
+    ).create(WikipediaApi::class.java)
 
     private const val HTTP_UNAUTHORIZED = 401
     private const val HTTP_BAD_REQUEST = 400

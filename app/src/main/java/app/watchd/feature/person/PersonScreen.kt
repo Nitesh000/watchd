@@ -1,8 +1,6 @@
 package app.watchd.feature.person
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +29,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -61,6 +56,7 @@ import app.watchd.core.data.person.PersonSource
 import app.watchd.core.designsystem.component.CatalogItem
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.ErrorState
+import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GlassIconButton
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
@@ -335,30 +331,11 @@ private fun FactPill(icon: ImageVector, text: String) {
 
 @Composable
 private fun Bio(bio: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenGutter - BIO_INSET)
-            .padding(top = 20.dp - BIO_INSET)
-            .clip(MaterialTheme.shapes.large)
-            .clickable { expanded = !expanded }
-            .padding(BIO_INSET)
-            .animateContentSize(),
-    ) {
-        Text(
-            bio,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (expanded) Int.MAX_VALUE else BIO_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            stringResource(if (expanded) R.string.person_less else R.string.person_more),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
+    ExpandableText(
+        bio,
+        collapsedLines = BIO_LINES,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter).padding(top = 20.dp),
+    )
 }
 
 @Composable
@@ -494,7 +471,6 @@ private fun PersonSkeleton(state: PersonUiState) {
 
 private const val GRID_COLUMNS = 3
 private const val BIO_LINES = 5
-private val BIO_INSET = 8.dp
 private val HERO_BACKDROP = 360.dp
 private val PORTRAIT_WIDTH = 132.dp
 private val GROUP_SEGMENT = 112.dp

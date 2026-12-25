@@ -36,6 +36,8 @@ data class CompanyProfile(
     val parent: Company?,
     val favourites: Int?,
     val animationStudio: Boolean,
+    /** The Wikipedia article [description] came from, when TMDB had none. */
+    val descriptionUrl: String? = null,
     /** Its page on TMDB or AniList, where wrong details can be fixed. */
     val sourceUrl: String,
 )
@@ -46,8 +48,17 @@ class CompanyRepository @Inject constructor(
     private val tmdb: TmdbApi,
     private val aniList: AniListApi,
     private val logos: StudioLogos,
+    private val wiki: CompanyWiki,
 ) {
-    suspend fun profile(kind: CompanyKind, id: Long): CompanyProfile = when (kind) {
+    /** The company's page details; with no description of its own, its Wikipedia summary. */
+    suspend fun profile(kind: CompanyKind, id: Long): CompanyProfile {
+        val profile = ownProfile(kind, id)
+        if (profile.description != null) return profile
+        val about = wiki.about(profile.name) ?: return profile
+        return profile.copy(description = about.text, descriptionUrl = about.url)
+    }
+
+    private suspend fun ownProfile(kind: CompanyKind, id: Long): CompanyProfile = when (kind) {
         CompanyKind.TmdbCompany -> tmdb.company(id).toProfile(CompanyKind.TmdbCompany, sourceUrl(kind, id))
         CompanyKind.TmdbNetwork -> tmdb.network(id).toProfile(CompanyKind.TmdbNetwork, sourceUrl(kind, id))
         CompanyKind.AniListStudio -> {

@@ -1,6 +1,5 @@
 package app.watchd.feature.social
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +25,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +36,7 @@ import app.watchd.R
 import app.watchd.core.data.social.SocialSource
 import app.watchd.core.data.social.UserProfile
 import app.watchd.core.data.social.UserStats
+import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.icon.TagSymbols
 import coil3.compose.AsyncImage
 
@@ -127,17 +124,7 @@ private fun FollowButton(following: Boolean, busy: Boolean, onClick: () -> Unit)
 
 @Composable
 private fun About(text: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        maxLines = if (expanded) Int.MAX_VALUE else ABOUT_LINES,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.medium)
-            .clickable { expanded = !expanded }
-            .padding(horizontal = 4.dp),
-    )
+    ExpandableText(text, collapsedLines = ABOUT_LINES, modifier = Modifier.padding(horizontal = 4.dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
