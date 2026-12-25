@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.13] - versionCode 25
+
+Fixes for 0.6.12: compact tags, trailers in YouTube.
+
 ### Added
 - Tap a movie or show genre to browse that genre.
 

@@ -1,0 +1,4 @@
+- Tags and genres are compact again
+- Tap a movie or show genre to browse it
+- Trailers open straight in YouTube
+- Progress on your AniList card is no longer cut off
