@@ -1,0 +1,2 @@
+- Cast and anime character names stay centred under the photo when they wrap or are cut off
+- Same fix for long names in Community stories
