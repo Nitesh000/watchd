@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.15] - versionCode 27
+
+Newest work first on people, studio and company pages.
+
 ### Changed
 - A person's, studio's or company's other work is listed newest first, with announced titles that have no date yet at the top. Known for still shows their most popular work. Cancelled anime are left out.
 
