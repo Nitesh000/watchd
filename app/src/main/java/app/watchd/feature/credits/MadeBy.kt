@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +54,6 @@ private val LOGO_HEIGHT = 40.dp
  * Who made it: the key crew (tap for their page) and the studios, companies and networks behind
  * it (tap for everything else they made).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MadeBy(
     people: List<Person>,
@@ -85,12 +82,23 @@ fun MadeBy(
             }
         }
         if (companies.isNotEmpty()) {
-            FlowRow(
+            Text(
+                stringResource(
+                    if (companies.any { it.kind == CompanyKind.TmdbNetwork }) {
+                        R.string.credits_studios_networks
+                    } else {
+                        R.string.credits_studios
+                    },
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp),
             ) {
-                companies.forEach { company -> CompanyChip(company, onOpenCompany) }
+                items(companies, key = { "${it.kind}-${it.id}" }) { company -> CompanyChip(company, onOpenCompany) }
             }
         }
     }

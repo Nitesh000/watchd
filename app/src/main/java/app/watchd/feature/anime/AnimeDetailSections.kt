@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,16 +34,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.common.Countdown
 import app.watchd.core.data.animemap.AnimeMapping
+import app.watchd.core.designsystem.component.DetailActionGroup
+import app.watchd.core.designsystem.component.DetailButton
+import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
@@ -73,6 +73,7 @@ import app.watchd.core.designsystem.component.claimedSharedKey
 import app.watchd.core.designsystem.component.countdownLabel
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.component.headerKey
+import app.watchd.core.designsystem.component.pullUp
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.sharedHeader
 import app.watchd.core.designsystem.component.sharedPoster
@@ -142,7 +143,7 @@ internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, detail
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to background)))
         }
         Row(
-            Modifier.padding(horizontal = 16.dp).offset(y = -COVER_OVERLAP),
+            Modifier.padding(horizontal = 16.dp).pullUp(COVER_OVERLAP),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -177,7 +178,7 @@ internal fun AnimeHero(aniListId: Long, title: String, coverUrl: String?, detail
                 if (details != null) HeroMeta(details)
             }
         }
-        Spacer(Modifier.height(16.dp - COVER_OVERLAP))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -221,27 +222,26 @@ internal fun AnimeActions(
     manga: Boolean = false,
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The same connected group as movie and show pages.
+        val items = buildList<@Composable (ToggleButtonShapes, Modifier) -> Unit> {
             // Episodes come from the Trakt mapping, which only anime have.
             if (!manga) {
-                Button(shapes = ButtonDefaults.shapes(), onClick = {
-                    mapping?.let(onEpisodes)
-                }, enabled = mapping != null, modifier = Modifier.weight(1f)) {
-                    Icon(Symbols.Tv, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.anime_open_episodes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                add { shapes, modifier ->
+                    DetailButton(
+                        stringResource(R.string.anime_open_episodes),
+                        Symbols.Tv,
+                        onClick = { mapping?.let(onEpisodes) },
+                        shapes = shapes,
+                        modifier = modifier,
+                        enabled = mapping != null,
+                    )
                 }
             }
-            OutlinedButton(
-                shapes = ButtonDefaults.shapes(),
-                onClick = onDiscuss,
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(Symbols.Forum, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.anime_discuss), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            add { shapes, modifier ->
+                DetailButton(stringResource(R.string.anime_discuss), Symbols.Forum, onDiscuss, shapes, modifier)
             }
         }
+        DetailActionGroup(items)
         if (!manga && mappingChecked && mapping == null) {
             Text(
                 stringResource(R.string.anime_no_mapping),
@@ -387,17 +387,10 @@ private fun Genres(genres: List<String>, onOpenGenre: (String) -> Unit) {
 
 @Composable
 private fun Description(text: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        maxLines = if (expanded) Int.MAX_VALUE else DESCRIPTION_COLLAPSED_LINES,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { expanded = !expanded }
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .animateContentSize(),
+    ExpandableText(
+        text,
+        collapsedLines = DESCRIPTION_COLLAPSED_LINES,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 

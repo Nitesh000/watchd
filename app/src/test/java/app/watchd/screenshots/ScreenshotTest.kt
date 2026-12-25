@@ -51,6 +51,7 @@ import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.TagMeter
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.show
+import app.watchd.core.designsystem.component.singleActionShapes
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbGenre
@@ -238,7 +239,13 @@ class ScreenshotTest {
             var watched by remember { mutableStateOf(false) }
             AppFrame {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    SeriesWatchedButton(watched, busy = false, title = "Severance", onMark = { watched = true })
+                    SeriesWatchedButton(
+                        watched,
+                        busy = false,
+                        title = "Severance",
+                        onMark = { watched = true },
+                        shapes = singleActionShapes(),
+                    )
                 }
             }
         }

@@ -4,6 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Studios and networks sit in one horizontal row under "Made by", with a heading.
+- Company and studio pages show a description; when TMDB has none, a short summary from Wikipedia, credited and linked.
+- Long descriptions (title overviews, anime and manga descriptions, people's bios, profiles, companies) show "Show more" / "Show less".
+
+### Changed
+- Watchlist and Watched are one connected Expressive button group, the same on movie, show, anime and manga pages.
+
+### Fixed
+- The empty strip between a title's name and its buttons is gone, on title, anime and manga pages.
+
 ## [0.6.13] - versionCode 25
 
 Fixes for 0.6.12: compact tags, trailers in YouTube.

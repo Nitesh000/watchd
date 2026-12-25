@@ -29,6 +29,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +48,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.component.DetailActionHeight
+import app.watchd.core.designsystem.component.asButtonShapes
 import app.watchd.core.designsystem.icon.Symbols
 import kotlin.math.PI
 import kotlin.math.cos
@@ -72,6 +76,7 @@ internal fun SeriesWatchedButton(
     busy: Boolean,
     title: String,
     onMark: () -> Unit,
+    shapes: ToggleButtonShapes,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource? = null,
 ) {
@@ -99,23 +104,23 @@ internal fun SeriesWatchedButton(
     }
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        if (watched) colors.primary else colors.secondaryContainer,
+        if (watched) colors.primary else colors.surfaceContainerHighest,
         label = "seriesContainer",
     )
     val content by animateColorAsState(
-        if (watched) colors.onPrimary else colors.onSecondaryContainer,
+        if (watched) colors.onPrimary else colors.onSurface,
         label = "seriesContent",
     )
     val confetti = listOf(colors.primary, colors.tertiary, colors.secondary, colors.inversePrimary)
 
     Box(modifier, contentAlignment = Alignment.Center) {
         Button(
-            shapes = actionButtonShapes(),
-            contentPadding = ActionButtonPadding,
+            shapes = shapes.asButtonShapes(),
+            contentPadding = ButtonDefaults.ContentPadding,
             onClick = { if (!watched && !busy) confirming = true },
             colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
             interactionSource = interactionSource,
-            modifier = Modifier.fillMaxWidth().heightIn(min = ActionButtonHeight).graphicsLayer {
+            modifier = Modifier.fillMaxWidth().heightIn(min = DetailActionHeight).graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value
             },
@@ -149,7 +154,12 @@ internal fun SeriesWatchedButton(
                     } else {
                         R.string.title_mark_series
                     }
-                    ActionLabel(stringResource(label))
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
