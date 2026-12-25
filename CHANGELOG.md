@@ -4,6 +4,9 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Changed
+- A person's, studio's or company's other work is listed newest first, with announced titles that have no date yet at the top. Known for still shows their most popular work. Cancelled anime are left out.
+
 ## [0.6.14] - versionCode 26
 
 Tidier title pages: connected action buttons, no gap under the title, Show more on descriptions, studio details.

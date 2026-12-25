@@ -180,15 +180,22 @@ object AniListQueries {
             dateOfBirth { year month day }
             dateOfDeath { year month day }
             age homeTown yearsActive favourites isFavourite siteUrl
-            characterMedia(perPage: 50, sort: [POPULARITY_DESC]) {
+            known: characterMedia(perPage: 25, sort: [POPULARITY_DESC]) {
               edges {
                 characterRole
                 node { $MEDIA_CARD_FIELDS type isAdult }
                 characters { id name { userPreferred } image { large } }
               }
             }
-            staffMedia(perPage: 25, sort: [POPULARITY_DESC], type: ANIME) {
-              edges { staffRole node { $MEDIA_CARD_FIELDS type isAdult } }
+            characterMedia(perPage: 25, sort: [START_DATE_DESC]) {
+              edges {
+                characterRole
+                node { $MEDIA_CARD_FIELDS type isAdult startDate { year month day } }
+                characters { id name { userPreferred } image { large } }
+              }
+            }
+            staffMedia(perPage: 25, sort: [START_DATE_DESC], type: ANIME) {
+              edges { staffRole node { $MEDIA_CARD_FIELDS type isAdult startDate { year month day } } }
             }
           }
         }
@@ -334,12 +341,12 @@ object AniListQueries {
         }
     """.trimIndent()
 
-    /** A studio's anime, most popular first. */
+    /** A studio's anime, newest first (announced ones without a date come first). */
     val STUDIO = """
         query (${'$'}id: Int, ${'$'}page: Int) {
           studio: Studio(id: ${'$'}id) {
             id name isAnimationStudio favourites siteUrl
-            media(page: ${'$'}page, perPage: 30, sort: [POPULARITY_DESC]) {
+            media(page: ${'$'}page, perPage: 30, sort: [START_DATE_DESC]) {
               pageInfo { hasNextPage currentPage }
               nodes { $MEDIA_CARD_FIELDS isAdult }
             }

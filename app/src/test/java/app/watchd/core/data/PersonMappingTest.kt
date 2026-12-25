@@ -2,6 +2,8 @@ package app.watchd.core.data
 
 import app.watchd.core.data.person.CreditGroup
 import app.watchd.core.data.person.CreditTarget
+import app.watchd.core.data.person.NewestFirst
+import app.watchd.core.data.person.PersonCredit
 import app.watchd.core.data.person.stripAniMarkdown
 import app.watchd.core.data.person.toDetails
 import app.watchd.core.model.MediaType
@@ -37,6 +39,32 @@ class PersonMappingTest {
         assertThat(known.all { it.isMain }).isTrue()
         assertThat(known.map { it.target }).containsNoDuplicates()
         assertThat(details.bio.orEmpty()).doesNotContain("~!")
+    }
+
+    @Test fun `anilist voice roles and staff work are newest first, known for stays popular`() {
+        val text = javaClass.getResource("/screenshots/staff.json")!!.readText()
+        val details = json.decodeFromString<GraphQlResponse<StaffData>>(text).data!!.staff!!
+            .toDetails(includeAdult = false)
+
+        for (group in listOf(CreditGroup.VoiceRoles, CreditGroup.StaffWork)) {
+            val dates = details.credits[group].orEmpty().map { it.released ?: "9999" }
+            assertThat(dates).isInOrder(Comparator.reverseOrder<String>())
+        }
+        assertThat(details.credits[CreditGroup.KnownFor].orEmpty()).isNotEmpty()
+    }
+
+    @Test fun `credits sort newest first with undated announcements on top`() {
+        fun credit(key: String, released: String?) =
+            PersonCredit(key, key, null, null, null, null, CreditTarget.Anime(1), released = released)
+        val sorted = listOf(
+            credit("old", "2001-04-01"),
+            credit("year only", "2024"),
+            credit("announced", null),
+            credit("autumn", "2024-10-05"),
+            credit("month", "2024-10"),
+        ).sortedWith(NewestFirst).map { it.key }
+
+        assertThat(sorted).containsExactly("announced", "autumn", "month", "year only", "old").inOrder()
     }
 
     @Test fun `tmdb person splits movies, tv and crew and leaves self credits out of known for`() {

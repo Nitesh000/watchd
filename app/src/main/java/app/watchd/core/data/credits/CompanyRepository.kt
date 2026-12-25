@@ -78,7 +78,7 @@ class CompanyRepository @Inject constructor(
         }
     }
 
-    /** A TMDB company's movies or shows, or a network's shows ([network]), most popular first. */
+    /** A TMDB company's movies or shows, or a network's shows ([network]), newest first. */
     suspend fun tmdbWorks(
         id: Long,
         type: MediaType,
@@ -89,6 +89,7 @@ class CompanyRepository @Inject constructor(
         val result = tmdb.discover(
             mediaType = if (type == MediaType.Movie) "movie" else "tv",
             page = page,
+            sortBy = if (type == MediaType.Movie) "primary_release_date.desc" else "first_air_date.desc",
             includeAdult = includeAdult,
             withCompanies = id.toString().takeUnless { network },
             withNetworks = id.toString().takeIf { network },
@@ -99,11 +100,11 @@ class CompanyRepository @Inject constructor(
         )
     }
 
-    /** An AniList studio's anime, most popular first. */
+    /** An AniList studio's anime, newest first, without cancelled ones. */
     suspend fun studioWorks(id: Long, page: Int, includeAdult: Boolean): WorksPage<AnimeItem> {
         val media = studioPage(id, page).media
         return WorksPage(
-            media.nodes.filter { includeAdult || !it.isAdult }.map { it.toAnimeItem() },
+            media.nodes.filter { (includeAdult || !it.isAdult) && it.status != "CANCELLED" }.map { it.toAnimeItem() },
             media.pageInfo.hasNextPage,
         )
     }

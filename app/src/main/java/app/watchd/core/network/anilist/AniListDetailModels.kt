@@ -208,6 +208,9 @@ data class AniStaffDto(
     val favourites: Int? = null,
     val isFavourite: Boolean = false,
     val siteUrl: String? = null,
+    /** Their most popular voice roles, for Known for. */
+    val known: AniStaffCharacterMedia? = null,
+    /** Voice roles, newest first. */
     val characterMedia: AniStaffCharacterMedia? = null,
     val staffMedia: AniStaffMedia? = null,
 )

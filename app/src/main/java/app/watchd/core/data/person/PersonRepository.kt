@@ -6,6 +6,7 @@ import app.watchd.core.network.anilist.AniFuzzyDate
 import app.watchd.core.network.anilist.AniListApi
 import app.watchd.core.network.anilist.AniListQueries
 import app.watchd.core.network.anilist.AniMediaDto
+import app.watchd.core.network.anilist.AniStaffCharacterEdge
 import app.watchd.core.network.anilist.AniStaffDto
 import app.watchd.core.network.anilist.GraphQlRequest
 import app.watchd.core.network.tmdb.TmdbApi
@@ -41,7 +42,17 @@ data class PersonCredit(
     val target: CreditTarget,
     val characterImageUrl: String? = null,
     val isMain: Boolean = false,
+    /** Release date as far as it's known ("2027", "2027-10", "2027-10-04"), for sorting newest first. */
+    val released: String? = null,
 )
+
+/**
+ * Newest first. Announced titles without a date yet count as newest; a date known only to the year
+ * sorts below dated ones of that year.
+ */
+internal val NewestFirst: Comparator<PersonCredit> = compareByDescending { it.released ?: UNDATED }
+
+private const val UNDATED = "9999"
 
 enum class CreditGroup { KnownFor, VoiceRoles, Movies, Tv, Crew, StaffWork }
 
@@ -96,7 +107,6 @@ internal fun TmdbPersonDto.toDetails(today: LocalDate): PersonDetails {
         .distinctBy { it.mediaType to it.id }
         .sortedByDescending { it.voteCount * (1 + it.popularity / 100) }
         .take(KNOWN_FOR)
-    val byDate = compareByDescending<TmdbPersonCredit> { it.date() ?: "9999" }
     return PersonDetails(
         name = name,
         nativeName = null,
@@ -114,19 +124,19 @@ internal fun TmdbPersonDto.toDetails(today: LocalDate): PersonDetails {
             put(CreditGroup.KnownFor, knownFor.map { it.toCredit(it.character) })
             put(
                 CreditGroup.Movies,
-                cast.filter { it.mediaType == "movie" }.distinctBy { it.id }.sortedWith(byDate)
-                    .map { it.toCredit(it.character) },
+                cast.filter { it.mediaType == "movie" }.distinctBy { it.id }
+                    .map { it.toCredit(it.character) }.sortedWith(NewestFirst),
             )
             put(
                 CreditGroup.Tv,
-                cast.filter { it.mediaType == "tv" }.distinctBy { it.id }.sortedWith(byDate)
-                    .map { it.toCredit(it.character) },
+                cast.filter { it.mediaType == "tv" }.distinctBy { it.id }
+                    .map { it.toCredit(it.character) }.sortedWith(NewestFirst),
             )
             put(
                 CreditGroup.Crew,
                 crew.groupBy { it.mediaType to it.id }.values.map { jobs ->
                     jobs.first().toCredit(jobs.mapNotNull { it.job }.distinct().joinToString(", "))
-                }.sortedWith(compareByDescending { it.year ?: Int.MAX_VALUE }),
+                }.sortedWith(NewestFirst),
             )
         }.filterValues { it.isNotEmpty() },
     )
@@ -144,13 +154,13 @@ private fun TmdbPersonCredit.toCredit(role: String?): PersonCredit {
         year = date()?.take(YEAR_LENGTH)?.toIntOrNull(),
         score = voteAverage.takeIf { voteCount > 0 && it > 0 }?.let { "%.1f".format(java.util.Locale.ROOT, it) },
         target = CreditTarget.Title(id, type),
+        released = date(),
     )
 }
 
 internal fun AniStaffDto.toDetails(includeAdult: Boolean): PersonDetails {
-    fun AniMediaDto.allowed() = includeAdult || !isAdult
-    val voice = characterMedia?.edges.orEmpty().filter { it.node.allowed() && it.node.type != "MANGA" }
-    val voiceRoles = voice.flatMap { edge ->
+    fun AniMediaDto.allowed() = (includeAdult || !isAdult) && status != "CANCELLED"
+    fun List<AniStaffCharacterEdge>.roles() = filter { it.node.allowed() && it.node.type != "MANGA" }.flatMap { edge ->
         edge.characters.filterNotNull().ifEmpty { listOf(null) }.map { character ->
             edge.node.toCredit(
                 key = "voice-${edge.node.id}-${character?.id}",
@@ -160,13 +170,16 @@ internal fun AniStaffDto.toDetails(includeAdult: Boolean): PersonDetails {
             )
         }
     }.distinctBy { it.key }
+    val voiceRoles = characterMedia?.edges.orEmpty().roles().sortedWith(NewestFirst)
+    // Known for comes from their most popular roles; older responses only have the newest.
+    val knownFor = (known?.edges?.roles() ?: voiceRoles).filter { it.isMain }.distinctBy { it.target }.take(KNOWN_FOR)
     val staffWork = staffMedia?.edges.orEmpty().filter { it.node.allowed() }
         .groupBy { it.node.id }.values.map { edges ->
             edges.first().node.toCredit(
                 key = "staff-${edges.first().node.id}",
                 role = edges.mapNotNull { it.staffRole }.distinct().joinToString(", "),
             )
-        }
+        }.sortedWith(NewestFirst)
     return PersonDetails(
         name = name.userPreferred ?: name.full.orEmpty(),
         nativeName = name.native?.takeIf { it != name.userPreferred },
@@ -182,8 +195,8 @@ internal fun AniStaffDto.toDetails(includeAdult: Boolean): PersonDetails {
         favourites = favourites,
         favourite = isFavourite,
         credits = buildMap {
-            put(CreditGroup.KnownFor, voiceRoles.filter { it.isMain }.distinctBy { it.target }.take(KNOWN_FOR))
-            put(CreditGroup.VoiceRoles, voiceRoles.sortedWith(compareByDescending { it.year ?: Int.MAX_VALUE }))
+            put(CreditGroup.KnownFor, knownFor)
+            put(CreditGroup.VoiceRoles, voiceRoles)
             put(CreditGroup.StaffWork, staffWork)
         }.filterValues { it.isNotEmpty() },
     )
@@ -199,12 +212,23 @@ private fun AniMediaDto.toCredit(
     title = title.display,
     posterUrl = coverImage?.extraLarge ?: coverImage?.large,
     role = role?.takeIf { it.isNotBlank() },
-    year = seasonYear,
+    year = seasonYear ?: startDate?.year,
     score = averageScore?.let { "$it%" },
     target = CreditTarget.Anime(id),
     characterImageUrl = characterImageUrl,
     isMain = isMain,
+    released = startDate?.sortKey() ?: seasonYear?.toString(),
 )
+
+/** "2027", "2027-10" or "2027-10-04": sorts as text in date order. */
+private fun AniFuzzyDate.sortKey(): String? {
+    val y = year ?: return null
+    return buildString {
+        append(y)
+        month?.let { append("-%02d".format(java.util.Locale.ROOT, it)) }
+        if (month != null) day?.let { append("-%02d".format(java.util.Locale.ROOT, it)) }
+    }
+}
 
 private fun AniFuzzyDate.toLocalDate(): LocalDate? {
     val y = year ?: return null
