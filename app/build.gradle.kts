@@ -29,8 +29,8 @@ android {
         applicationId = "in.thecodingant.watchd"
         minSdk = 26
         targetSdk = 37
-        versionCode = 27
-        versionName = "0.6.15"
+        versionCode = 28
+        versionName = "0.6.16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
