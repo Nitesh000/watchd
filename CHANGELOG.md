@@ -4,6 +4,9 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Fixed
+- Cast, anime character and story names that wrap or get cut off are centred under the photo like the rest, instead of sliding to the left.
+
 ## [0.6.15] - versionCode 27
 
 Newest work first on people, studio and company pages.

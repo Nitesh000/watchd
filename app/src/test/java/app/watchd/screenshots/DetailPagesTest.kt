@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import app.watchd.core.data.animemap.AnimeMapping
 import app.watchd.core.model.AnimeDetails
 import app.watchd.core.model.MediaType
+import app.watchd.core.model.Person
 import app.watchd.core.model.TitleDetails
 import app.watchd.feature.anime.AnimeActions
 import app.watchd.feature.anime.AnimeHero
@@ -52,11 +53,16 @@ class DetailPagesTest {
         rating = 8.4,
         voteCount = 1200,
         status = null,
-        genres = listOf("Science Fiction", "Action", "Adventure"),
+        genres = listOf("Science Fiction"),
         keywords = emptyList(),
         seasons = emptyList(),
         genreIds = listOf(878, 28, 12),
-        cast = emptyList(),
+        cast = listOf(
+            Person(1, "Jenna Ortega", "Wednesday Addams", null),
+            Person(2, "Steve Buscemi", "Barry Dort", null),
+            Person(3, "Emma Myers", "Enid Sinclair", null),
+            Person(4, "Hunter Doohan", "Tyler Galpin", null),
+        ),
         crew = emptyList(),
         videos = emptyList(),
         providers = null,

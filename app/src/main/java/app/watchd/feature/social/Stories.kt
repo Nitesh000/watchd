@@ -146,7 +146,8 @@ private fun StoryRing(group: StoryGroup, unseen: Boolean, onClick: () -> Unit) {
             color = if (unseen) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         )
     }
 }

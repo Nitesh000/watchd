@@ -606,6 +606,8 @@ private fun CharacterCard(
             maxLines = 2,
             minLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
         Text(
             character.voiceActor.orEmpty(),
@@ -614,6 +616,8 @@ private fun CharacterCard(
             maxLines = 1,
             minLines = 1,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
