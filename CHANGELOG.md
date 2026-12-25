@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.14] - versionCode 26
+
+Tidier title pages: connected action buttons, no gap under the title, Show more on descriptions, studio details.
+
 ### Added
 - Studios and networks sit in one horizontal row under "Made by", with a heading.
 - Company and studio pages show a description; when TMDB has none, a short summary from Wikipedia, credited and linked.

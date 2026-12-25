@@ -1,0 +1,5 @@
+- Watchlist and Watched are one connected button group, the same on movies, shows, anime and manga
+- No more empty gap under the title
+- Long descriptions show "Show more" and "Show less"
+- Studios sit in one horizontal row
+- Studio pages show a description, from Wikipedia when TMDB has none
