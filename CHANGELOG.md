@@ -4,6 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Settings › Sync › "Sync AniList and Trakt": adds the anime episodes your AniList progress covers to your Trakt history (dated to when they aired), and catches AniList up with Trakt. Nothing is removed. It uses one AniList request for your list, one Trakt request per 500 episodes, and AniList updates go 25 to a request, so it stays well inside both rate limits.
+- Settings › Sync › "Add watched titles to your watchlist": puts every movie and show you've already watched on your Trakt watchlist, 100 to a request.
+
+### Changed
+- Imports (Letterboxd, MAL, Bingers) follow "Add what you watch to your watchlist" like marking titles watched in the app does.
+- Raising AniList progress from Trakt after a sync now batches the updates into one request instead of one per title.
+
+### Fixed
+- Episodes you tracked on AniList show as watched on the episode list and episode pages opened from an anime, and ticking an episode there updates your AniList progress too. The anime page picks up the new progress when you come back.
+
 ## [0.6.16] - versionCode 28
 
 Centred cast and character names.

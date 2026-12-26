@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import app.watchd.core.data.anime.AniListEpisodeSync
+import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.episodes.EpisodeRepository
 import app.watchd.core.data.episodes.SeasonDetails
@@ -35,9 +37,18 @@ data class SeasonUiState(
     val spoilerSafe: Boolean = false,
     val pending: Set<Int> = emptySet(),
     val earlierPrompt: EarlierPrompt? = null,
+    /** Your AniList entry, when this season was opened from an anime and you're signed in to AniList. */
+    val aniList: ListEntry? = null,
 ) {
-    fun isWatched(episode: Int) = (route.season to episode) in watched
-    val canTrack: Boolean get() = signedIn && showTraktId != null
+    /** Trakt's watched episodes plus the ones your AniList progress covers. */
+    val allWatched: WatchedEpisodes get() {
+        val entry = aniList ?: return watched
+        val link = route.aniListLink ?: return watched
+        return watched.with(link.watchedKeys(entry.progress), watched = true)
+    }
+
+    fun isWatched(episode: Int) = (route.season to episode) in allWatched
+    val canTrack: Boolean get() = (signedIn && showTraktId != null) || aniList != null
 }
 
 @HiltViewModel
@@ -46,6 +57,7 @@ class SeasonViewModel @Inject constructor(
     private val repository: EpisodeRepository,
     private val settings: SettingsRepository,
     private val auth: TraktAuthRepository,
+    private val aniListSync: AniListEpisodeSync,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<SeasonRoute>()
     private val local = MutableStateFlow(SeasonUiState(route))
@@ -79,6 +91,12 @@ class SeasonViewModel @Inject constructor(
                 }
             }
         }
+        route.aniListLink?.let { link ->
+            viewModelScope.launch {
+                val entry = aniListSync.entry(link)
+                local.update { it.copy(aniList = entry ?: it.aniList) }
+            }
+        }
         if (auth.session.value != null) {
             viewModelScope.launch {
                 val traktId = runCatching { repository.showTraktId(route.showTmdbId) }.getOrNull() ?: return@launch
@@ -97,7 +115,7 @@ class SeasonViewModel @Inject constructor(
             setWatched(setOf(key), watched = false)
             return
         }
-        val earlier = s.watched.earlierUnwatched(route.season, episode)
+        val earlier = s.allWatched.earlierUnwatched(route.season, episode)
         if (earlier.isEmpty()) {
             setWatched(setOf(key), watched = true)
         } else {
@@ -122,24 +140,39 @@ class SeasonViewModel @Inject constructor(
         setWatched(episodes.filterNot { local.value.isWatched(it) }.map { route.season to it }.toSet(), watched = true)
     }
 
+    /** Marks [keys] on Trakt (when signed in) and moves your AniList progress to match (when linked). */
     private fun setWatched(keys: Set<Pair<Int, Int>>, watched: Boolean) {
-        val traktId = local.value.showTraktId ?: return
-        if (keys.isEmpty()) return
+        val traktId = local.value.showTraktId?.takeIf { auth.session.value != null }
+        val entry = local.value.aniList
+        val link = route.aniListLink.takeIf { entry != null }
+        if (keys.isEmpty() || (traktId == null && link == null)) return
         val here = keys.filter { it.first == route.season }.map { it.second }.toSet()
         // Optimistic: flip immediately, roll back on failure.
-        local.update { s -> s.copy(watched = s.watched.with(keys, watched), pending = s.pending + here) }
+        local.update { s ->
+            s.copy(
+                watched = s.watched.with(keys, watched),
+                aniList = entry.afterMark(link, keys, watched),
+                pending = s.pending + here,
+            )
+        }
         viewModelScope.launch {
-            val result = runCatching {
-                repository.setWatched(
-                    traktId,
-                    keys,
-                    watched,
-                    WatchedTitle("show", traktId, route.showTmdbId, route.showTitle),
-                )
-            }
+            val outcome = markBoth(
+                keys,
+                watched,
+                traktId,
+                { id -> WatchedTitle("show", id, route.showTmdbId, route.showTitle) },
+                entry,
+                link,
+                repository,
+                aniListSync,
+                route.showTitle,
+            )
             local.update { s ->
-                val rolledBack = if (result.isFailure) s.watched.with(keys, !watched) else s.watched
-                s.copy(watched = rolledBack, pending = s.pending - here)
+                s.copy(
+                    watched = if (outcome.traktFailed) s.watched.with(keys, !watched) else s.watched,
+                    aniList = outcome.aniList,
+                    pending = s.pending - here,
+                )
             }
         }
     }

@@ -18,12 +18,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
 import app.watchd.core.data.social.SocialSource
@@ -40,6 +44,7 @@ import app.watchd.feature.title.TitleBodySkeleton
 import app.watchd.feature.title.openUrl
 import app.watchd.feature.wallpaper.WallpaperButton
 import app.watchd.feature.wallpaper.WallpaperOption
+import app.watchd.navigation.SeasonRoute
 
 private const val SCRIM_ALPHA = 0.8f
 private const val BACKDROP_RATIO = 16f / 9f
@@ -49,7 +54,8 @@ private const val BANNER_RATIO = 19f / 4f
 @Composable
 fun AnimeDetailScreen(
     onOpenAnime: (AnimeRef) -> Unit,
-    onOpenSeason: (showTmdbId: Long, season: Int, title: String) -> Unit,
+    /** Opens the mapped show's season, linked to this anime's AniList progress. */
+    onOpenSeason: (route: SeasonRoute) -> Unit,
     onOpenMovie: (tmdbId: Long, title: String) -> Unit,
     onBack: () -> Unit,
     onShare: (aniListId: Long) -> Unit,
@@ -68,6 +74,12 @@ fun AnimeDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState by listViewModel.state.collectAsStateWithLifecycle()
+    // Back from its episodes page, where ticking episodes moves your AniList progress.
+    var resumed by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (resumed) listViewModel.reload() else resumed = true
+        onPauseOrDispose { }
+    }
     val context = LocalContext.current
     val showCredits = LocalDisplayPrefs.current.credits
 
@@ -107,7 +119,15 @@ fun AnimeDetailScreen(
                                     val tv = mapping.tmdbTvId
                                     val movie = mapping.tmdbMovieId
                                     when {
-                                        tv != null -> onOpenSeason(tv, mapping.season ?: 1, details.title)
+                                        tv != null -> onOpenSeason(
+                                            SeasonRoute(
+                                                showTmdbId = tv,
+                                                season = mapping.season ?: 1,
+                                                showTitle = details.title,
+                                                aniListId = details.id,
+                                                episodeOffset = mapping.episodeOffset,
+                                            ),
+                                        )
                                         movie != null -> onOpenMovie(movie, details.title)
                                     }
                                 },

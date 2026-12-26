@@ -1,10 +1,12 @@
 package app.watchd.core.data.transfer
 
 import app.watchd.core.data.anime.AnimeRepository
+import app.watchd.core.data.anime.chunkedByEpisodes
 import app.watchd.core.data.animemap.AnimeMappingRepository
 import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.history.TYPE_EPISODE
 import app.watchd.core.data.history.TYPE_MOVIE
+import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.database.HistoryDao
 import app.watchd.core.network.trakt.TraktApi
@@ -16,6 +18,7 @@ import app.watchd.core.network.trakt.TraktSyncItems
 import app.watchd.core.network.trakt.TraktSyncMovie
 import app.watchd.core.network.trakt.TraktSyncSeason
 import app.watchd.core.network.trakt.TraktSyncShow
+import app.watchd.core.sync.SyncScheduler
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalTime
@@ -23,6 +26,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -40,6 +44,8 @@ class TransferRepository @Inject constructor(
     private val anime: AnimeRepository,
     private val json: Json,
     private val clock: Clock,
+    private val settings: SettingsRepository,
+    private val scheduler: SyncScheduler,
 ) {
     suspend fun letterboxdCsv(zone: ZoneId = ZoneId.systemDefault(), onProgress: OnTransferProgress = {}): String {
         onProgress(TransferProgress(TransferStage.Refreshing))
@@ -123,7 +129,11 @@ class TransferRepository @Inject constructor(
                 )
             }
         }
-        send(watched + rated, onProgress)
+        val listed = watchlistSteps(
+            movies = resolved.filter { it.first.watchedDate != null }.map { it.second },
+            shows = emptyList(),
+        )
+        send(watched + rated + listed, onProgress, watchlistChanged = listed.isNotEmpty())
         return ImportResult(resolved.size, notFound)
     }
 
@@ -151,10 +161,13 @@ class TransferRepository @Inject constructor(
                 else -> notFound += entry.title.ifEmpty { "MAL ${entry.malId}" }
             }
         }
+        val listed = watchlistSteps(movies = movies.map { it.ids }, shows = shows.map { it.ids })
         send(
             shows.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(shows = it)) } } +
-                movies.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(movies = it)) } },
+                movies.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(movies = it)) } } +
+                listed,
             onProgress,
+            watchlistChanged = listed.isNotEmpty(),
         )
         return ImportResult(shows.size + movies.size, notFound)
     }
@@ -162,6 +175,8 @@ class TransferRepository @Inject constructor(
     /** Sends a Bingers export to Trakt: history, ratings, watchlist and favourites. */
     suspend fun importBingers(export: BingersExport, onProgress: OnTransferProgress = {}): ImportResult {
         val plan = Bingers.plan(export)
+        val listed =
+            watchlistSteps(movies = plan.historyMovies.map { it.ids }, shows = plan.historyShows.map { it.ids })
         val steps = buildList<suspend () -> Any?> {
             plan.historyShows.chunkedByEpisodes(EPISODE_CHUNK).forEach {
                 add { trakt.addToHistory(TraktSyncItems(shows = it)) }
@@ -181,34 +196,48 @@ class TransferRepository @Inject constructor(
             if (plan.favorites.movies.isNotEmpty() || plan.favorites.shows.isNotEmpty()) {
                 add { runCatching { trakt.addToFavorites(plan.favorites) } }
             }
+            addAll(listed)
         }
-        send(steps, onProgress)
+        val watchlistChanged =
+            listed.isNotEmpty() || plan.watchlist.movies.isNotEmpty() || plan.watchlist.shows.isNotEmpty()
+        send(steps, onProgress, watchlistChanged)
         return ImportResult(plan.titleCount, plan.skipped)
     }
 
-    /** Runs each Trakt request in order, counting them, then refreshes the local history. */
-    private suspend fun send(steps: List<suspend () -> Any?>, onProgress: OnTransferProgress) {
+    /**
+     * With "add what you watch to your watchlist" on, imported titles go on the watchlist too, like
+     * marking them watched in the app does: 100 titles a request.
+     */
+    private suspend fun watchlistSteps(movies: List<TraktIds>, shows: List<TraktIds>): List<suspend () -> Any?> {
+        if (!settings.settings.first().watchedToWatchlist) return emptyList()
+        val titles = movies.distinct().map { TraktSyncMovie(it) to null } +
+            shows.distinct().map { null to TraktSyncShow(it) }
+        return titles.chunked(SYNC_CHUNK).map { chunk ->
+            suspend {
+                trakt.addToWatchlist(
+                    TraktSyncItems(movies = chunk.mapNotNull { it.first }, shows = chunk.mapNotNull { it.second }),
+                )
+            }
+        }
+    }
+
+    /**
+     * Runs each Trakt request in order, counting them, then refreshes the local history (and the
+     * watchlist, when [watchlistChanged]).
+     */
+    private suspend fun send(
+        steps: List<suspend () -> Any?>,
+        onProgress: OnTransferProgress,
+        watchlistChanged: Boolean = false,
+    ) {
         steps.forEachIndexed { i, step ->
             onProgress(TransferProgress(TransferStage.Sending, i, steps.size))
             step()
         }
         onProgress(TransferProgress(TransferStage.Refreshing))
         history.sync()
-    }
-
-    private fun List<TraktSyncShow>.chunkedByEpisodes(max: Int): List<List<TraktSyncShow>> {
-        val out = mutableListOf<MutableList<TraktSyncShow>>()
-        var size = 0
-        forEach { show ->
-            val n = show.seasons.orEmpty().sumOf { it.episodes.orEmpty().size }.coerceAtLeast(1)
-            if (out.isEmpty() || size + n > max) {
-                out += mutableListOf<TraktSyncShow>()
-                size = 0
-            }
-            out.last() += show
-            size += n
-        }
-        return out
+        // The watchlist row reads the local copy; fetch it again after adding to it.
+        if (watchlistChanged) scheduler.syncNow()
     }
 
     private fun java.time.LocalDate.toNoonUtc(): String = atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC).toString()
