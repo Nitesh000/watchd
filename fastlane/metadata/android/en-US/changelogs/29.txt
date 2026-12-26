@@ -1,0 +1,4 @@
+- Anime episode pages show the episodes you tracked on AniList as watched, and ticking one updates AniList too
+- Settings > Sync: sync AniList and Trakt in a few requests, nothing is removed
+- Settings > Sync: add titles you've watched to your watchlist
+- Imports follow "Add what you watch to your watchlist"

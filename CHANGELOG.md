@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.17] - versionCode 29
+
+AniList progress on anime episode pages, AniList and Trakt sync, watchlist tools.
+
 ### Added
 - Settings › Sync › "Sync AniList and Trakt": adds the anime episodes your AniList progress covers to your Trakt history (dated to when they aired), and catches AniList up with Trakt. Nothing is removed. It uses one AniList request for your list, one Trakt request per 500 episodes, and AniList updates go 25 to a request, so it stays well inside both rate limits.
 - Settings › Sync › "Add watched titles to your watchlist": puts every movie and show you've already watched on your Trakt watchlist, 100 to a request.
