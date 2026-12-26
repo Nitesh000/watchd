@@ -1238,4 +1238,30 @@
     <string name="display_credits">Who made it</string>
     <string name="display_credits_show">Show crew and studios</string>
     <string name="display_credits_hide">Hide</string>
+    <!-- Settings › Sync tools -->
+    <string name="settings_sync_tools">Match up your lists</string>
+    <string name="settings_cross_sync">Sync AniList and Trakt</string>
+    <string name="settings_cross_sync_summary">Adds anime episodes from your AniList progress to Trakt, and catches AniList up with Trakt. Nothing is removed.</string>
+    <string name="settings_sync_action">Sync</string>
+    <string name="settings_syncing">Syncing…</string>
+    <string name="settings_backfill_watchlist">Add watched titles to your watchlist</string>
+    <string name="settings_backfill_watchlist_summary">Puts the movies and shows you\'ve already watched on your Trakt watchlist</string>
+    <string name="settings_add_action">Add</string>
+    <string name="settings_adding">Adding…</string>
+    <plurals name="cross_sync_trakt">
+        <item quantity="one">%d title updated on Trakt</item>
+        <item quantity="other">%d titles updated on Trakt</item>
+    </plurals>
+    <plurals name="cross_sync_anilist">
+        <item quantity="one">%d on AniList</item>
+        <item quantity="other">%d on AniList</item>
+    </plurals>
+    <string name="cross_sync_done">%1$s, %2$s</string>
+    <string name="cross_sync_nothing">AniList and Trakt already match</string>
+    <plurals name="backfill_done">
+        <item quantity="one">Added %d title to your watchlist</item>
+        <item quantity="other">Added %d titles to your watchlist</item>
+    </plurals>
+    <string name="backfill_nothing">Everything you\'ve watched is already on your watchlist</string>
+    <string name="sync_tool_failed">Couldn\'t finish: %s</string>
 </resources>

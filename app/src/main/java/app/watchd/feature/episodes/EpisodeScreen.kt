@@ -89,9 +89,9 @@ fun EpisodeScreen(
     val commentActions = rememberCommentActions(commentsViewModel, snackbar, comments.posting, onOpenUser)
     val haptics = LocalHapticFeedback.current
 
-    LaunchedEffect(state.commentTarget, state.watched, state.watchStateKnown) {
+    LaunchedEffect(state.commentTarget, state.isWatched, state.watchStateKnown) {
         val target = state.commentTarget
-        if (target != null && state.watchStateKnown) commentsViewModel.bind(target, state.watched)
+        if (target != null && state.watchStateKnown) commentsViewModel.bind(target, state.isWatched)
     }
 
     Scaffold(modifier = modifier, snackbarHost = {
@@ -121,7 +121,11 @@ fun EpisodeScreen(
                                 state = state,
                                 onToggle = {
                                     haptics.performHapticFeedback(
-                                        if (state.watched) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm,
+                                        if (state.isWatched) {
+                                            HapticFeedbackType.ToggleOff
+                                        } else {
+                                            HapticFeedbackType.Confirm
+                                        },
                                     )
                                     viewModel.toggleWatched()
                                 },
@@ -205,14 +209,14 @@ private fun EpisodeHeader(state: EpisodeUiState, episode: Episode, onOpenShow: (
 @Composable
 private fun EpisodeActions(state: EpisodeUiState, onToggle: () -> Unit, onNext: (Int, Int) -> Unit) {
     val next = state.next
-    val canMark = state.signedIn && state.showTraktId != null
+    val canMark = state.canMark
     if (!canMark && next == null) return
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (canMark) {
-            if (state.watched) {
+            if (state.isWatched) {
                 Button(shapes = ButtonDefaults.shapes(), onClick = onToggle, enabled = !state.pending) {
                     WatchedLabel(R.string.episode_watched)
                 }
@@ -226,7 +230,7 @@ private fun EpisodeActions(state: EpisodeUiState, onToggle: () -> Unit, onNext: 
             // Once this one is watched, the next episode is the obvious next step.
             val label = stringResource(R.string.episode_next, episodeCode(next.first, next.second))
             val open = { onNext(next.first, next.second) }
-            if (state.watched) {
+            if (state.isWatched) {
                 Button(shapes = ButtonDefaults.shapes(), onClick = open) { NextLabel(label) }
             } else {
                 FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = open) { NextLabel(label) }

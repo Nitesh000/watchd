@@ -97,8 +97,10 @@ fun SettingsCategoryScreen(
     dataViewModel: DataViewModel = hiltViewModel(),
     displayViewModel: DisplaySettingsViewModel = hiltViewModel(),
     aniListViewModel: AniListAccountViewModel = hiltViewModel(),
+    syncTools: SyncToolsViewModel = hiltViewModel(),
 ) {
     val snackbar = rememberLatestSnackbar()
+    SyncToolResults(syncTools, snackbar)
     val dataActions = rememberDataActions(dataViewModel, snackbar)
     val job by dataViewModel.job.collectAsStateWithLifecycle()
     val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
@@ -153,7 +155,14 @@ fun SettingsCategoryScreen(
                     section(R.string.blocked_title)
                     blockedItems(blocked, dataViewModel::unblock)
                 }
-                SettingsCategory.Sync -> syncItems(s, viewModel, dataViewModel::syncNow)
+                SettingsCategory.Sync -> {
+                    syncItems(s, viewModel, dataViewModel::syncNow)
+                    syncToolItems(
+                        syncTools,
+                        trakt = session != null,
+                        aniList = s.animeEnabled && aniListSession != null,
+                    )
+                }
                 SettingsCategory.Data -> dataItems(dataActions, job, autoBackup, s.animeEnabled)
                 SettingsCategory.Privacy -> privacyItems(s, viewModel, snackbar)
             }

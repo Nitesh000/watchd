@@ -506,9 +506,7 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
     destination<AnimeDetailRoute> {
         AnimeDetailScreen(
             onOpenAnime = { navController.navigate(AnimeDetailRoute(it.id, it.title, it.coverUrl)) },
-            onOpenSeason = { id, season, title ->
-                navController.navigate(SeasonRoute(id, season, title))
-            },
+            onOpenSeason = { navController.navigate(it) },
             onOpenMovie = { id, title ->
                 navController.navigate(TitleRoute(MediaType.Movie.name, id, title))
             },
@@ -626,7 +624,7 @@ private fun NavGraphBuilder.episodePages(navController: NavController) {
         val route = entry.toRoute<SeasonRoute>()
         SeasonScreen(
             onOpenEpisode = { season, episode ->
-                navController.navigate(EpisodeRoute(route.showTmdbId, season, episode, route.showTitle))
+                navController.navigate(route.episode(season, episode))
             },
             onBack = navController::navigateUp,
         )
@@ -640,7 +638,7 @@ private fun NavGraphBuilder.episodePages(navController: NavController) {
             },
             // The next episode replaces this one, so back still returns to where you came from.
             onOpenEpisode = { season, number ->
-                navController.navigate(EpisodeRoute(route.showTmdbId, season, number, route.showTitle)) {
+                navController.navigate(route.next(season, number)) {
                     popUpTo<EpisodeRoute> { inclusive = true }
                 }
             },

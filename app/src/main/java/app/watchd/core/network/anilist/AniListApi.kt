@@ -42,6 +42,10 @@ interface AniListApi {
     @POST(".")
     suspend fun saveListEntry(@Body body: GraphQlRequest): GraphQlResponse<SaveListEntryData>
 
+    /** Several aliased mutations in one request; the answer is keyed by alias. */
+    @POST(".")
+    suspend fun batch(@Body body: GraphQlRequest): GraphQlResponse<JsonObject>
+
     @POST(".")
     suspend fun deleteListEntry(@Body body: GraphQlRequest): GraphQlResponse<DeleteListEntryData>
 

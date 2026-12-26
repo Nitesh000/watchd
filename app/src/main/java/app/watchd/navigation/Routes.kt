@@ -1,5 +1,6 @@
 package app.watchd.navigation
 
+import app.watchd.core.data.anime.AniListLink
 import kotlinx.serialization.Serializable
 
 /** The tab shell: the four tabs and the floating nav, pushed pages slide over it as one page. */
@@ -35,10 +36,45 @@ data class TitleRoute(
 )
 
 @Serializable
-data class SeasonRoute(val showTmdbId: Long, val season: Int, val showTitle: String = "")
+data class SeasonRoute(
+    val showTmdbId: Long,
+    val season: Int,
+    val showTitle: String = "",
+    /** Opened from an anime: its AniList id, and AniList episode n is episode n + [episodeOffset] here. */
+    val aniListId: Long? = null,
+    val episodeOffset: Int = 0,
+) {
+    val aniListLink: AniListLink? get() = aniListId?.let { AniListLink(it, season, episodeOffset) }
+
+    /** An episode of this season, keeping the AniList link (it only applies within this season). */
+    fun episode(season: Int, episode: Int) = EpisodeRoute(
+        showTmdbId,
+        season,
+        episode,
+        showTitle,
+        aniListId.takeIf { season == this.season },
+        episodeOffset,
+    )
+}
 
 @Serializable
-data class EpisodeRoute(val showTmdbId: Long, val season: Int, val episode: Int, val showTitle: String = "")
+data class EpisodeRoute(
+    val showTmdbId: Long,
+    val season: Int,
+    val episode: Int,
+    val showTitle: String = "",
+    val aniListId: Long? = null,
+    val episodeOffset: Int = 0,
+) {
+    val aniListLink: AniListLink? get() = aniListId?.let { AniListLink(it, season, episodeOffset) }
+
+    /** The next episode, keeping the AniList link while it stays in the same season. */
+    fun next(season: Int, episode: Int) = copy(
+        season = season,
+        episode = episode,
+        aniListId = aniListId.takeIf { season == this.season },
+    )
+}
 
 @Serializable
 data class AnimeDetailRoute(val aniListId: Long, val title: String = "", val coverUrl: String? = null)

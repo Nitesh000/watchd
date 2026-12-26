@@ -194,28 +194,46 @@ class AniListLibrary @Inject constructor(
      * For every mapped anime watched on Trakt, raises the AniList progress to the number of episodes
      * watched there. Progress only goes up, and completed or dropped entries are left alone.
      */
-    suspend fun pushTraktProgress(): Int {
+    suspend fun pushTraktProgress(
+        listed: List<LibraryItem>? = null,
+        limit: Int = MAX_PUSHES_PER_SYNC,
+    ): Int {
         val episodes = historyDao.byType(TYPE_EPISODE)
         val showIds = episodes.mapNotNull { it.tmdbId }.distinct()
         if (showIds.isEmpty()) return 0
         val maps = showIds.chunked(SQL_CHUNK).flatMap { mappingDao.byTmdbTv(it) }
         val info = anime.byIds(maps.map { it.anilistId }).associateBy { it.aniListId }
         val watched = buildMalEntries(episodes, maps, info, emptyMap())
-        val current = collection(LibraryType.Anime, includeAdult = true).associateBy { it.mediaId }
-        val updates =
-            planProgressPush(watched.mapNotNull { e -> e.aniListId?.let { it to e.watchedEpisodes } }, current)
-        updates.take(MAX_PUSHES_PER_SYNC).forEach { (mediaId, progress) ->
-            val total = info[mediaId]?.episodes
-            val status = when {
-                total != null && progress >= total -> ListStatus.Completed
-                current[mediaId]?.status == ListStatus.Repeating -> ListStatus.Repeating
-                else -> ListStatus.Current
+        val current = (listed ?: collection(LibraryType.Anime, includeAdult = true)).associateBy { it.mediaId }
+        val updates = planProgressPush(
+            watched.mapNotNull { e ->
+                e.aniListId?.let { it to e.watchedEpisodes }
+            },
+            current,
+        )
+            .take(limit)
+            .map { (mediaId, progress) ->
+                val total = info[mediaId]?.episodes
+                val status = when {
+                    total != null && progress >= total -> ListStatus.Completed
+                    current[mediaId]?.status == ListStatus.Repeating -> ListStatus.Repeating
+                    else -> ListStatus.Current
+                }
+                ProgressUpdate(mediaId, status, progress)
             }
-            val entry =
-                ListEntry(current[mediaId]?.entryId, mediaId, status, progress, current[mediaId]?.score ?: 0, total)
-            save(entry, status, progress, entry.score)
-        }
+        saveProgress(updates)
         return updates.size
+    }
+
+    /**
+     * Saves many progress changes in as few requests as possible: up to [BATCH] aliased
+     * SaveMediaListEntry mutations per request, so a big sync costs a handful of AniList calls,
+     * not one per title. Scores and custom lists are left as they are.
+     */
+    suspend fun saveProgress(updates: List<ProgressUpdate>) {
+        updates.chunked(BATCH).forEach { chunk ->
+            api.batch(GraphQlRequest(batchProgressMutation(chunk.size), batchProgressVariables(chunk))).orThrow()
+        }
     }
 
     private fun request(query: String, variables: JsonObject) = GraphQlRequest(query, variables)
@@ -254,8 +272,11 @@ class AniListLibrary @Inject constructor(
         const val MAX_SCORE = 100
         const val SQL_CHUNK = 500
 
-        /** AniList allows 90 requests a minute; leave room for browsing. */
+        /** Titles raised after an automatic sync; the manual sync in Settings does them all. */
         const val MAX_PUSHES_PER_SYNC = 30
+
+        /** Mutations per AniList request. AniList limits requests a minute, so one request does many. */
+        const val BATCH = 25
     }
 }
 
@@ -283,3 +304,24 @@ internal fun planProgressPush(watched: List<Pair<Long, Int>>, current: Map<Long,
             }
         }
         .toList()
+
+/** One AniList progress change for [AniListLibrary.saveProgress]. */
+data class ProgressUpdate(val mediaId: Long, val status: ListStatus, val progress: Int)
+
+/** `mutation ($m0: Int, $s0: MediaListStatus, $p0: Int, ...) { e0: SaveMediaListEntry(...) { id } ... }` */
+internal fun batchProgressMutation(count: Int): String {
+    val d = "$"
+    val params = (0 until count).joinToString(", ") { "${d}m$it: Int, ${d}s$it: MediaListStatus, ${d}p$it: Int" }
+    val fields = (0 until count).joinToString(" ") {
+        "e$it: SaveMediaListEntry(mediaId: ${d}m$it, status: ${d}s$it, progress: ${d}p$it) { id }"
+    }
+    return "mutation ($params) { $fields }"
+}
+
+internal fun batchProgressVariables(updates: List<ProgressUpdate>): JsonObject = buildJsonObject {
+    updates.forEachIndexed { i, u ->
+        put("m$i", u.mediaId)
+        put("s$i", u.status.api)
+        put("p$i", u.progress)
+    }
+}
