@@ -343,10 +343,10 @@ object AniListQueries {
 
     /** A studio's anime, newest first (announced ones without a date come first). */
     val STUDIO = """
-        query (${'$'}id: Int, ${'$'}page: Int) {
+        query (${'$'}id: Int, ${'$'}page: Int, ${'$'}sort: [MediaSort] = [START_DATE_DESC]) {
           studio: Studio(id: ${'$'}id) {
             id name isAnimationStudio favourites siteUrl
-            media(page: ${'$'}page, perPage: 30, sort: [START_DATE_DESC]) {
+            media(page: ${'$'}page, perPage: 30, sort: ${'$'}sort) {
               pageInfo { hasNextPage currentPage }
               nodes { $MEDIA_CARD_FIELDS isAdult }
             }

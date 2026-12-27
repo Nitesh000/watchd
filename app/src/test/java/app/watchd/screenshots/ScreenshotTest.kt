@@ -376,6 +376,26 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h1600dp-xxhdpi")
+    fun personFilmographyTools() {
+        val base = PersonUiState(
+            route = PersonRoute(PersonSource.AniList.name, 95185, "Kana Hanazawa"),
+            details = Fixtures.staff(),
+            loading = false,
+        )
+        var state by mutableStateOf(base)
+        compose.setContent {
+            AppFrame {
+                PersonContent(state, onBack = {}, onOpenCredit = {}, onGroup = {}, onRetry = {})
+            }
+        }
+        capture("person_tools_closed")
+        state = base.copy(searchOpen = true, query = "go")
+        compose.waitForIdle()
+        capture("person_tools_search")
+    }
+
+    @Test
     fun aniListLibrary() {
         val statuses = listOf(ListStatus.Current, ListStatus.Current, ListStatus.Current, ListStatus.Planning)
         val items = Fixtures.anime("season").take(12).mapIndexed { i, a ->

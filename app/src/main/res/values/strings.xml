@@ -1264,4 +1264,17 @@
     </plurals>
     <string name="backfill_nothing">Everything you\'ve watched is already on your watchlist</string>
     <string name="sync_tool_failed">Couldn\'t finish: %s</string>
+    <!-- Search and sort on person, studio and company pages -->
+    <string name="list_search">Search these titles</string>
+    <string name="list_search_close">Close search</string>
+    <string name="list_sort">Sort</string>
+    <string name="list_search_hint">Search %s</string>
+    <string name="works_heading">Titles</string>
+    <string name="works_sort_newest">Newest first</string>
+    <string name="works_sort_oldest">Oldest first</string>
+    <string name="works_sort_popular">Most popular</string>
+    <string name="works_sort_top_rated">Top rated</string>
+    <string name="works_sort_title">Title A to Z</string>
+    <string name="works_no_match_title">No titles match</string>
+    <string name="works_no_match_body">Try another word, or check the spelling.</string>
 </resources>

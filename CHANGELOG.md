@@ -4,6 +4,12 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+### Added
+- Search and sort on person, studio, company and network pages, folded into two small icons next to the list's heading. Sort by newest, oldest, most popular or top rated (person pages: title A to Z instead of popular). Search on studio and company pages reads ahead a few pages at a time, up to 40 pages, to stay inside TMDB's and AniList's rate limits.
+
+### Changed
+- "Nothing matches" states show a search icon instead of the offline one.
+
 ## [0.6.17] - versionCode 29
 
 AniList progress on anime episode pages, AniList and Trakt sync, watchlist tools.
