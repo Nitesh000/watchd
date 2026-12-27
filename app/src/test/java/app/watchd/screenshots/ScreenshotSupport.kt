@@ -27,6 +27,7 @@ import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.LocalFloatingNavInset
 import app.watchd.core.designsystem.component.emberGlow
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.core.model.AnimeItem
 import app.watchd.core.network.anilist.AniMediaDto
@@ -110,9 +111,9 @@ private fun gradient(key: String): Bitmap {
 }
 
 internal val NAV_ITEMS = listOf(
-    FloatingNavItem("Continue", Symbols.Tv, Symbols.TvFilled),
-    FloatingNavItem("Movies & TV", Symbols.Movie, Symbols.MovieFilled),
-    FloatingNavItem("Anime", Symbols.AutoAwesome, Symbols.AutoAwesomeFilled),
+    FloatingNavItem("Continue", Symbols.PlayCircle, Symbols.PlayCircleFilled),
+    FloatingNavItem("Movies & TV", WatchdSymbols.Television, WatchdSymbols.TelevisionFilled),
+    FloatingNavItem("Anime", WatchdSymbols.Tomoe, WatchdSymbols.TomoeFilled),
     FloatingNavItem("Profile", Symbols.AccountCircle, Symbols.AccountCircleFilled),
 )
 

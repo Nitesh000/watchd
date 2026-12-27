@@ -71,6 +71,7 @@ import app.watchd.core.designsystem.component.emberGlow
 import app.watchd.core.designsystem.component.hideOnScroll
 import app.watchd.core.designsystem.component.rememberNavScrollBehavior
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.feature.anime.AnimeBrowseScreen
@@ -127,9 +128,15 @@ private enum class TopLevel(
     val selectedIcon: ImageVector,
     val icon: ImageVector,
 ) {
-    Continue(ContinueRoute, ContinueRoute::class, R.string.tab_continue, Symbols.TvFilled, Symbols.Tv),
-    MoviesTv(MoviesTvRoute, MoviesTvRoute::class, R.string.tab_movies_tv, Symbols.MovieFilled, Symbols.Movie),
-    Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, Symbols.AutoAwesomeFilled, Symbols.AutoAwesome),
+    Continue(ContinueRoute, ContinueRoute::class, R.string.tab_continue, Symbols.PlayCircleFilled, Symbols.PlayCircle),
+    MoviesTv(
+        MoviesTvRoute,
+        MoviesTvRoute::class,
+        R.string.tab_movies_tv,
+        WatchdSymbols.TelevisionFilled,
+        WatchdSymbols.Television,
+    ),
+    Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, WatchdSymbols.TomoeFilled, WatchdSymbols.Tomoe),
     Profile(
         ProfileRoute,
         ProfileRoute::class,
