@@ -1,0 +1,5 @@
+- New round tab icons, all the same size
+- Mark a movie or show unwatched from its page or by long-pressing it
+- An arrow next to long rows (trailers, cast, studios, more like this) opens the whole list
+- Edit your AniList profile in Settings: about, languages, score format, colour and more
+- Report missing episodes from an empty season

@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.20] - versionCode 32
+
+Round tab icons, unmark watched, full-list section pages, AniList profile editing and missing-episode reports.
+
 - Edit your AniList profile from Settings › Accounts: about, title and name language, score format, profile colour, adult content, airing notifications and who can message you. Avatar, banner and the Trakt profile open their websites, since their APIs don't allow changing them.
 - "Report missing episodes" on a season with no episodes or one that won't load: fix it on TMDB, or report an anime linked to the wrong show or season.
 - Mark a movie or show as unwatched from its page, or from the long-press sheet, if you marked it by mistake.
