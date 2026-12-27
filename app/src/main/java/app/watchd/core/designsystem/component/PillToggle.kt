@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonGroupScope
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -45,8 +48,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.watchd.core.designsystem.theme.LocalMotionLevel
 import app.watchd.core.designsystem.theme.pressExpansion
 
@@ -93,9 +98,17 @@ fun PillToggle(
     }
     // The selected option spells itself out, the rest stay icons. The selected width fits the
     // longest label, so the row's total width never changes: one spring moves the widths.
+    // On a narrow phone, or with big counts or large text, the selected button takes only the room
+    // the icons leave, and its label shrinks to fit. Nothing goes into an overflow menu.
     val longest = labelWidths(options).maxOrNull() ?: 0.dp
-    val expanded = SEGMENT_PADDING * 2 + ToggleButtonDefaults.IconSize + ToggleButtonDefaults.IconSpacing + longest
-    CollapsingGroup(options, icons, selectedIndex, onSelect, expanded, modifier)
+    val chrome = SEGMENT_PADDING * 2 + ToggleButtonDefaults.IconSize + ToggleButtonDefaults.IconSpacing
+    BoxWithConstraints(modifier) {
+        val others = (COMPACT_WIDTH + ButtonGroupDefaults.ConnectedSpaceBetween) * (options.size - 1)
+        val room = if (constraints.hasBoundedWidth) maxWidth - others else chrome + longest
+        val expanded = (chrome + longest).coerceAtMost(room).coerceAtLeast(COMPACT_WIDTH)
+        val labelWidth = (expanded - chrome).coerceAtLeast(0.dp)
+        CollapsingGroup(options, icons, selectedIndex, onSelect, expanded, labelWidth)
+    }
 }
 
 /** Icons only, except the selected option. One width spring per button. */
@@ -106,6 +119,7 @@ private fun CollapsingGroup(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     expanded: Dp,
+    labelWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
     SegmentGroup(options, selectedIndex, onSelect, modifier) { index, interaction ->
@@ -125,7 +139,10 @@ private fun CollapsingGroup(
                         // Gone at once, so the shrinking button's icon stays centred.
                         exit = ExitTransition.None,
                     ) {
-                        SegmentLabel(options[index], Modifier.padding(start = ToggleButtonDefaults.IconSpacing))
+                        SegmentLabel(
+                            options[index],
+                            Modifier.padding(start = ToggleButtonDefaults.IconSpacing).width(labelWidth),
+                        )
                     }
                 }
             }
@@ -146,7 +163,7 @@ private fun SegmentGroup(
     ButtonGroup(
         overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
         expandedRatio = LocalMotionLevel.current.pressExpansion,
-        modifier = modifier.selectableGroup(),
+        modifier = modifier.selectableGroup().noMinWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         options.forEachIndexed { index, label ->
@@ -221,19 +238,40 @@ private fun SegmentIcon(icon: ImageVector, contentDescription: String? = null) {
 
 @Composable
 private fun SegmentLabel(label: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.labelLarge
     Text(
         label,
-        style = MaterialTheme.typography.labelLarge,
+        style = style,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = MIN_LABEL_SIZE,
+            maxFontSize = style.fontSize,
+            stepSize = 0.5.sp,
+        ),
         modifier = modifier,
     )
 }
+
+private val MIN_LABEL_SIZE = 10.sp
 
 @Composable
 private fun connectedShapes(index: Int, last: Int): ToggleButtonShapes = when (index) {
     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
     last -> ButtonGroupDefaults.connectedTrailingButtonShapes()
     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+}
+
+/**
+ * ButtonGroup keeps the incoming min width when it measures its overflow menu, so a group given an
+ * exact width (a full-span grid item, fillMaxWidth) crashed once its buttons didn't fit. It gets
+ * min 0 here and is placed at the start of the space it was given; the max, which its weights
+ * fill, is unchanged.
+ */
+private fun Modifier.noMinWidth() = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0))
+    val width = placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+    layout(width, placeable.height) { placeable.place(0, 0) }
 }

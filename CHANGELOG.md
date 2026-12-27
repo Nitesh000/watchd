@@ -4,6 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.23] - versionCode 35
+
+### Fixed
+- The Watchlist page could crash on narrower phones, or with big numbers or large text: the list toggle at the top didn't fit, and Material's button group threw instead of making room. Every segmented toggle in the app is fixed. The selected button now takes the room the others leave and its label shrinks to fit, so options never hide in a menu.
+
+### Changed
+- Bottom bar icons animate themselves when you pick a tab: the play button slides into its circle, the TV drops in and its screen switches on, the tomoe swirl into place, and the profile's shoulders rise as the head bobs up. They stay still with motion turned off.
+
+### Behind the scenes
+- A layout stress test runs on every build. It tries the shared controls at phone widths from 280 to 600 dp, text up to 200% and counts up to 99,999, so this kind of crash fails a test before release. Releases also include the file that decodes crash reports.
+
 ## [0.6.22] - versionCode 34
 
 Crash fixes, the right list for shows you're watching, and a proper list button.

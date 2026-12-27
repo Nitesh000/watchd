@@ -57,6 +57,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.watchd.core.designsystem.icon.NavGlyph
+import app.watchd.core.designsystem.theme.LocalMotionLevel
+import app.watchd.core.designsystem.theme.MotionLevel
 
 /** Height of the floating navigation pill. */
 val FloatingNavHeight = 64.dp
@@ -113,7 +116,13 @@ fun Modifier.emberGlow(): Modifier {
 }
 
 @Immutable
-data class FloatingNavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
+/** [glyph], when set, animates the selected icon's own parts as its tab is picked. */
+data class FloatingNavItem(
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val glyph: NavGlyph? = null,
+)
 
 /**
  * A floating pill navigation bar. It sits over the content instead of taking layout space, so
@@ -193,12 +202,7 @@ private fun RowScope.NavPill(item: FloatingNavItem, selected: Boolean, onClick: 
             ),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = if (selected) item.selectedIcon else item.icon,
-                contentDescription = item.label,
-                tint = tint,
-                modifier = Modifier.size(24.dp),
-            )
+            TabIcon(item, selected, tint)
             AnimatedVisibility(
                 visible = selected,
                 enter = expandHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
@@ -214,6 +218,29 @@ private fun RowScope.NavPill(item: FloatingNavItem, selected: Boolean, onClick: 
                 )
             }
         }
+    }
+}
+
+/**
+ * Outline when not selected. Selected, the filled icon, which animates itself when you've just
+ * picked the tab (not when the bar first appears, and not with motion off).
+ */
+@Composable
+private fun TabIcon(item: FloatingNavItem, selected: Boolean, tint: Color) {
+    val glyph = item.glyph
+    val moves = LocalMotionLevel.current != MotionLevel.Off
+    // Selected when the bar appeared: shown at rest. Once it's been unselected, picking it animates.
+    val wasUnselected = remember { BooleanArray(1) { !selected } }
+    if (!selected) wasUnselected[0] = true
+    if (selected && glyph != null) {
+        NavGlyphIcon(glyph, tint, item.label, animate = moves && wasUnselected[0])
+    } else {
+        Icon(
+            imageVector = if (selected) item.selectedIcon else item.icon,
+            contentDescription = item.label,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 

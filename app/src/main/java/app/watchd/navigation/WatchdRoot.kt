@@ -70,6 +70,7 @@ import app.watchd.core.designsystem.component.LocalSharedTransitionScope
 import app.watchd.core.designsystem.component.emberGlow
 import app.watchd.core.designsystem.component.hideOnScroll
 import app.watchd.core.designsystem.component.rememberNavScrollBehavior
+import app.watchd.core.designsystem.icon.NavGlyph
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.model.MediaItem
@@ -127,22 +128,39 @@ private enum class TopLevel(
     @StringRes val label: Int,
     val selectedIcon: ImageVector,
     val icon: ImageVector,
+    val glyph: NavGlyph,
 ) {
-    Continue(ContinueRoute, ContinueRoute::class, R.string.tab_continue, Symbols.PlayCircleFilled, Symbols.PlayCircle),
+    Continue(
+        ContinueRoute,
+        ContinueRoute::class,
+        R.string.tab_continue,
+        Symbols.PlayCircleFilled,
+        Symbols.PlayCircle,
+        NavGlyph.Play,
+    ),
     MoviesTv(
         MoviesTvRoute,
         MoviesTvRoute::class,
         R.string.tab_movies_tv,
         WatchdSymbols.TelevisionFilled,
         WatchdSymbols.Television,
+        NavGlyph.Television,
     ),
-    Anime(AnimeRoute, AnimeRoute::class, R.string.tab_anime, WatchdSymbols.TomoeFilled, WatchdSymbols.Tomoe),
+    Anime(
+        AnimeRoute,
+        AnimeRoute::class,
+        R.string.tab_anime,
+        WatchdSymbols.TomoeFilled,
+        WatchdSymbols.Tomoe,
+        NavGlyph.Tomoe,
+    ),
     Profile(
         ProfileRoute,
         ProfileRoute::class,
         R.string.tab_profile,
         Symbols.AccountCircleFilled,
         Symbols.AccountCircle,
+        NavGlyph.Person,
     ),
 }
 
@@ -366,7 +384,7 @@ private fun MainTabs(
     val selected = tabs.indexOfFirst { tab ->
         destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
     }
-    val navItems = tabs.map { FloatingNavItem(stringResource(it.label), it.icon, it.selectedIcon) }
+    val navItems = tabs.map { FloatingNavItem(stringResource(it.label), it.icon, it.selectedIcon, it.glyph) }
     // A tab hidden in Settings while it's open: go back to Continue.
     LaunchedEffect(tabs, destination) {
         val hidden = TopLevel.entries - tabs.toSet()

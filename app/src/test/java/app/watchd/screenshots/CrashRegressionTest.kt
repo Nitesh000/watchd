@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -24,11 +28,13 @@ import androidx.compose.ui.unit.dp
 import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.watchlist.WatchKind
 import app.watchd.core.data.watchlist.WatchlistEntry
+import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.ScheduleRow
 import app.watchd.core.designsystem.component.ScheduleTopBar
 import app.watchd.core.designsystem.component.SelectedDayDock
 import app.watchd.core.designsystem.component.groupedShape
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
+import app.watchd.feature.lists.icon
 import app.watchd.feature.watchlist.WatchlistActions
 import app.watchd.feature.watchlist.WatchlistFilter
 import app.watchd.feature.watchlist.WatchlistGrid
@@ -150,6 +156,41 @@ class CrashRegressionTest {
         }
         compose.mainClock.advanceTimeBy(FRAMES * 4)
         compose.onRoot().captureRoboImage("screenshots/crash_schedule.png")
+    }
+
+    /**
+     * The 0.6.22 crash on a phone: a full-width grid item gives the toggle min = max width, and when
+     * its buttons don't fit, Material's overflow measured the menu with max < min.
+     */
+    @Test
+    @Config(qualifiers = "w300dp-h700dp-xxhdpi")
+    fun listToggleThatDoesNotFitInAGridRow() {
+        val statuses = WatchStatus.entries
+        compose.setContent {
+            AppFrame {
+                var selected by remember { mutableIntStateOf(0) }
+                LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().testTag("grid")) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PillToggle(
+                            options = statuses.map { "${it.name} 12345" },
+                            selectedIndex = selected,
+                            onSelect = { selected = it },
+                            icons = statuses.map { it.icon() },
+                        )
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PillToggle(
+                            options = statuses.map { "${it.name} 12345" },
+                            selectedIndex = selected,
+                            onSelect = { selected = it },
+                            fill = true,
+                        )
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(FRAMES)
+        compose.onRoot().captureRoboImage("screenshots/crash_toggle_overflow.png")
     }
 
     private companion object {

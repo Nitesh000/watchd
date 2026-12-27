@@ -1,0 +1,3 @@
+- Fixed a crash on the Watchlist page on narrower phones or with large text
+- List toggles always fit now, nothing hidden in a menu
+- Bottom bar icons animate when you pick a tab: play slides in, the TV switches on, the tomoe swirl, your profile bobs up
