@@ -4,6 +4,21 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.22] - versionCode 34
+
+Crash fixes, the right list for shows you're watching, and a proper list button.
+
+### Fixed
+- The airing schedule could crash after scrolling up and down: AniList sometimes sent the same airing on two pages, and the list can't hold one twice. Pages now come in a fixed order and repeats are dropped.
+- Scrolling the watchlist row on Continue could crash once two titles you'd added yourself were on screen together.
+- Shows you're part way through no longer show as Planning because they're on your Trakt watchlist. 0.6.20 put watched titles on that list with recent dates, and those beat your watch history; now a play always moves a title brought in from Trakt on to Watching or Completed. Lists you chose yourself stay as they are.
+- Profile › Watchlist shows your lists, not an old copy of the Trakt watchlist.
+- The schedule header's corners can no longer spring below zero.
+
+### Changed
+- The list button on title pages is a Material 3 Expressive menu button: tonal like Mark all watched beside it, the same size, with the list's icon and a chevron. Button labels shrink to fit rather than being cut off.
+- "Offer to share crash details" (Settings › Privacy) now works: after a crash, Watchd asks once whether to share what went wrong, through the share sheet. Nothing is sent unless you choose to.
+
 ## [0.6.21] - versionCode 33
 
 Your own lists for movies and shows, Restore from backup, and Export everything.

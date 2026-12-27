@@ -48,9 +48,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.designsystem.component.ActionLabel
 import app.watchd.core.designsystem.component.DetailActionHeight
 import app.watchd.core.designsystem.component.asButtonShapes
 import app.watchd.core.designsystem.icon.Symbols
@@ -163,12 +163,7 @@ internal fun SeriesWatchedButton(
                     } else {
                         R.string.title_mark_series
                     }
-                    Text(
-                        stringResource(label),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ActionLabel(stringResource(label))
                 }
             }
         }

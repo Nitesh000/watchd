@@ -71,7 +71,7 @@ object AniListQueries {
         query (${'$'}from: Int, ${'$'}to: Int, ${'$'}page: Int) {
           page: Page(page: ${'$'}page, perPage: 50) {
             pageInfo { hasNextPage currentPage }
-            airingSchedules(airingAt_greater: ${'$'}from, airingAt_lesser: ${'$'}to, sort: TIME) {
+            airingSchedules(airingAt_greater: ${'$'}from, airingAt_lesser: ${'$'}to, sort: [TIME, ID]) {
               id episode airingAt
               media { id idMal isAdult title { romaji english userPreferred } coverImage { large color } format popularity }
             }
@@ -84,7 +84,7 @@ object AniListQueries {
         query (${'$'}ids: [Int], ${'$'}from: Int, ${'$'}to: Int, ${'$'}page: Int) {
           page: Page(page: ${'$'}page, perPage: 50) {
             pageInfo { hasNextPage currentPage }
-            airingSchedules(mediaId_in: ${'$'}ids, airingAt_greater: ${'$'}from, airingAt_lesser: ${'$'}to, sort: TIME) {
+            airingSchedules(mediaId_in: ${'$'}ids, airingAt_greater: ${'$'}from, airingAt_lesser: ${'$'}to, sort: [TIME, ID]) {
               id episode airingAt
               media { id idMal isAdult title { romaji english userPreferred } coverImage { large color } format popularity }
             }

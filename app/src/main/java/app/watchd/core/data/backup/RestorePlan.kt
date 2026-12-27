@@ -116,7 +116,8 @@ private fun listChanges(
             title = item.title,
             year = item.year,
             status = WatchStatus.Planning.name,
-            manual = true,
+            // Brought back from the Trakt watchlist, so your watch history can still move it on.
+            manual = false,
             addedAt = at,
             updatedAt = at,
         )

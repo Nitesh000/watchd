@@ -63,7 +63,7 @@ data class UserSettings(
     val hideAdult: Boolean = true,
     val spoilerSafe: Boolean = false,
     val showSpecials: Boolean = false,
-    val crashReportsOptIn: Boolean = false,
+    val crashReportsOptIn: Boolean = true,
     /** Poster grid columns; 0 picks a count from the screen width. */
     val gridColumns: Int = 0,
     val posterTitle: PosterTitle = PosterTitle.Below,

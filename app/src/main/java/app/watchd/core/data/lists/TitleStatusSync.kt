@@ -108,6 +108,7 @@ internal fun statusChanges(
     shows: List<WatchedShowInfo>,
     traktWatchlist: List<WatchlistEntity>,
 ): List<TitleStatusEntity> {
+    val existing = withImportsAsAuto(existing, traktWatchlist)
     val out = LinkedHashMap<Pair<String, Long>, TitleStatusEntity>()
     movies.forEach { row ->
         val old = existing[StatusTitle.MOVIE to row.tmdbId]
@@ -117,6 +118,13 @@ internal fun statusChanges(
     val showInfo = shows.mapNotNull { info -> info.show.ids.tmdb?.let { it to info } }.toMap()
     episodes.forEach { row ->
         val next = showChange(existing[StatusTitle.SHOW to row.tmdbId], row, showInfo[row.tmdbId])
+        if (next != null) out[next.type to next.tmdbId] = next
+    }
+    // Trakt's watched shows are complete, while the history on the phone only goes back so far:
+    // a show you're part way through counts as Watching even if its plays aren't on the phone.
+    val inHistory = episodes.mapTo(HashSet()) { it.tmdbId }
+    showInfo.filterKeys { it !in inHistory }.forEach { (tmdb, info) ->
+        val next = showChange(existing[StatusTitle.SHOW to tmdb], info.toRow(tmdb), info)
         if (next != null) out[next.type to next.tmdbId] = next
     }
     traktWatchlist.forEach { item ->
@@ -139,16 +147,47 @@ private fun showChange(old: TitleStatusEntity?, row: WatchedTitleRow, info: Watc
     return decide(old, title, if (finished) WatchStatus.Completed else WatchStatus.Watching, row.watchedAt)
 }
 
-private fun WatchlistEntity.toPlanning(tmdb: Long): TitleStatusEntity {
-    val at = listedAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L
-    return merge(
-        null,
-        StatusTitle(type, tmdb, title, traktId, year, posterPath),
-        WatchStatus.Planning,
-        manual = true,
-        at = at,
-    )
+/**
+ * A title from the Trakt watchlist is Planning until you watch it: not a choice of yours, so your
+ * watch history moves it on (0.6.20 put titles you'd watched on the Trakt watchlist, with later dates).
+ */
+private fun WatchlistEntity.toPlanning(tmdb: Long): TitleStatusEntity = merge(
+    null,
+    StatusTitle(type, tmdb, title, traktId?.takeIf { it > 0 }, year, posterPath),
+    WatchStatus.Planning,
+    manual = false,
+    at = listedMillis(),
+)
+
+private fun WatchlistEntity.listedMillis(): Long =
+    listedAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L
+
+/**
+ * 0.6.21 saved titles brought in from the Trakt watchlist as if you had chosen Planning. Such a
+ * row is still exactly as it came in (Planning, dated the moment it was listed on Trakt), so it is
+ * treated as brought in, not chosen, and your watch history can move it on.
+ */
+private fun withImportsAsAuto(
+    existing: Map<Pair<String, Long>, TitleStatusEntity>,
+    traktWatchlist: List<WatchlistEntity>,
+): Map<Pair<String, Long>, TitleStatusEntity> {
+    val listed = traktWatchlist.mapNotNull { e -> e.tmdbId?.let { (e.type to it) to e.listedMillis() } }.toMap()
+    if (listed.isEmpty()) return existing
+    return existing.mapValues { (key, row) ->
+        val imported = row.manual && row.status == WatchStatus.Planning.name && listed[key] == row.updatedAt
+        if (imported) row.copy(manual = false) else row
+    }
 }
+
+private fun WatchedShowInfo.toRow(tmdb: Long) = WatchedTitleRow(
+    tmdbId = tmdb,
+    traktId = show.ids.trakt,
+    imdbId = show.ids.imdb,
+    title = show.title.orEmpty(),
+    year = show.year,
+    watchedAt = lastWatchedAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L,
+    episodes = 0,
+)
 
 /** The new row for a watched title, or null to leave [old] as it is. */
 private fun decide(
@@ -165,8 +204,10 @@ private fun decide(
     }
     if (old.status == status.name) return null
     val finishing = !old.manual && old.status == WatchStatus.Watching.name && status == WatchStatus.Completed
+    // Planning that came from the Trakt watchlist ends as soon as there's a play.
+    val started = !old.manual && old.status == WatchStatus.Planning.name
     // A status you chose, or one set after the latest play, stays until you watch something newer.
-    if (!finishing && watchedAt <= old.updatedAt) return null
+    if (!finishing && !started && watchedAt <= old.updatedAt) return null
     return merge(old, title, status, manual = false, at = maxOf(watchedAt, old.updatedAt))
 }
 

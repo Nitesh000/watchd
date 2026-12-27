@@ -45,7 +45,7 @@ internal class FeedPager(
                 _feed.update { feed ->
                     val known = feed.items.map { it.id }.toSet()
                     feed.copy(
-                        items = feed.items + items.filter { it.id !in known },
+                        items = feed.items + items.filter { it.id !in known }.distinctBy { it.id },
                         page = current.page + 1,
                         hasMore = more,
                         loading = false,

@@ -1,0 +1,4 @@
+- Fixed crashes on the airing schedule and the Continue watchlist row
+- Shows you're watching no longer show as Planning
+- A cleaner list button on title pages, labels no longer cut off
+- After a crash, Watchd offers to share what went wrong (nothing is sent unless you choose)

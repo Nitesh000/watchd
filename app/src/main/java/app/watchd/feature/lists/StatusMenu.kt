@@ -1,10 +1,19 @@
 package app.watchd.feature.lists
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -17,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -24,7 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.lists.WatchStatus
-import app.watchd.core.designsystem.component.DetailToggle
+import app.watchd.core.designsystem.component.ActionLabel
+import app.watchd.core.designsystem.component.DetailActionHeight
+import app.watchd.core.designsystem.component.asButtonShapes
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 
@@ -41,7 +53,7 @@ fun WatchStatus.labelRes(): Int = when (this) {
 }
 
 fun WatchStatus.icon(): ImageVector = when (this) {
-    WatchStatus.Planning -> Symbols.BookmarkAdd
+    WatchStatus.Planning -> Symbols.BookmarkAdded
     WatchStatus.Watching -> Symbols.PlayArrow
     WatchStatus.Completed -> Symbols.TaskAlt
     WatchStatus.Paused -> TagSymbols.Pause
@@ -49,8 +61,9 @@ fun WatchStatus.icon(): ImageVector = when (this) {
 }
 
 /**
- * The list button on a movie or show page: shows where the title is ("Add to list" when it's on
- * none) and opens the five lists, plus Remove.
+ * The list button on a movie or show page, a Material 3 Expressive menu button: tonal like the
+ * actions beside it, filling its half of the row, with the list's icon and name and a chevron that
+ * turns while the menu is open. "Add to list" when the title is on none.
  */
 @Composable
 fun StatusToggle(
@@ -62,18 +75,43 @@ fun StatusToggle(
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
+    val turn by animateFloatAsState(
+        if (open) HALF_TURN else 0f,
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "statusChevron",
+    )
     Box(modifier) {
-        DetailToggle(
-            label = status?.label() ?: stringResource(R.string.list_add),
-            icon = status?.icon() ?: Symbols.BookmarkAdd,
-            checked = status != null,
+        FilledTonalButton(
             onClick = { open = true },
             enabled = enabled,
-            shapes = shapes,
-        )
+            shapes = shapes.asButtonShapes(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            contentPadding = PaddingValues(start = 16.dp, end = 12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = DetailActionHeight),
+        ) {
+            Icon(
+                status?.icon() ?: Symbols.BookmarkAdd,
+                contentDescription = null,
+                tint = if (status != null) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            ActionLabel(status?.label() ?: stringResource(R.string.list_add), Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                Symbols.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize).rotate(turn),
+            )
+        }
         StatusMenu(open, status, onDismiss = { open = false }, onSelect = onSelect, onRemove = onRemove)
     }
 }
+
+private const val HALF_TURN = 180f
 
 /** The five lists as a menu, the current one ticked; Remove shows once the title is on a list. */
 @Composable

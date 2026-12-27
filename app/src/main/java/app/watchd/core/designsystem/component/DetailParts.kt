@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.watchd.R
 
 /** The detail pages' action buttons: one height everywhere. */
@@ -173,5 +175,28 @@ fun ToggleButtonShapes.asButtonShapes(): ButtonShapes = ButtonShapes(shape = sha
 private fun RowScope.ActionContent(label: String, icon: ImageVector) {
     Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    ActionLabel(label)
 }
+
+/**
+ * A button label that always fits on one line: at large font scales or in a narrow half-row it
+ * steps down in size rather than being cut off.
+ */
+@Composable
+fun ActionLabel(label: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.labelLarge
+    Text(
+        label,
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = MIN_LABEL_SIZE,
+            maxFontSize = style.fontSize,
+            stepSize = 0.5.sp,
+        ),
+        modifier = modifier,
+    )
+}
+
+private val MIN_LABEL_SIZE = 11.sp

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import app.watchd.core.backup.BackupScheduler
+import app.watchd.core.crash.CrashLog
 import app.watchd.core.sync.SyncScheduler
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -40,6 +41,7 @@ class WatchdApp :
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         syncScheduler.start()
         backupScheduler.start()
         // The watch streak is gone; drop the AniList activity days it cached.

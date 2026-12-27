@@ -260,7 +260,7 @@ internal fun ContinueContent(
                             contentPadding = PaddingValues(horizontal = ScreenGutter),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(state.watchlist, key = { "${it.type}-${it.traktId}" }) { item ->
+                            items(state.watchlist, key = { "${it.type}-${it.tmdbId ?: "t${it.traktId}"}" }) { item ->
                                 val media = item.toMediaItem()
                                 val shared = media?.let { sharedPoster(posterKey(it.type.name, it.tmdbId), "planned") }
                                 PosterCard(

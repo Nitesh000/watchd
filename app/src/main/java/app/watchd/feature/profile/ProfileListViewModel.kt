@@ -8,7 +8,7 @@ import androidx.navigation.toRoute
 import app.watchd.R
 import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.progress.PosterResolver
-import app.watchd.core.database.ProgressDao
+import app.watchd.core.database.lists.TitleStatusDao
 import app.watchd.core.sync.SyncScheduler
 import app.watchd.navigation.ProfileListRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,7 +35,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 class ProfileListViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     history: HistoryRepository,
-    progressDao: ProgressDao,
+    lists: TitleStatusDao,
     posters: PosterResolver,
     private val sync: SyncScheduler,
 ) : ViewModel() {
@@ -48,7 +48,7 @@ class ProfileListViewModel @Inject constructor(
     private val titles: Flow<List<ProfileTitle>> = when (list) {
         ProfileList.Shows -> history.history.map(::latestShows)
         ProfileList.Movies -> history.history.map(::latestMovies)
-        ProfileList.Watchlist -> progressDao.watchlist().map { rows ->
+        ProfileList.Watchlist -> lists.planning().map { rows ->
             rows.filter { it.tmdbId != null }.map { it.toProfileTitle() }
         }
     }

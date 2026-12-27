@@ -233,7 +233,7 @@ class AnimeRepository @Inject constructor(
                 page++
             }
             all
-        }
+        }.distinctBy { it.scheduleId }
 
     /** Episodes airing between [from] and [to], across up to [maxPages] pages of 50. */
     suspend fun airing(from: Instant, to: Instant, includeAdult: Boolean, maxPages: Int = 4): List<AiringEntry> {
@@ -257,7 +257,8 @@ class AnimeRepository @Inject constructor(
             hasNext = data?.pageInfo?.hasNextPage == true
             page++
         }
-        return all
+        // Pages can repeat an airing when the schedule shifts between requests; lists key on its id.
+        return all.distinctBy { it.scheduleId }
     }
 }
 

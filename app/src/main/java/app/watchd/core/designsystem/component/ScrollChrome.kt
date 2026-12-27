@@ -117,12 +117,15 @@ fun PinnedHeader(
         motion.defaultEffectsSpec(),
         label = "pinnedColor",
     )
+    // The spatial spring overshoots on its way back to 0, and a negative corner or shadow crashes
+    // drawing ("Corner size in Px can't be negative"), so both are clamped at 0.
     val corner by animateDpAsState(if (covered) 28.dp else 0.dp, motion.defaultSpatialSpec(), label = "pinnedCorner")
     val shadow by animateDpAsState(if (covered) 6.dp else 0.dp, motion.defaultEffectsSpec(), label = "pinnedShadow")
+    val safeCorner = corner.coerceAtLeast(0.dp)
     Surface(
         color = color,
-        shape = RoundedCornerShape(bottomStart = corner, bottomEnd = corner),
-        shadowElevation = shadow,
+        shape = RoundedCornerShape(bottomStart = safeCorner, bottomEnd = safeCorner),
+        shadowElevation = shadow.coerceAtLeast(0.dp),
         modifier = modifier,
     ) {
         Column(Modifier.padding(bottom = 4.dp), content = content)

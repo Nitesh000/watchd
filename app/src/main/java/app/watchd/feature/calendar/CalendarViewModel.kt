@@ -76,6 +76,8 @@ class CalendarViewModel @Inject constructor(
         }
         val zone = ZoneId.systemDefault()
         (shows.map { it.toAiring() } + animeList.filter { it.aniListId !in onTrakt })
+            // The list keys on each airing: a repeat would crash it.
+            .distinctBy { it.key }
             .sortedBy { it.airsAt }
             .groupBy { it.airsAt.atZone(zone).toLocalDate() }
             .map { (date, airings) -> CalendarDay(date, airings) }

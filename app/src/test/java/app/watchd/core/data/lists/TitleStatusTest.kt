@@ -111,10 +111,57 @@ class TitleStatusTest {
         assertThat(out.getValue("movie" to 6L).status).isEqualTo("Completed")
         val planned = out.getValue("show" to 7L)
         assertThat(planned.status).isEqualTo("Planning")
-        assertThat(planned.manual).isTrue()
+        assertThat(planned.manual).isFalse()
         assertThat(planned.posterPath).isEqualTo("/p.jpg")
         assertThat(planned.addedAt).isEqualTo(1_767_323_045_000)
         assertThat(out).hasSize(2)
+    }
+
+    private val listedAt = "2026-11-20T10:00:00Z"
+    private val listedMillis = 1_795_168_800_000L
+
+    private fun onTraktWatchlist(type: String, tmdb: Long) =
+        WatchlistEntity(type, tmdb + 100, "W$tmdb", 2008, tmdb, null, listedAt)
+
+    @Test fun `a show you're part way through is Watching even though it's on the Trakt watchlist`() {
+        // The Mentalist: put on the Trakt watchlist after it was started, plays older than the phone's history.
+        val imported = status("show", 1, WatchStatus.Planning, manual = true, updatedAt = listedMillis)
+            .copy(addedAt = listedMillis)
+        val out = changes(
+            existing = listOf(imported),
+            shows = listOf(show(1, finished = false)),
+            watchlist = listOf(onTraktWatchlist("show", 1)),
+        )
+        assertThat(out.getValue("show" to 1L).status).isEqualTo("Watching")
+    }
+
+    @Test fun `a new title from the Trakt watchlist that you've started comes in as Watching`() {
+        val out = changes(shows = listOf(show(2, finished = false)), watchlist = listOf(onTraktWatchlist("show", 2)))
+        assertThat(out.getValue("show" to 2L).status).isEqualTo("Watching")
+    }
+
+    @Test fun `a show Trakt counts as finished is Completed, not Planning`() {
+        val imported = status("show", 3, WatchStatus.Planning, manual = true, updatedAt = listedMillis)
+        val out =
+            changes(
+                listOf(imported),
+                shows = listOf(show(3, finished = true)),
+                watchlist = listOf(onTraktWatchlist("show", 3)),
+            )
+        assertThat(out.getValue("show" to 3L).status).isEqualTo("Completed")
+    }
+
+    @Test fun `Planning you chose yourself after watching stays`() {
+        // Set on the title page (a rewatch plan), not brought in from Trakt.
+        val chosen = status("movie", 4, WatchStatus.Planning, manual = true, updatedAt = listedMillis + 12_345)
+        val out =
+            changes(listOf(chosen), movies = listOf(row(4, 500)), watchlist = listOf(onTraktWatchlist("movie", 4)))
+        assertThat(out).doesNotContainKey("movie" to 4L)
+    }
+
+    @Test fun `a status you chose isn't touched by Trakt's watched shows`() {
+        val paused = status("show", 5, WatchStatus.Paused, manual = true, updatedAt = 9_000)
+        assertThat(changes(listOf(paused), shows = listOf(show(5, finished = false)))).doesNotContainKey("show" to 5L)
     }
 
     @Test fun `merge keeps ids and dates it already had`() {

@@ -22,6 +22,7 @@ import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.haptics.WatchdHaptics
 import app.watchd.core.designsystem.theme.WatchdTheme
+import app.watchd.feature.crash.CrashPrompt
 import app.watchd.navigation.DeepLink
 import app.watchd.navigation.WatchdRoot
 import dagger.hilt.android.AndroidEntryPoint
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
                             showAnime = settings.animeTabVisible,
                             deepLinks = deepLinks.receiveAsFlow(),
                         )
+                        CrashPrompt(enabled = settings.crashReportsOptIn)
                     }
                 }
             }
