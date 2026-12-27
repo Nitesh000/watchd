@@ -56,6 +56,7 @@ import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.show
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
@@ -189,7 +190,7 @@ internal fun ContinueContent(
                         options = ContinueFilter.entries.map { stringResource(it.label()) },
                         selectedIndex = state.filter.ordinal,
                         onSelect = { onFilter(ContinueFilter.entries[it]) },
-                        icons = listOf(TagSymbols.Apps, Symbols.Movie, Symbols.AutoAwesome),
+                        icons = listOf(TagSymbols.Apps, WatchdSymbols.Television, WatchdSymbols.Tomoe),
                     )
                 }
             }

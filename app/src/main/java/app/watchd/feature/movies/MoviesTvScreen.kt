@@ -43,6 +43,7 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.feature.quick.LocalQuickActions
@@ -127,7 +128,7 @@ internal fun MoviesTvHome(
                         ),
                         selectedIndex = MediaType.entries.indexOf(type),
                         onSelect = { onType(MediaType.entries[it]) },
-                        icons = listOf(Symbols.Movie, Symbols.Tv),
+                        icons = listOf(Symbols.Movie, WatchdSymbols.Television),
                     )
                 }
             }

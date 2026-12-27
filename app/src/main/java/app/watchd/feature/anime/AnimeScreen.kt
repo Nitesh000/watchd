@@ -51,6 +51,7 @@ import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.model.AnimeItem
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
@@ -105,7 +106,7 @@ fun AnimeScreen(
                             options = listOf(stringResource(R.string.tab_anime), stringResource(R.string.tab_manga)),
                             selectedIndex = if (manga) 1 else 0,
                             onSelect = { mangaSelected = it == 1 },
-                            icons = listOf(Symbols.AutoAwesome, TagSymbols.MenuBook),
+                            icons = listOf(WatchdSymbols.Tomoe, TagSymbols.MenuBook),
                         )
                     }
                 }

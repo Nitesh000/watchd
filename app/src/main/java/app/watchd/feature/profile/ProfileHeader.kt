@@ -53,6 +53,7 @@ import app.watchd.R
 import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import coil3.compose.AsyncImage
 
 private val BANNER_HEIGHT = 196.dp
@@ -250,7 +251,7 @@ internal fun ProfileActions(
         ActionButton(TagSymbols.Groups, stringResource(R.string.social_community), onOpenCommunity)
         when {
             aniListSignedIn -> FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onOpenLibrary) {
-                Icon(Symbols.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Icon(WatchdSymbols.Tomoe, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.profile_anilist_lists))
             }

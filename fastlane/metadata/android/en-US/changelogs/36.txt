@@ -1,0 +1,2 @@
+- The selected option in filters is centred again
+- The TV and tomoe icons from the bottom bar now appear everywhere Movies & TV and Anime do

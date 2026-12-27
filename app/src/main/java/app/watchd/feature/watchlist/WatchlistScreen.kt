@@ -51,6 +51,7 @@ import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.feature.lists.icon
 import app.watchd.feature.lists.label
 import app.watchd.feature.quick.LocalQuickActions
@@ -264,8 +265,8 @@ private val WatchlistFilter.icon
     get() = when (this) {
         WatchlistFilter.All -> TagSymbols.Apps
         WatchlistFilter.Movies -> Symbols.Movie
-        WatchlistFilter.Shows -> Symbols.Tv
-        WatchlistFilter.Anime -> Symbols.AutoAwesome
+        WatchlistFilter.Shows -> WatchdSymbols.Television
+        WatchlistFilter.Anime -> WatchdSymbols.Tomoe
         WatchlistFilter.Manga -> TagSymbols.MenuBook
     }
 

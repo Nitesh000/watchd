@@ -4,6 +4,14 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.24] - versionCode 36
+
+### Fixed
+- The selected option in segmented toggles (Continue's filter, the Watchlist's lists and kinds) is centred again. 0.6.23 gave its label a fixed width, which pushed short labels such as "Anime" to the left.
+
+### Changed
+- The bottom bar's icons are used everywhere they mean the same thing: the TV for Movies & TV and shows, the tomoe for anime. That covers Continue's filter, the Watchlist's kinds, the Anime/Manga switch, the Movies/TV switch, your library and Profile's AniList lists button.
+
 ## [0.6.23] - versionCode 35
 
 ### Fixed

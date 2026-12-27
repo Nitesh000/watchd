@@ -141,7 +141,7 @@ private fun CollapsingGroup(
                     ) {
                         SegmentLabel(
                             options[index],
-                            Modifier.padding(start = ToggleButtonDefaults.IconSpacing).width(labelWidth),
+                            Modifier.padding(start = ToggleButtonDefaults.IconSpacing).widthIn(max = labelWidth),
                         )
                     }
                 }
