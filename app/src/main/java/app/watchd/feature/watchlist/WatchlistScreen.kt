@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.watchlist.WatchKind
 import app.watchd.core.data.watchlist.WatchlistEntry
 import app.watchd.core.designsystem.component.BrowseTopBar
@@ -50,14 +51,16 @@ import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.feature.lists.icon
+import app.watchd.feature.lists.label
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
 
 private const val SKELETONS = 9
 
 /**
- * Everything you plan to watch or read, in one place: your Trakt watchlist and your AniList
- * Planning lists. Filter by kind, sort, pull to refresh, remove with Undo, and add more from search.
+ * Your lists in one place: movies and shows from Watchd's own lists, anime and manga from AniList.
+ * Pick a list (Planning is the watchlist), filter by kind, sort, pull to refresh, remove with Undo.
  */
 @Composable
 fun WatchlistScreen(
@@ -107,19 +110,31 @@ fun WatchlistScreen(
             modifier = Modifier.fillMaxSize(),
             indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
         ) {
-            WatchlistGrid(state, padding, onOpen, viewModel::setFilter, viewModel::remove)
+            WatchlistGrid(
+                state,
+                padding,
+                onOpen,
+                WatchlistActions(viewModel::setStatus, viewModel::setFilter, viewModel::remove),
+            )
         }
     }
 }
+
+internal class WatchlistActions(
+    val onStatus: (WatchStatus) -> Unit = {},
+    val onFilter: (WatchlistFilter) -> Unit = {},
+    val onRemove: (WatchlistEntry) -> Unit = {},
+)
 
 @Composable
 internal fun WatchlistGrid(
     state: WatchlistUiState,
     padding: PaddingValues,
     onOpen: (WatchlistEntry) -> Unit,
-    onFilter: (WatchlistFilter) -> Unit,
-    onRemove: (WatchlistEntry) -> Unit,
+    actions: WatchlistActions,
 ) {
+    val onFilter = actions.onFilter
+    val onRemove = actions.onRemove
     val quick = LocalQuickActions.current
     LazyVerticalGrid(
         columns = catalogCells(),
@@ -134,6 +149,24 @@ internal fun WatchlistGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        item(key = "lists", span = { GridItemSpan(maxLineSpan) }) {
+            PillToggle(
+                options = WatchStatus.entries.map { "${it.label()} ${state.statusCounts[it] ?: 0}" },
+                selectedIndex = WatchStatus.entries.indexOf(state.status),
+                onSelect = { actions.onStatus(WatchStatus.entries[it]) },
+                icons = WatchStatus.entries.map { it.icon() },
+            )
+        }
+        if (state.traktFull) {
+            item(key = "trakt-full", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.watchlist_trakt_full),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
         if (state.filters.size > 2) {
             item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.padding(bottom = 4.dp)) {
@@ -165,24 +198,34 @@ internal fun WatchlistGrid(
                     onClick = { onOpen(entry) },
                     onLongClick = { quick(entry.quickTarget()) },
                     subtitle = listOfNotNull(stringResource(entry.kind.label), entry.year).joinToString(" · "),
-                    badge = {
-                        FilledTonalIconButton(
-                            onClick = { onRemove(entry) },
-                            shapes = IconButtonDefaults.shapes(),
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                Symbols.BookmarkRemove,
-                                contentDescription = stringResource(R.string.watchlist_remove, entry.title),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                    // Removing an anime deletes its AniList entry, progress and all: only offered for Planning.
+                    badge = if (entry.kind.ownList || entry.status == WatchStatus.Planning) {
+                        { RemoveBadge(entry, onRemove) }
+                    } else {
+                        null
                     },
                 )
             }
         }
     }
 }
+
+@Composable
+private fun RemoveBadge(entry: WatchlistEntry, onRemove: (WatchlistEntry) -> Unit) {
+    FilledTonalIconButton(
+        onClick = { onRemove(entry) },
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(32.dp),
+    ) {
+        Icon(
+            Symbols.BookmarkRemove,
+            contentDescription = stringResource(R.string.watchlist_remove, entry.title),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+private val WatchKind.ownList: Boolean get() = this == WatchKind.Movie || this == WatchKind.Show
 
 @Composable
 private fun SortMenu(sort: WatchlistSort, onSort: (WatchlistSort) -> Unit) {

@@ -73,6 +73,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 interface WidgetEntryPoint {
     fun progressDao(): ProgressDao
+    fun titleStatusDao(): app.watchd.core.database.lists.TitleStatusDao
     fun historyDao(): HistoryDao
     fun progressRepository(): ProgressRepository
     fun settingsRepository(): SettingsRepository

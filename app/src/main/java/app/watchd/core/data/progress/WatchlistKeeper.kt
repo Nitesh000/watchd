@@ -1,22 +1,14 @@
 package app.watchd.core.data.progress
 
-import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.data.lists.StatusTitle
+import app.watchd.core.data.lists.TitleStatusRepository
 import app.watchd.core.database.ProgressDao
-import app.watchd.core.database.WatchlistEntity
-import app.watchd.core.network.trakt.TraktApi
-import app.watchd.core.network.trakt.TraktIds
-import app.watchd.core.network.trakt.TraktSyncItems
-import app.watchd.core.network.trakt.TraktSyncMovie
-import app.watchd.core.network.trakt.TraktSyncShow
-import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.first
 
 /** What was just watched, for [WatchlistKeeper]. */
 data class WatchedTitle(
-    /** "movie" or "show", as in [WatchlistEntity.type]. */
+    /** "movie" or "show". */
     val type: String,
     val traktId: Long,
     val tmdbId: Long? = null,
@@ -26,59 +18,28 @@ data class WatchedTitle(
 )
 
 /**
- * Puts what you watch on your Trakt watchlist (Settings → Content, on by default).
- *
- * Trakt drops a title from the watchlist when you watch it, so this adds it back after every
- * watch, not only the first. It's best effort: a failure here never fails the watch itself.
+ * Moves what you watch along your lists: a movie to Completed, a show to Watching (and onto the
+ * Trakt watchlist), or Completed once [keep] is told it's [finished]. Without a TMDB id the next
+ * sync sets the status from your history instead.
  */
 @Singleton
 class WatchlistKeeper @Inject constructor(
-    private val trakt: TraktApi,
+    private val statuses: TitleStatusRepository,
     private val dao: ProgressDao,
-    private val settings: SettingsRepository,
-    private val clock: Clock,
 ) {
-    suspend fun keep(watched: WatchedTitle) {
-        if (!settings.settings.first().watchedToWatchlist) return
-        try {
-            val ids = TraktIds(trakt = watched.traktId, tmdb = watched.tmdbId)
-            trakt.addToWatchlist(
-                if (watched.type == MOVIE) {
-                    TraktSyncItems(movies = listOf(TraktSyncMovie(ids)))
-                } else {
-                    TraktSyncItems(shows = listOf(TraktSyncShow(ids)))
-                },
-            )
-            remember(watched)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
-            // The next sync reads the watchlist from Trakt anyway.
-        }
-    }
-
-    /** Shows it on the watchlist row right away, without waiting for the next sync. */
-    private suspend fun remember(watched: WatchedTitle) {
-        val title = watched.title?.takeIf { it.isNotBlank() } ?: return
-        if (dao.isOnWatchlistOnce(watched.type, watched.traktId)) return
-        val poster = watched.posterPath
-            ?: watched.tmdbId?.takeIf { watched.type != MOVIE }?.let { dao.cachedShowPoster(it) }
-        dao.insertWatchlist(
-            listOf(
-                WatchlistEntity(
-                    type = watched.type,
-                    traktId = watched.traktId,
-                    title = title,
-                    year = watched.year,
-                    tmdbId = watched.tmdbId,
-                    posterPath = poster,
-                    listedAt = clock.instant().toString(),
-                ),
+    suspend fun keep(watched: WatchedTitle, finished: Boolean = false) {
+        val tmdb = watched.tmdbId ?: return
+        val poster = watched.posterPath ?: dao.cachedShowPoster(tmdb).takeIf { watched.type != StatusTitle.MOVIE }
+        statuses.watched(
+            StatusTitle(
+                type = watched.type,
+                tmdbId = tmdb,
+                title = watched.title.orEmpty(),
+                traktId = watched.traktId,
+                year = watched.year,
+                posterPath = poster,
             ),
+            finished,
         )
-    }
-
-    private companion object {
-        const val MOVIE = "movie"
     }
 }

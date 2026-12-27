@@ -40,7 +40,6 @@ class SettingsRepository @Inject constructor(
     suspend fun setHideAdult(enabled: Boolean) = dataStore.edit { it[Keys.HideAdult] = enabled }
     suspend fun setSpoilerSafe(enabled: Boolean) = dataStore.edit { it[Keys.SpoilerSafe] = enabled }
     suspend fun setShowSpecials(enabled: Boolean) = dataStore.edit { it[Keys.Specials] = enabled }
-    suspend fun setWatchedToWatchlist(enabled: Boolean) = dataStore.edit { it[Keys.WatchedToWatchlist] = enabled }
     suspend fun setCrashReportsOptIn(enabled: Boolean) = dataStore.edit { it[Keys.CrashReports] = enabled }
 
     suspend fun setGridColumns(columns: Int) = dataStore.edit { it[Keys.GridColumns] = columns }
@@ -108,7 +107,6 @@ private fun Preferences.toSettings(): UserSettings {
         hideAdult = getOr(Keys.HideAdult, defaults.hideAdult),
         spoilerSafe = getOr(Keys.SpoilerSafe, defaults.spoilerSafe),
         showSpecials = getOr(Keys.Specials, defaults.showSpecials),
-        watchedToWatchlist = getOr(Keys.WatchedToWatchlist, defaults.watchedToWatchlist),
         crashReportsOptIn = getOr(Keys.CrashReports, defaults.crashReportsOptIn),
         gridColumns = getOr(Keys.GridColumns, defaults.gridColumns),
         posterTitle = enumOr(this[Keys.PosterTitle], defaults.posterTitle),
@@ -155,7 +153,6 @@ private object Keys {
     val HideAdult = booleanPreferencesKey("hide_adult")
     val SpoilerSafe = booleanPreferencesKey("spoiler_safe")
     val Specials = booleanPreferencesKey("show_specials")
-    val WatchedToWatchlist = booleanPreferencesKey("watched_to_watchlist")
     val CrashReports = booleanPreferencesKey("crash_reports_opt_in")
     val GridColumns = intPreferencesKey("grid_columns")
     val PosterTitle = stringPreferencesKey("poster_title")

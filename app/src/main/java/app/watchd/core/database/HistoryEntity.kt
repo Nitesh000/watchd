@@ -66,7 +66,29 @@ interface HistoryDao {
 
     @Query("DELETE FROM history WHERE type = :type AND tmdbId = :tmdbId")
     suspend fun deleteTitle(type: String, tmdbId: Long)
+
+    /**
+     * One row per movie ([type] "movie") or show ("episode"): its ids, latest play and, for shows,
+     * how many different regular-season episodes were watched.
+     */
+    @Query(
+        "SELECT tmdbId, MAX(traktId) AS traktId, MAX(imdbId) AS imdbId, MAX(title) AS title, MAX(year) AS year, " +
+            "MAX(watchedAt) AS watchedAt, COUNT(DISTINCT CASE WHEN season > 0 THEN season * 10000 + episode END) " +
+            "AS episodes FROM history WHERE type = :type AND tmdbId IS NOT NULL GROUP BY tmdbId",
+    )
+    suspend fun watchedTitles(type: String): List<WatchedTitleRow>
 }
+
+/** See [HistoryDao.watchedTitles]. */
+data class WatchedTitleRow(
+    val tmdbId: Long,
+    val traktId: Long?,
+    val imdbId: String?,
+    val title: String,
+    val year: Int?,
+    val watchedAt: Long,
+    val episodes: Int,
+)
 
 /** A title from the history with when it was last watched. */
 data class HistoryTitle(val type: String, val tmdbId: Long, val title: String, val year: Int?, val watchedAt: Long)

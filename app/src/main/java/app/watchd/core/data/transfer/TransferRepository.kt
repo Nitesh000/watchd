@@ -6,7 +6,6 @@ import app.watchd.core.data.animemap.AnimeMappingRepository
 import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.history.TYPE_EPISODE
 import app.watchd.core.data.history.TYPE_MOVIE
-import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.database.AnimeMappingDao
 import app.watchd.core.database.HistoryDao
 import app.watchd.core.network.trakt.TraktApi
@@ -44,7 +43,6 @@ class TransferRepository @Inject constructor(
     private val anime: AnimeRepository,
     private val json: Json,
     private val clock: Clock,
-    private val settings: SettingsRepository,
     private val scheduler: SyncScheduler,
 ) {
     suspend fun letterboxdCsv(zone: ZoneId = ZoneId.systemDefault(), onProgress: OnTransferProgress = {}): String {
@@ -129,11 +127,7 @@ class TransferRepository @Inject constructor(
                 )
             }
         }
-        val listed = watchlistSteps(
-            movies = resolved.filter { it.first.watchedDate != null }.map { it.second },
-            shows = emptyList(),
-        )
-        send(watched + rated + listed, onProgress, watchlistChanged = listed.isNotEmpty())
+        send(watched + rated, onProgress)
         return ImportResult(resolved.size, notFound)
     }
 
@@ -161,13 +155,10 @@ class TransferRepository @Inject constructor(
                 else -> notFound += entry.title.ifEmpty { "MAL ${entry.malId}" }
             }
         }
-        val listed = watchlistSteps(movies = movies.map { it.ids }, shows = shows.map { it.ids })
         send(
             shows.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(shows = it)) } } +
-                movies.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(movies = it)) } } +
-                listed,
+                movies.chunked(SYNC_CHUNK).map { suspend { trakt.addToHistory(TraktSyncItems(movies = it)) } },
             onProgress,
-            watchlistChanged = listed.isNotEmpty(),
         )
         return ImportResult(shows.size + movies.size, notFound)
     }
@@ -175,8 +166,6 @@ class TransferRepository @Inject constructor(
     /** Sends a Bingers export to Trakt: history, ratings, watchlist and favourites. */
     suspend fun importBingers(export: BingersExport, onProgress: OnTransferProgress = {}): ImportResult {
         val plan = Bingers.plan(export)
-        val listed =
-            watchlistSteps(movies = plan.historyMovies.map { it.ids }, shows = plan.historyShows.map { it.ids })
         val steps = buildList<suspend () -> Any?> {
             plan.historyShows.chunkedByEpisodes(EPISODE_CHUNK).forEach {
                 add { trakt.addToHistory(TraktSyncItems(shows = it)) }
@@ -187,38 +176,20 @@ class TransferRepository @Inject constructor(
             ) {
                 add { trakt.addRatings(plan.ratings) }
             }
+            // The next sync brings these in as Planning; a full free watchlist mustn't stop the import.
             plan.watchlist.movies.chunked(SYNC_CHUNK).forEach {
-                add { trakt.addToWatchlist(TraktSyncItems(movies = it)) }
+                add { runCatching { trakt.addToWatchlist(TraktSyncItems(movies = it)) } }
             }
             plan.watchlist.shows.chunked(SYNC_CHUNK).forEach {
-                add { trakt.addToWatchlist(TraktSyncItems(shows = it)) }
+                add { runCatching { trakt.addToWatchlist(TraktSyncItems(shows = it)) } }
             }
             if (plan.favorites.movies.isNotEmpty() || plan.favorites.shows.isNotEmpty()) {
                 add { runCatching { trakt.addToFavorites(plan.favorites) } }
             }
-            addAll(listed)
         }
-        val watchlistChanged =
-            listed.isNotEmpty() || plan.watchlist.movies.isNotEmpty() || plan.watchlist.shows.isNotEmpty()
+        val watchlistChanged = plan.watchlist.movies.isNotEmpty() || plan.watchlist.shows.isNotEmpty()
         send(steps, onProgress, watchlistChanged)
         return ImportResult(plan.titleCount, plan.skipped)
-    }
-
-    /**
-     * With "add what you watch to your watchlist" on, imported titles go on the watchlist too, like
-     * marking them watched in the app does: 100 titles a request.
-     */
-    private suspend fun watchlistSteps(movies: List<TraktIds>, shows: List<TraktIds>): List<suspend () -> Any?> {
-        if (!settings.settings.first().watchedToWatchlist) return emptyList()
-        val titles = movies.distinct().map { TraktSyncMovie(it) to null } +
-            shows.distinct().map { null to TraktSyncShow(it) }
-        return titles.chunked(SYNC_CHUNK).map { chunk ->
-            suspend {
-                trakt.addToWatchlist(
-                    TraktSyncItems(movies = chunk.mapNotNull { it.first }, shows = chunk.mapNotNull { it.second }),
-                )
-            }
-        }
     }
 
     /**

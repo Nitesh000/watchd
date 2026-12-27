@@ -315,9 +315,9 @@ class PosterPickWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val graph = context.widgetGraph()
         val settings = graph.settingsRepository().settings.first()
-        val initial = graph.progressDao().watchlistOnce()
+        val initial = graph.titleStatusDao().planningOnce()
         provideContent {
-            val flow = remember { graph.progressDao().watchlist() }
+            val flow = remember { graph.titleStatusDao().planning() }
             val list by flow.collectAsState(initial)
             val picks = list.filter { it.tmdbId != null }.map { entry ->
                 val type = if (entry.type == "movie") MediaType.Movie else MediaType.Tv

@@ -70,6 +70,10 @@ data class LibraryItem(
     val nextEpisode: Int?,
     val nextAiringAt: Instant?,
     val updatedAt: Long,
+    /** The MyAnimeList id, for MAL-format exports. */
+    val malId: Long? = null,
+    /** Manga volumes in all. */
+    val volumes: Int? = null,
 )
 
 /**
@@ -264,6 +268,8 @@ class AniListLibrary @Inject constructor(
             nextEpisode = media.nextAiringEpisode?.episode,
             nextAiringAt = media.nextAiringEpisode?.airingAt?.let(Instant::ofEpochSecond),
             updatedAt = updatedAt ?: 0,
+            malId = media.idMal,
+            volumes = media.volumes,
         )
         return Listed(item, media.isAdult)
     }

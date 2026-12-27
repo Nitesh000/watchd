@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.watchlist.WatchKind
 import app.watchd.core.data.watchlist.WatchlistEntry
+import app.watchd.feature.watchlist.WatchlistActions
 import app.watchd.feature.watchlist.WatchlistFilter
 import app.watchd.feature.watchlist.WatchlistGrid
 import app.watchd.feature.watchlist.WatchlistUiState
@@ -41,6 +43,11 @@ class WatchlistTest {
                     state = WatchlistUiState(
                         entries = entries,
                         filters = filters,
+                        statusCounts = mapOf(
+                            WatchStatus.Planning to 6,
+                            WatchStatus.Watching to 3,
+                            WatchStatus.Completed to 112,
+                        ),
                         counts = mapOf(
                             WatchlistFilter.All to 6,
                             WatchlistFilter.Movies to 1,
@@ -50,8 +57,7 @@ class WatchlistTest {
                     ),
                     padding = PaddingValues(top = 24.dp),
                     onOpen = {},
-                    onFilter = {},
-                    onRemove = {},
+                    actions = WatchlistActions(),
                 )
             }
         }

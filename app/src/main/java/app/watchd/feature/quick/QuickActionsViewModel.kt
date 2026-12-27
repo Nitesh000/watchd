@@ -7,17 +7,17 @@ import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.history.HistoryRepository
+import app.watchd.core.data.lists.StatusTitle
+import app.watchd.core.data.lists.TitleStatusRepository
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
 import app.watchd.core.data.watchlist.WatchlistRepository
-import app.watchd.core.database.ProgressDao
-import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.model.MediaType
 import app.watchd.core.sync.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -38,7 +39,8 @@ data class QuickState(
     val target: QuickTarget? = null,
     val traktSignedIn: Boolean = false,
     val aniListSignedIn: Boolean = false,
-    val onWatchlist: Boolean = false,
+    /** Which of your lists a movie or show is on. */
+    val listStatus: WatchStatus? = null,
     /** Plays of the movie, or watched episodes of the show, in your local Trakt history. */
     val watchedCount: Int = 0,
     /** The AniList entry, once loaded; null while loading or when not signed in. */
@@ -48,8 +50,8 @@ data class QuickState(
 )
 
 enum class QuickMessage {
-    AddedToWatchlist,
-    RemovedFromWatchlist,
+    Listed,
+    RemovedFromLists,
     MarkedWatched,
     MarkedSeriesWatched,
     MarkedUnwatched,
@@ -68,12 +70,11 @@ sealed interface QuickEvent {
 class QuickActionsViewModel @Inject constructor(
     private val titles: TitleRepository,
     private val auth: TraktAuthRepository,
-    private val dao: ProgressDao,
     private val library: AniListLibrary,
     private val watchlist: WatchlistKeeper,
     private val planned: WatchlistRepository,
     private val sync: SyncScheduler,
-    private val clock: Clock,
+    private val lists: TitleStatusRepository,
     private val history: HistoryRepository,
 ) : ViewModel() {
     private val local = MutableStateFlow(QuickState())
@@ -81,9 +82,15 @@ class QuickActionsViewModel @Inject constructor(
     private val events = Channel<QuickEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
-    private val onWatchlist = local.flatMapLatest { s ->
+    private val listStatus = local.flatMapLatest { s ->
         val target = s.target as? QuickTarget.Title
-        if (target == null) flowOf(false) else dao.isOnWatchlist(target.type.traktType, target.tmdbId)
+        if (target ==
+            null
+        ) {
+            flowOf(null)
+        } else {
+            lists.observe(target.type, target.tmdbId).map { WatchStatus.from(it?.status) }
+        }
     }
 
     private val watchedCount = local.flatMapLatest { s ->
@@ -91,13 +98,13 @@ class QuickActionsViewModel @Inject constructor(
         if (target == null) flowOf(0) else history.watchedCount(target.type, target.tmdbId)
     }
 
-    val state: StateFlow<QuickState> = combine(local, auth.session, onWatchlist, watchedCount) {
+    val state: StateFlow<QuickState> = combine(local, auth.session, listStatus, watchedCount) {
             s,
             session,
             listed,
             n,
         ->
-        s.copy(traktSignedIn = session != null, onWatchlist = listed, watchedCount = n)
+        s.copy(traktSignedIn = session != null, listStatus = listed, watchedCount = n)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), QuickState())
 
     fun open(target: QuickTarget) {
@@ -125,32 +132,26 @@ class QuickActionsViewModel @Inject constructor(
         local.value = QuickState()
     }
 
-    fun toggleWatchlist() {
+    /** Puts a movie or show on one of your lists; picking the list it's on takes it off. Works signed out. */
+    fun setListStatus(status: WatchStatus) {
         val target = local.value.target as? QuickTarget.Title ?: return
-        val listed = state.value.onWatchlist
+        val current = state.value.listStatus
         run(target.title) {
-            if (listed) {
-                titles.removeFromWatchlist(target.type, target.tmdbId)
-                dao.removeFromWatchlist(target.type.traktType, target.tmdbId)
-                QuickMessage.RemovedFromWatchlist
+            if (current == status) {
+                lists.remove(StatusTitle.typeOf(target.type), target.tmdbId)
+                QuickMessage.RemovedFromLists
             } else {
-                titles.addToWatchlist(target.type, target.tmdbId)
-                titles.traktId(target.type, target.tmdbId)?.let { traktId ->
-                    dao.insertWatchlist(
-                        listOf(
-                            WatchlistEntity(
-                                type = target.type.traktType,
-                                traktId = traktId,
-                                title = target.title,
-                                year = target.subtitle?.take(YEAR_LENGTH)?.toIntOrNull(),
-                                tmdbId = target.tmdbId,
-                                posterPath = target.imageUrl?.substringAfterLast("/")?.let { "/$it" },
-                                listedAt = clock.instant().toString(),
-                            ),
-                        ),
-                    )
-                }
-                QuickMessage.AddedToWatchlist
+                lists.set(
+                    StatusTitle(
+                        type = StatusTitle.typeOf(target.type),
+                        tmdbId = target.tmdbId,
+                        title = target.title,
+                        year = target.subtitle?.take(YEAR_LENGTH)?.toIntOrNull(),
+                        posterPath = target.imageUrl?.substringAfterLast("/")?.let { "/$it" },
+                    ),
+                    status,
+                )
+                QuickMessage.Listed
             }
         }
     }
@@ -176,6 +177,7 @@ class QuickActionsViewModel @Inject constructor(
                         year = target.subtitle?.take(YEAR_LENGTH)?.toIntOrNull(),
                         posterPath = target.imageUrl?.substringAfterLast("/")?.let { "/$it" },
                     ),
+                    finished = true,
                 )
             }
             sync.syncNow()
@@ -188,6 +190,7 @@ class QuickActionsViewModel @Inject constructor(
         val target = local.value.target as? QuickTarget.Title ?: return
         run(target.title) {
             history.removeTitle(target.type, target.tmdbId)
+            lists.unwatched(StatusTitle.typeOf(target.type), target.tmdbId)
             sync.syncNow()
             QuickMessage.MarkedUnwatched
         }

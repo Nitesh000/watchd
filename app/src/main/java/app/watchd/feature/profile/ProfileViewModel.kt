@@ -18,8 +18,8 @@ import app.watchd.core.data.stats.WatchStats
 import app.watchd.core.data.watchlist.WatchlistEntry
 import app.watchd.core.data.watchlist.WatchlistRepository
 import app.watchd.core.database.HistoryEntity
-import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.WatchlistEntity
+import app.watchd.core.database.lists.TitleStatusDao
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
@@ -79,7 +79,7 @@ class ProfileViewModel @Inject constructor(
     private val auth: TraktAuthRepository,
     private val sync: SyncScheduler,
     history: HistoryRepository,
-    progressDao: ProgressDao,
+    lists: TitleStatusDao,
     posters: PosterResolver,
     private val clock: Clock,
     private val aniList: AniListAuthRepository,
@@ -98,7 +98,7 @@ class ProfileViewModel @Inject constructor(
         auth.session,
         accounts,
         history.history,
-        progressDao.watchlist(),
+        lists.planning(),
         posterCache.resolved,
     ) { session, accounts, plays, watchlist, images ->
         val zone = ZoneId.systemDefault()
@@ -121,7 +121,7 @@ class ProfileViewModel @Inject constructor(
             watchlistCount = watchlist.count { it.tmdbId != null },
         )
     }.flowOn(Dispatchers.Default)
-        .combine(watchlistRepository.entries) { state, planned -> state.copy(planned = planned) }
+        .combine(watchlistRepository.planned) { state, planned -> state.copy(planned = planned) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ProfileUiState())
 
     init {

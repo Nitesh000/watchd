@@ -44,8 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.designsystem.component.DetailActionGroup
-import app.watchd.core.designsystem.component.DetailToggle
 import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
@@ -74,6 +74,7 @@ import app.watchd.core.model.Video
 import app.watchd.feature.credits.MadeBy
 import app.watchd.feature.credits.ReportSubject
 import app.watchd.feature.credits.tmdbTitleEditUrl
+import app.watchd.feature.lists.StatusToggle
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
 import app.watchd.feature.section.DetailSection
@@ -203,30 +204,23 @@ private fun metaLine(details: TitleDetails): String {
  */
 internal class WatchedAction(val watched: Boolean, val onMark: () -> Unit, val onUnmark: () -> Unit)
 
+/** Which of your lists the title is on, and how to change it. */
+internal class ListAction(val status: WatchStatus?, val onSelect: (WatchStatus) -> Unit, val onRemove: () -> Unit)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TitleActions(
     details: TitleDetails,
     signedIn: Boolean,
-    onWatchlist: Boolean,
+    list: ListAction,
     busy: Boolean,
-    onToggleWatchlist: () -> Unit,
     watched: WatchedAction?,
 ) {
     if (!signedIn) return
     // One connected Expressive group, the same on movie, show, anime and manga pages.
     val items = buildList<@Composable (ToggleButtonShapes, Modifier) -> Unit> {
         add { shapes, modifier ->
-            DetailToggle(
-                label = stringResource(if (onWatchlist) R.string.title_on_watchlist else R.string.title_add_watchlist),
-                icon = Symbols.BookmarkAdd,
-                checkedIcon = Symbols.BookmarkAddedFilled,
-                checked = onWatchlist,
-                onClick = onToggleWatchlist,
-                enabled = !busy,
-                shapes = shapes,
-                modifier = modifier,
-            )
+            StatusToggle(list.status, !busy, list.onSelect, list.onRemove, shapes, modifier)
         }
         if (watched != null && details.type == MediaType.Movie) {
             add { shapes, modifier -> MovieWatchedButton(watched, busy, details.title, shapes, modifier) }

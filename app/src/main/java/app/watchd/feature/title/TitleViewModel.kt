@@ -7,6 +7,9 @@ import androidx.navigation.toRoute
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.comments.CommentTarget
 import app.watchd.core.data.history.HistoryRepository
+import app.watchd.core.data.lists.StatusTitle
+import app.watchd.core.data.lists.TitleStatusRepository
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.ratings.RatingTarget
@@ -14,15 +17,12 @@ import app.watchd.core.data.ratings.RatingsRepository
 import app.watchd.core.data.title.NextEpisode
 import app.watchd.core.data.title.TitleRepository
 import app.watchd.core.data.title.traktType
-import app.watchd.core.database.ProgressDao
-import app.watchd.core.database.WatchlistEntity
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.RatingDistribution
 import app.watchd.core.model.TitleDetails
 import app.watchd.core.sync.SyncScheduler
 import app.watchd.navigation.TitleRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -46,7 +46,8 @@ data class TitleUiState(
     val error: String? = null,
     val ratings: RatingDistribution? = null,
     val signedIn: Boolean = false,
-    val onWatchlist: Boolean = false,
+    /** Which of your lists it's on; null for none. */
+    val listStatus: WatchStatus? = null,
     val busy: Boolean = false,
     val traktId: Long? = null,
     val watched: Boolean = false,
@@ -65,21 +66,23 @@ data class TitleUiState(
 sealed interface TitleEvent {
     data class Message(val text: TitleMessage) : TitleEvent
     data class Error(val message: String?) : TitleEvent
+
+    /** Moved to [status], or taken off your lists when null. */
+    data class Listed(val status: WatchStatus?) : TitleEvent
 }
 
-enum class TitleMessage { AddedToWatchlist, RemovedFromWatchlist, MarkedWatched, MarkedSeriesWatched, MarkedUnwatched }
+enum class TitleMessage { MarkedWatched, MarkedSeriesWatched, MarkedUnwatched }
 
 @HiltViewModel
 class TitleViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TitleRepository,
     private val auth: TraktAuthRepository,
-    private val dao: ProgressDao,
-    private val clock: Clock,
     private val sync: SyncScheduler,
     private val watchlist: WatchlistKeeper,
     private val ratingsRepo: RatingsRepository,
     private val history: HistoryRepository,
+    private val lists: TitleStatusRepository,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<TitleRoute>()
     private val type = MediaType.valueOf(route.type)
@@ -90,8 +93,8 @@ class TitleViewModel @Inject constructor(
     val state: StateFlow<TitleUiState> = combine(
         local,
         auth.session.map { it != null },
-        dao.isOnWatchlist(type.traktType, route.tmdbId),
-    ) { s, signedIn, onWatchlist -> s.copy(signedIn = signedIn, onWatchlist = onWatchlist) }
+        lists.observe(type, route.tmdbId).map { e -> WatchStatus.from(e?.status) },
+    ) { s, signedIn, listed -> s.copy(signedIn = signedIn, listStatus = listed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TitleUiState(route))
 
     init {
@@ -170,31 +173,38 @@ class TitleViewModel @Inject constructor(
         }
     }
 
-    fun toggleWatchlist() = action {
+    /** Puts the title on one of your lists; kept on the phone, so it works even when Trakt is full. */
+    fun setStatus(status: WatchStatus) = listAction {
+        lists.set(statusTitle(), status)
+        status
+    }
+
+    fun removeFromLists() = listAction {
+        lists.remove(StatusTitle.typeOf(type), route.tmdbId)
+        null
+    }
+
+    private fun statusTitle(): StatusTitle {
         val details = local.value.details
-        if (state.value.onWatchlist) {
-            repository.removeFromWatchlist(type, route.tmdbId)
-            dao.removeFromWatchlist(type.traktType, route.tmdbId)
-            TitleMessage.RemovedFromWatchlist
-        } else {
-            repository.addToWatchlist(type, route.tmdbId)
-            val traktId = repository.traktId(type, route.tmdbId)
-            if (traktId != null) {
-                dao.insertWatchlist(
-                    listOf(
-                        WatchlistEntity(
-                            type = type.traktType,
-                            traktId = traktId,
-                            title = details?.title ?: route.title,
-                            year = details?.year?.toIntOrNull(),
-                            tmdbId = route.tmdbId,
-                            posterPath = details?.posterUrl?.substringAfterLast("/")?.let { "/$it" },
-                            listedAt = clock.instant().toString(),
-                        ),
-                    ),
-                )
+        return StatusTitle(
+            type = StatusTitle.typeOf(type),
+            tmdbId = route.tmdbId,
+            title = details?.title ?: route.title,
+            traktId = local.value.traktId,
+            year = details?.year?.toIntOrNull(),
+            posterPath = details?.posterUrl?.substringAfterLast("/")?.let { "/$it" },
+        )
+    }
+
+    private fun listAction(block: suspend () -> WatchStatus?) {
+        viewModelScope.launch {
+            try {
+                events.send(TitleEvent.Listed(block()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                events.send(TitleEvent.Error(e.message))
             }
-            TitleMessage.AddedToWatchlist
         }
     }
 
@@ -208,7 +218,7 @@ class TitleViewModel @Inject constructor(
     fun markSeriesWatched() = action {
         repository.markShowWatched(route.tmdbId)
         local.update { it.copy(watched = true, next = null) }
-        keepOnWatchlist()
+        keepOnWatchlist(finished = true)
         // Continue watching and history catch up in the background.
         sync.syncNow()
         TitleMessage.MarkedSeriesWatched
@@ -217,13 +227,14 @@ class TitleViewModel @Inject constructor(
     /** Takes the movie, or every episode of the show, off your Trakt history: for a mistaken tap. */
     fun unmarkWatched() = action {
         history.removeTitle(type, route.tmdbId)
+        lists.unwatched(StatusTitle.typeOf(type), route.tmdbId)
         local.update { it.copy(watched = false, next = null) }
         // Continue watching, stats and history catch up in the background.
         sync.syncNow()
         TitleMessage.MarkedUnwatched
     }
 
-    private suspend fun keepOnWatchlist() {
+    private suspend fun keepOnWatchlist(finished: Boolean = false) {
         val traktId = local.value.traktId ?: repository.traktId(type, route.tmdbId) ?: return
         val details = local.value.details
         watchlist.keep(
@@ -235,6 +246,7 @@ class TitleViewModel @Inject constructor(
                 year = details?.year?.toIntOrNull(),
                 posterPath = details?.posterUrl?.substringAfterLast("/")?.let { "/$it" },
             ),
+            finished,
         )
     }
 

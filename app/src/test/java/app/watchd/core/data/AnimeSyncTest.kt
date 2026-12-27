@@ -12,9 +12,7 @@ import app.watchd.core.data.anime.batchProgressVariables
 import app.watchd.core.data.anime.chunkedByEpisodes
 import app.watchd.core.data.anime.planTraktPush
 import app.watchd.core.data.anime.statusFor
-import app.watchd.core.data.progress.missingFromWatchlist
 import app.watchd.core.database.AnimeMappingEntity
-import app.watchd.core.database.HistoryEntity
 import app.watchd.core.network.trakt.TraktIds
 import app.watchd.core.network.trakt.TraktSyncEpisodeNumber
 import app.watchd.core.network.trakt.TraktSyncSeason
@@ -97,17 +95,6 @@ class AnimeSyncTest {
         val vars = batchProgressVariables(updates)
         assertThat(vars["s1"].toString()).isEqualTo("\"COMPLETED\"")
         assertThat(vars["p0"].toString()).isEqualTo("3")
-    }
-
-    @Test fun `watched titles not on the watchlist, one per show`() {
-        fun h(id: Long, type: String, traktId: Long) = HistoryEntity(
-            id, 0, type, traktId, traktId + 1000, null, "T", null, null, null, 0, "",
-        )
-        val missing = missingFromWatchlist(
-            listOf(h(1, "episode", 7), h(2, "episode", 7), h(3, "movie", 8), h(4, "movie", 9)),
-            listed = setOf("movie" to 9L),
-        )
-        assertThat(missing.map { it.type to it.ids.trakt }).containsExactly("show" to 7L, "movie" to 8L)
     }
 
     private fun item(mediaId: Long, progress: Int) = LibraryItem(

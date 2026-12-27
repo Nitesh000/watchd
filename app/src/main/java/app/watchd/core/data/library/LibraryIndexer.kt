@@ -3,16 +3,19 @@ package app.watchd.core.data.library
 import app.watchd.core.data.anime.AniListLibrary
 import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.history.TYPE_MOVIE
+import app.watchd.core.data.lists.TitleStatusSync
 import app.watchd.core.database.HistoryDao
 import app.watchd.core.database.LibraryDao
 import app.watchd.core.database.LibraryEntity
 import app.watchd.core.database.ProgressDao
+import app.watchd.core.database.lists.TitleStatusDao
 import app.watchd.core.network.tmdb.TmdbApi
 import app.watchd.core.sync.SyncHook
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -28,10 +31,16 @@ class LibraryIndexer @Inject constructor(
     private val progress: ProgressDao,
     private val aniList: AniListLibrary,
     private val clock: Clock,
+    private val statuses: TitleStatusDao,
+    private val statusSync: TitleStatusSync,
 ) : SyncHook {
     private val lock = Mutex()
 
-    override suspend fun afterSync() = rebuild()
+    /** Your lists update first, so the index includes their changes. */
+    override suspend fun afterSync() {
+        runCatching { statusSync.afterSync() }.onFailure { if (it is CancellationException) throw it }
+        rebuild()
+    }
 
     /** Builds the index the first time it's needed, for libraries synced before it existed. */
     suspend fun ensureBuilt() {
@@ -66,20 +75,8 @@ class LibraryIndexer @Inject constructor(
                 ),
             )
         }
-        progress.watchlistOnce().forEach { w ->
-            val id = w.tmdbId ?: return@forEach
-            add(
-                row(
-                    kindOf(w.type),
-                    id,
-                    w.title,
-                    w.year,
-                    TmdbApi.poster(w.posterPath),
-                    "watchlist",
-                    w.listedAt.millis(),
-                    now,
-                ),
-            )
+        statuses.all().forEach { e ->
+            add(row(kindOf(e.type), e.tmdbId, e.title, e.year, TmdbApi.poster(e.posterPath), "list", e.updatedAt, now))
         }
         history.titles().forEach { h ->
             add(row(kindOf(h.type), h.tmdbId, h.title, h.year, null, "history", h.watchedAt, now))

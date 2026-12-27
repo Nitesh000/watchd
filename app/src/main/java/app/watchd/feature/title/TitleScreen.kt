@@ -28,12 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.watchd.R
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.social.SocialUser
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
@@ -51,6 +53,7 @@ import app.watchd.core.model.Person
 import app.watchd.feature.comments.CommentsViewModel
 import app.watchd.feature.comments.commentsSection
 import app.watchd.feature.comments.rememberCommentActions
+import app.watchd.feature.lists.labelRes
 import app.watchd.feature.social.AddToListSheet
 import app.watchd.feature.wallpaper.WallpaperButton
 import app.watchd.feature.wallpaper.WallpaperOption
@@ -83,18 +86,18 @@ fun TitleScreen(
         if (target != null && state.watchStateKnown) commentsViewModel.bind(target, state.watched)
     }
     val messages = mapOf(
-        TitleMessage.AddedToWatchlist to stringResource(R.string.title_added_watchlist),
-        TitleMessage.RemovedFromWatchlist to stringResource(R.string.title_removed_watchlist),
         TitleMessage.MarkedWatched to stringResource(R.string.title_marked_watched),
         TitleMessage.MarkedSeriesWatched to stringResource(R.string.title_marked_series),
         TitleMessage.MarkedUnwatched to stringResource(R.string.title_marked_unwatched),
     )
     val errorFallback = stringResource(R.string.error_body)
+    val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is TitleEvent.Message -> snackbar.show(messages.getValue(event.text), SnackbarTone.Success)
                 is TitleEvent.Error -> snackbar.show(event.message ?: errorFallback, SnackbarTone.Error)
+                is TitleEvent.Listed -> snackbar.show(listedMessage(resources, event.status), SnackbarTone.Success)
             }
         }
     }
@@ -138,9 +141,8 @@ fun TitleScreen(
                             TitleActions(
                                 details = details,
                                 signedIn = state.signedIn,
-                                onWatchlist = state.onWatchlist,
+                                list = ListAction(state.listStatus, viewModel::setStatus, viewModel::removeFromLists),
                                 busy = state.busy,
-                                onToggleWatchlist = viewModel::toggleWatchlist,
                                 watched = when {
                                     !state.watchStateKnown -> null
                                     state.type == MediaType.Movie -> WatchedAction(
@@ -249,3 +251,10 @@ private const val BANNER_RATIO = 19f / 4f
 internal fun openUrl(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
 }
+
+private fun listedMessage(resources: android.content.res.Resources, status: WatchStatus?): String =
+    if (status == null) {
+        resources.getString(R.string.list_removed_title)
+    } else {
+        resources.getString(R.string.list_moved_to, resources.getString(status.labelRes()))
+    }

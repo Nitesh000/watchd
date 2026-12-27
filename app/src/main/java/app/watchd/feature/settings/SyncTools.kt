@@ -20,7 +20,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.watchd.R
 import app.watchd.core.data.anime.AnimeCrossSync
-import app.watchd.core.data.progress.WatchlistBackfill
 import app.watchd.core.designsystem.component.LatestSnackbar
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.icon.Symbols
@@ -35,19 +34,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-enum class SyncTool { CrossSync, WatchlistBackfill }
+enum class SyncTool { CrossSync }
 
 sealed interface SyncToolResult {
     data class Synced(val toTrakt: Int, val toAniList: Int) : SyncToolResult
-    data class Added(val count: Int) : SyncToolResult
     data class Failed(val message: String?) : SyncToolResult
 }
 
-/** One-tap fixes in Settings › Sync: AniList ⇄ Trakt anime progress, and watched titles onto the watchlist. */
+/** One-tap fixes in Settings › Sync: AniList ⇄ Trakt anime progress. */
 @HiltViewModel
 class SyncToolsViewModel @Inject constructor(
     private val crossSync: AnimeCrossSync,
-    private val backfill: WatchlistBackfill,
 ) : ViewModel() {
     private val _running = MutableStateFlow<SyncTool?>(null)
     val running: StateFlow<SyncTool?> = _running.asStateFlow()
@@ -58,8 +55,6 @@ class SyncToolsViewModel @Inject constructor(
         val result = crossSync.run()
         SyncToolResult.Synced(result.toTrakt, result.toAniList)
     }
-
-    fun addWatchedToWatchlist() = run(SyncTool.WatchlistBackfill) { SyncToolResult.Added(backfill.addWatched()) }
 
     private fun run(tool: SyncTool, block: suspend () -> SyncToolResult) {
         if (_running.value != null) return
@@ -96,14 +91,6 @@ internal fun SyncToolResults(viewModel: SyncToolsViewModel, snackbar: LatestSnac
                     )
                     snackbar.show(resources.getString(R.string.cross_sync_done, trakt, ani), SnackbarTone.Success)
                 }
-                is SyncToolResult.Added -> if (result.count == 0) {
-                    snackbar.show(resources.getString(R.string.backfill_nothing), SnackbarTone.Info)
-                } else {
-                    snackbar.show(
-                        resources.getQuantityString(R.plurals.backfill_done, result.count, result.count),
-                        SnackbarTone.Success,
-                    )
-                }
                 is SyncToolResult.Failed -> snackbar.show(
                     resources.getString(R.string.sync_tool_failed, result.message.orEmpty()),
                     SnackbarTone.Error,
@@ -113,11 +100,11 @@ internal fun SyncToolResults(viewModel: SyncToolsViewModel, snackbar: LatestSnac
     }
 }
 
-/** The tool rows: AniList ⇄ Trakt needs both accounts (and anime on); the watchlist one needs Trakt. */
+/** AniList ⇄ Trakt needs both accounts (and anime on). */
 internal fun LazyListScope.syncToolItems(viewModel: SyncToolsViewModel, trakt: Boolean, aniList: Boolean) {
-    if (!trakt) return
+    if (!trakt || !aniList) return
     section(R.string.settings_sync_tools)
-    if (aniList) {
+    run {
         item(key = "cross-sync") {
             val running by viewModel.running.collectAsStateWithLifecycle()
             ToolRow(
@@ -135,23 +122,6 @@ internal fun LazyListScope.syncToolItems(viewModel: SyncToolsViewModel, trakt: B
                 onClick = viewModel::syncAniListAndTrakt,
             )
         }
-    }
-    item(key = "watchlist-backfill") {
-        val running by viewModel.running.collectAsStateWithLifecycle()
-        ToolRow(
-            title = R.string.settings_backfill_watchlist,
-            summary = R.string.settings_backfill_watchlist_summary,
-            icon = Symbols.BookmarkAdd,
-            action = if (running ==
-                SyncTool.WatchlistBackfill
-            ) {
-                R.string.settings_adding
-            } else {
-                R.string.settings_add_action
-            },
-            enabled = running == null,
-            onClick = viewModel::addWatchedToWatchlist,
-        )
     }
 }
 

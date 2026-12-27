@@ -72,6 +72,8 @@ data class TraktShow(
     val ids: TraktIds,
     val runtime: Int? = null,
     val genres: List<String> = emptyList(),
+    /** With extended=full. */
+    @SerialName("aired_episodes") val airedEpisodes: Int? = null,
 )
 
 @Serializable

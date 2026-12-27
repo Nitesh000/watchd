@@ -4,6 +4,17 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.21] - versionCode 33
+
+Your own lists for movies and shows, Restore from backup, and Export everything.
+
+- Movies and shows get lists like AniList's: Planning, Watching, Completed, Paused and Dropped. They're kept on your phone with no limit, and the Watchlist page has a tab for each. Watching something moves it to Watching, finishing it moves it to Completed, and you can set any status from a title's page or the long-press sheet.
+- The Trakt watchlist now only holds what you're watching. Completed and dropped titles come off it, and if Trakt's free watchlist is full, the Watchlist page says so and your lists here carry on.
+- Restore from backup (Settings › Data) reads the automatic backups this version and 0.6.20 make, including the older watchd-trakt files. It shows what's missing before changing anything, then brings back only that: watchlist titles, watch history and ratings on Trakt, AniList entries and settings. Running it twice adds nothing twice.
+- Back up everything: one file with your lists, settings, Trakt history, ratings and watchlist, and AniList lists. Automatic backups now write this file, and a backup cut off halfway is never kept.
+- Export everything: a zip with the full backup plus files for Letterboxd (diary and watchlist), MyAnimeList (anime and manga, which AniList also imports), Trakt and spreadsheets. The README inside says which file goes where.
+- Removed the setting that put watched titles on the Trakt watchlist, and its one-off sync button.
+
 ## [0.6.20] - versionCode 32
 
 Round tab icons, unmark watched, full-list section pages, AniList profile editing and missing-episode reports.

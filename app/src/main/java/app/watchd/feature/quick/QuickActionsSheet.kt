@@ -51,6 +51,7 @@ import app.watchd.R
 import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SnackbarTone
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
@@ -61,6 +62,8 @@ import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.MediaType
 import app.watchd.feature.anime.icon
 import app.watchd.feature.library.label
+import app.watchd.feature.lists.icon
+import app.watchd.feature.lists.label
 import app.watchd.feature.social.AddToListSheet
 import coil3.compose.AsyncImage
 
@@ -122,7 +125,7 @@ fun QuickActionsHost(
                 viewModel.close()
             },
             actions = QuickSheetActions(
-                toggleWatchlist = viewModel::toggleWatchlist,
+                setListStatus = viewModel::setListStatus,
                 markWatched = viewModel::markWatched,
                 unmarkWatched = viewModel::unmarkWatched,
                 setStatus = viewModel::setStatus,
@@ -136,8 +139,8 @@ fun QuickActionsHost(
 @Composable
 private fun quickMessage(message: QuickMessage): String = stringResource(
     when (message) {
-        QuickMessage.AddedToWatchlist -> R.string.quick_added_watchlist
-        QuickMessage.RemovedFromWatchlist -> R.string.quick_removed_watchlist
+        QuickMessage.Listed -> R.string.quick_listed
+        QuickMessage.RemovedFromLists -> R.string.quick_removed_lists
         QuickMessage.MarkedWatched -> R.string.quick_marked_watched
         QuickMessage.MarkedSeriesWatched -> R.string.quick_marked_series
         QuickMessage.MarkedUnwatched -> R.string.quick_marked_unwatched
@@ -166,7 +169,7 @@ private fun QuickActionsSheet(
 
 /** What the sheet's buttons do; the host wires them to [QuickActionsViewModel]. */
 class QuickSheetActions(
-    val toggleWatchlist: () -> Unit = {},
+    val setListStatus: (WatchStatus) -> Unit = {},
     val markWatched: () -> Unit = {},
     val unmarkWatched: () -> Unit = {},
     val setStatus: (ListStatus) -> Unit = {},
@@ -190,7 +193,10 @@ internal fun QuickSheetContent(
     ) {
         Header(target)
         when (target) {
-            is QuickTarget.Title -> TitleActions(state, target, onOpen, onShare, onAddToList, actions)
+            is QuickTarget.Title -> {
+                ListStatusRow(state.listStatus, state.busy, actions.setListStatus)
+                TitleActions(state, target, onOpen, onShare, onAddToList, actions)
+            }
             is QuickTarget.Anime -> AnimeActions(state, onOpen, onShare, actions)
         }
     }
@@ -251,15 +257,6 @@ private fun TitleActions(
     val movie = target.type == MediaType.Movie
     val watched = state.watchedCount > 0
     val actions = listOfNotNull(
-        QuickAction(
-            icon = if (state.onWatchlist) Symbols.BookmarkAddedFilled else Symbols.BookmarkAdd,
-            label = stringResource(
-                if (state.onWatchlist) R.string.quick_remove_watchlist else R.string.quick_add_watchlist,
-            ),
-            supporting = signInHint,
-            enabled = signedIn && !state.busy,
-            onClick = actions.toggleWatchlist,
-        ),
         QuickAction(
             icon = if (movie && watched) Symbols.History else Symbols.TaskAlt,
             label = stringResource(
@@ -333,6 +330,20 @@ private fun AnimeActions(state: QuickState, onOpen: () -> Unit, onShare: () -> U
         ),
         busy = false,
     )
+}
+
+/** Your lists for a movie or show, kept on the phone: tap one to move it there, tap it again to take it off. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ListStatusRow(status: WatchStatus?, busy: Boolean, onSelect: (WatchStatus) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        WatchStatus.entries.forEach { option ->
+            ToggleButton(checked = status == option, onCheckedChange = { if (!busy) onSelect(option) }) {
+                Icon(option.icon(), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(option.label(), modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+    }
 }
 
 private val QUICK_STATUSES = listOf(

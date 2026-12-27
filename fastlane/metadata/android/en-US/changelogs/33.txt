@@ -1,0 +1,5 @@
+- Your own lists for movies and shows: Planning, Watching, Completed, Paused, Dropped, with no limit
+- The Trakt watchlist only holds what you're watching
+- Restore from backup brings back only what's missing, including from older automatic backups
+- Back up everything in one file
+- Export everything: files for Letterboxd, MyAnimeList, Trakt and spreadsheets

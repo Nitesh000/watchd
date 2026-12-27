@@ -75,6 +75,7 @@ data class AniListGroup(
 @Serializable
 data class AniListCollectionMedia(
     val id: Long,
+    val idMal: Long? = null,
     val type: String? = null,
     val isAdult: Boolean = false,
     val title: AniTitle = AniTitle(),

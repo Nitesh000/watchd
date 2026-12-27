@@ -7,6 +7,8 @@ import app.watchd.core.database.HistoryDao
 import app.watchd.core.database.LibraryDao
 import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.WatchdDatabase
+import app.watchd.core.database.lists.ListsDatabase
+import app.watchd.core.database.lists.TitleStatusDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,6 +27,15 @@ object DatabaseModule {
             // Everything in the database is a cache of Trakt/TMDB/AniList data, so it is safe to rebuild.
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
+
+    /** Your own lists. No destructive fallback here: a schema change must come with a migration. */
+    @Provides
+    @Singleton
+    fun listsDatabase(@ApplicationContext context: Context): ListsDatabase =
+        Room.databaseBuilder(context, ListsDatabase::class.java, "watchd-lists.db").build()
+
+    @Provides
+    fun titleStatusDao(db: ListsDatabase): TitleStatusDao = db.titleStatusDao()
 
     @Provides
     fun progressDao(db: WatchdDatabase): ProgressDao = db.progressDao()

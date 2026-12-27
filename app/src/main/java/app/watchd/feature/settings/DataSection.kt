@@ -90,7 +90,8 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): Dat
         viewModel.eventFlow.collect { event ->
             val text = when (event) {
                 DataEvent.Exported -> resources.getString(R.string.data_exported)
-                DataEvent.Restored -> resources.getString(R.string.data_restored)
+                DataEvent.RestoreReady -> return@collect
+                is DataEvent.Restored -> restoredMessage(resources, event.result)
                 DataEvent.NeedsSignIn -> resources.getString(R.string.data_needs_sign_in)
                 is DataEvent.Failed -> resources.getString(R.string.data_failed, event.message.orEmpty())
                 is DataEvent.Imported -> buildString {
@@ -135,23 +136,28 @@ internal fun LazyListScope.dataItems(
 ) {
     item(key = "job") { DataJobCard(job) }
     section(R.string.data_group_export)
-    ExportKind.entries.filter { it != ExportKind.Settings && (anime || it != ExportKind.Mal) }.forEach { kind ->
+    val exports = listOf(ExportKind.Everything) + ExportKind.entries.filter { it != ExportKind.Everything }
+    exports.filter { it != ExportKind.Backup && (anime || it != ExportKind.Mal) }.forEach { kind ->
         item(key = "export-$kind") {
             DataRow(kind.title, kind.summary, Symbols.Download, job) { actions.export(kind) }
         }
     }
     section(R.string.data_group_import)
-    ImportKind.entries.filter { it != ImportKind.Settings && (anime || it != ImportKind.Mal) }.forEach { kind ->
+    ImportKind.entries.filter { it != ImportKind.Backup && (anime || it != ImportKind.Mal) }.forEach { kind ->
         item(key = "import-$kind") {
             DataRow(kind.title, kind.summary, Symbols.Upload, job) { actions.import(kind) }
         }
     }
     section(R.string.data_group_backup)
     item(key = "backup") {
-        DataRow(R.string.data_backup, null, Symbols.Download, job) { actions.export(ExportKind.Settings) }
+        DataRow(R.string.data_backup, R.string.data_backup_summary, Symbols.Download, job) {
+            actions.export(ExportKind.Backup)
+        }
     }
     item(key = "restore") {
-        DataRow(R.string.data_restore, null, Symbols.Upload, job) { actions.import(ImportKind.Settings) }
+        DataRow(R.string.data_restore, R.string.data_restore_summary, Symbols.Upload, job) {
+            actions.import(ImportKind.Backup)
+        }
     }
     section(R.string.backup_auto)
     item(key = "auto-backup") {
@@ -165,14 +171,18 @@ internal fun LazyListScope.dataItems(
 }
 
 private val ExportKind.summary: Int?
-    get() = if (this == ExportKind.Mal) R.string.data_export_mal_summary else null
+    get() = when (this) {
+        ExportKind.Mal -> R.string.data_export_mal_summary
+        ExportKind.Everything -> R.string.data_export_everything_summary
+        else -> null
+    }
 
 private val ImportKind.summary: Int?
     get() = when (this) {
         ImportKind.Letterboxd -> R.string.data_import_letterboxd_summary
         ImportKind.Mal -> R.string.data_import_mal_summary
         ImportKind.Bingers -> R.string.data_import_bingers_summary
-        ImportKind.Settings -> null
+        ImportKind.Backup -> null
     }
 
 @Composable

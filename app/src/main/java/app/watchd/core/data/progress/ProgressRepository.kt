@@ -4,6 +4,7 @@ import app.watchd.core.database.ProgressDao
 import app.watchd.core.database.UpNextEntity
 import app.watchd.core.database.UpcomingEntity
 import app.watchd.core.database.WatchlistEntity
+import app.watchd.core.database.lists.TitleStatusDao
 import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktIds
 import app.watchd.core.network.trakt.TraktShow
@@ -35,13 +36,23 @@ class ProgressRepository @Inject constructor(
     private val posters: PosterResolver,
     private val clock: Clock,
     private val watchlist: WatchlistKeeper,
+    private val lists: TitleStatusDao,
 ) {
     fun upNext(): Flow<List<UpNextEntity>> = dao.upNext()
+
+    /**
+     * Every watched show from the last [refresh], with whether it's finished when its progress was
+     * read. Feeds the automatic Watching and Completed statuses.
+     */
+    @Volatile
+    var watchedShows: List<WatchedShowInfo> = emptyList()
+        private set
 
     fun upcoming(): Flow<List<UpcomingEntity>> =
         dao.upcoming(clock.instant().minus(UPCOMING_GRACE_HOURS, ChronoUnit.HOURS).toString())
 
-    fun watchlist(): Flow<List<WatchlistEntity>> = dao.watchlist()
+    /** Your Planning list (kept on the phone). [refresh] still caches Trakt's watchlist, for syncing. */
+    fun watchlist(): Flow<List<WatchlistEntity>> = lists.planning()
 
     suspend fun refresh(showSpecials: Boolean) = coroutineScope {
         val upNext = async { fetchUpNext(showSpecials) }
@@ -55,10 +66,11 @@ class ProgressRepository @Inject constructor(
     /** Marks an episode watched, then re-reads that show's progress so the row advances. */
     suspend fun markWatched(item: UpNextEntity, showSpecials: Boolean) {
         trakt.addToHistory(TraktSyncItems(episodes = listOf(TraktSyncEpisode(TraktIds(trakt = item.episodeTraktId)))))
+        val progress = trakt.showProgress(item.showTraktId, specials = showSpecials, countSpecials = showSpecials)
         watchlist.keep(
             WatchedTitle("show", item.showTraktId, item.showTmdbId, item.showTitle, posterPath = item.posterPath),
+            finished = progress.aired > 0 && progress.completed >= progress.aired,
         )
-        val progress = trakt.showProgress(item.showTraktId, specials = showSpecials, countSpecials = showSpecials)
         val show =
             TraktShow(
                 item.showTitle,
@@ -93,7 +105,9 @@ class ProgressRepository @Inject constructor(
         val hidden = runCatching {
             trakt.hiddenProgress()
         }.getOrDefault(emptyList()).mapNotNull { it.show?.ids?.trakt }.toSet()
-        trakt.watchedShows()
+        val all = trakt.watchedShows()
+        val finished = java.util.concurrent.ConcurrentHashMap<Long, Boolean>()
+        val rows = all
             .filter { it.show.ids.trakt !in hidden }
             .sortedByDescending { it.lastWatchedAt }
             .take(MAX_SHOWS)
@@ -104,6 +118,7 @@ class ProgressRepository @Inject constructor(
                         val progress = runCatching {
                             trakt.showProgress(id, specials = showSpecials, countSpecials = showSpecials)
                         }.getOrNull() ?: return@withPermit null
+                        if (progress.aired > 0) finished[id] = progress.completed >= progress.aired
                         if (progress.nextEpisode == null) return@withPermit null
                         progress.toEntity(
                             watched.show,
@@ -115,6 +130,10 @@ class ProgressRepository @Inject constructor(
             }
             .awaitAll()
             .filterNotNull()
+        watchedShows = all.map { w ->
+            WatchedShowInfo(w.show, w.lastWatchedAt, finished[w.show.ids.trakt], hidden = w.show.ids.trakt in hidden)
+        }
+        rows
     }
 
     private suspend fun fetchUpcoming(): List<UpcomingEntity> {
@@ -188,3 +207,6 @@ internal fun TraktShowProgress.toEntity(show: TraktShow, posterPath: String?, la
         runtime = show.runtime?.takeIf { it > 0 },
     )
 }
+
+/** A watched show and, when its progress was read this sync, whether every aired episode is watched. */
+data class WatchedShowInfo(val show: TraktShow, val lastWatchedAt: String?, val finished: Boolean?, val hidden: Boolean)

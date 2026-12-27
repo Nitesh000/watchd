@@ -2,6 +2,7 @@ package app.watchd.feature.watchlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.watchlist.WatchKind
 import app.watchd.core.data.watchlist.WatchlistEntry
 import app.watchd.core.data.watchlist.WatchlistRepository
@@ -34,12 +35,17 @@ data class WatchlistUiState(
     /** Null while loading. */
     val entries: List<WatchlistEntry>? = null,
     val filter: WatchlistFilter = WatchlistFilter.All,
+    /** Which list: Planning is the watchlist. */
+    val status: WatchStatus = WatchStatus.Planning,
+    val statusCounts: Map<WatchStatus, Int> = emptyMap(),
     val sort: WatchlistSort = WatchlistSort.Added,
     /** Filters worth offering: All plus every kind on the list. */
     val filters: List<WatchlistFilter> = listOf(WatchlistFilter.All),
     val counts: Map<WatchlistFilter, Int> = emptyMap(),
     val refreshing: Boolean = false,
     val aniListSignedIn: Boolean = false,
+    /** Trakt's free watchlist is full, so titles you're watching stay on the phone only. */
+    val traktFull: Boolean = false,
 )
 
 sealed interface WatchlistEvent {
@@ -56,7 +62,13 @@ class WatchlistViewModel @Inject constructor(private val repository: WatchlistRe
     private val events = Channel<WatchlistEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
-    val state: StateFlow<WatchlistUiState> = combine(repository.entries, options) { all, opts ->
+    val state: StateFlow<WatchlistUiState> = combine(repository.entries, options, repository.traktFull) {
+            everything,
+            opts,
+            full,
+        ->
+        val statusCounts = WatchStatus.entries.associateWith { st -> everything.count { it.status == st } }
+        val all = everything.filter { it.status == opts.status }
         val counts = WatchlistFilter.entries.associateWith { filter ->
             if (filter.kind == null) all.size else all.count { it.kind == filter.kind }
         }
@@ -65,11 +77,14 @@ class WatchlistViewModel @Inject constructor(private val repository: WatchlistRe
         WatchlistUiState(
             entries = all.filter { filter.kind == null || it.kind == filter.kind }.sortedWith(opts.sort.comparator()),
             filter = filter,
+            status = opts.status,
+            statusCounts = statusCounts,
             sort = opts.sort,
             filters = filters,
             counts = counts,
             refreshing = opts.refreshing,
             aniListSignedIn = repository.aniListSignedIn,
+            traktFull = full,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WatchlistUiState())
 
@@ -90,6 +105,8 @@ class WatchlistViewModel @Inject constructor(private val repository: WatchlistRe
 
     fun setSort(sort: WatchlistSort) = options.update { it.copy(sort = sort) }
 
+    fun setStatus(status: WatchStatus) = options.update { it.copy(status = status) }
+
     fun remove(entry: WatchlistEntry) {
         viewModelScope.launch {
             runCatching { repository.remove(entry) }
@@ -106,6 +123,7 @@ class WatchlistViewModel @Inject constructor(private val repository: WatchlistRe
 
     private data class Options(
         val filter: WatchlistFilter = WatchlistFilter.All,
+        val status: WatchStatus = WatchStatus.Planning,
         val sort: WatchlistSort = WatchlistSort.Added,
         val refreshing: Boolean = false,
     )

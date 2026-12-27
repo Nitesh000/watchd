@@ -66,7 +66,6 @@ class SettingsViewModel @Inject constructor(
     fun setHideAdult(enabled: Boolean) = launch { repository.setHideAdult(enabled) }
     fun setSpoilerSafe(enabled: Boolean) = launch { repository.setSpoilerSafe(enabled) }
     fun setShowSpecials(enabled: Boolean) = launch { repository.setShowSpecials(enabled) }
-    fun setWatchedToWatchlist(enabled: Boolean) = launch { repository.setWatchedToWatchlist(enabled) }
     fun setShowTimeLeft(enabled: Boolean) = launch { repository.setShowTimeLeft(enabled) }
     fun setCrashReports(enabled: Boolean) = launch { repository.setCrashReportsOptIn(enabled) }
     fun setProfileIdentity(identity: ProfileIdentity) = launch { repository.setProfileIdentity(identity) }

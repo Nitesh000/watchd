@@ -154,11 +154,7 @@
 
     <!-- Title pages -->
     <string name="title_trailer">Trailer</string>
-    <string name="title_add_watchlist">Watchlist</string>
-    <string name="title_on_watchlist">On watchlist</string>
     <string name="title_watched">Watched</string>
-    <string name="title_added_watchlist">Added to your watchlist</string>
-    <string name="title_removed_watchlist">Removed from your watchlist</string>
     <string name="title_marked_watched">Marked as watched</string>
     <string name="action_cancel">Cancel</string>
     <string name="earlier_title">Mark earlier episodes too?</string>
@@ -352,8 +348,10 @@
     <string name="data_import_mal_summary">The XML list export</string>
     <string name="data_import_bingers">Import from Bingers</string>
     <string name="data_import_bingers_summary">The ZIP from Bingers → Settings → Export: watches, ratings, watchlist and favourites</string>
-    <string name="data_backup">Back up settings</string>
-    <string name="data_restore">Restore settings</string>
+    <string name="data_backup">Back up everything</string>
+    <string name="data_backup_summary">Your lists, settings, Trakt history and ratings, and AniList lists, in one file</string>
+    <string name="data_restore">Restore from backup</string>
+    <string name="data_restore_summary">Brings back whatever is missing, from a Watchd backup or an automatic backup</string>
     <string name="data_stage_starting">Getting started</string>
     <string name="data_stage_reading">Reading your file</string>
     <string name="data_stage_refreshing">Fetching your history from Trakt</string>
@@ -369,7 +367,6 @@
     <string name="data_group_import">Import</string>
     <string name="data_group_backup">Watchd settings</string>
     <string name="data_exported">Export saved</string>
-    <string name="data_restored">Settings restored</string>
     <string name="data_failed">That didn\'t work: %1$s</string>
     <string name="data_needs_sign_in">Sign in to Trakt first</string>
     <plurals name="data_imported">
@@ -533,8 +530,6 @@
     <string name="settings_spoiler_safe">Hide episode spoilers</string>
     <string name="settings_spoiler_safe_summary">Blur images and hide titles and synopses for episodes you haven\'t watched</string>
     <string name="settings_specials">Show specials</string>
-    <string name="settings_watched_to_watchlist">Add what you watch to your watchlist</string>
-    <string name="settings_watched_to_watchlist_summary">Marking an episode or movie watched also puts it on your Trakt watchlist</string>
     <string name="settings_hide_adult">Hide adult titles</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_crash_reports">Send crash reports</string>
@@ -975,8 +970,6 @@
     <string name="social_add_list_empty">You don\'t have any lists yet. Name one above to make your first.</string>
     <string name="quick_open">Open page</string>
     <string name="quick_share">Share</string>
-    <string name="quick_add_watchlist">Add to watchlist</string>
-    <string name="quick_remove_watchlist">Remove from watchlist</string>
     <string name="quick_mark_watched">Mark as watched</string>
     <string name="quick_mark_series">Mark every episode watched</string>
     <string name="quick_mark_series_confirm">Tap again to mark every aired episode</string>
@@ -987,8 +980,6 @@
     <string name="quick_plus_chapter">Read one more chapter</string>
     <string name="quick_progress">%1$d so far</string>
     <string name="quick_progress_of">%1$d of %2$d so far</string>
-    <string name="quick_added_watchlist">%1$s added to your watchlist</string>
-    <string name="quick_removed_watchlist">%1$s removed from your watchlist</string>
     <string name="quick_marked_watched">%1$s marked as watched</string>
     <string name="quick_marked_series">Every aired episode of %1$s marked as watched</string>
     <string name="quick_marked_unwatched">%1$s taken off your history</string>
@@ -1256,10 +1247,6 @@
     <string name="settings_cross_sync_summary">Adds anime episodes from your AniList progress to Trakt, and catches AniList up with Trakt. Nothing is removed.</string>
     <string name="settings_sync_action">Sync</string>
     <string name="settings_syncing">Syncing…</string>
-    <string name="settings_backfill_watchlist">Add watched titles to your watchlist</string>
-    <string name="settings_backfill_watchlist_summary">Puts the movies and shows you\'ve already watched on your Trakt watchlist</string>
-    <string name="settings_add_action">Add</string>
-    <string name="settings_adding">Adding…</string>
     <plurals name="cross_sync_trakt">
         <item quantity="one">%d title updated on Trakt</item>
         <item quantity="other">%d titles updated on Trakt</item>
@@ -1270,11 +1257,6 @@
     </plurals>
     <string name="cross_sync_done">%1$s, %2$s</string>
     <string name="cross_sync_nothing">AniList and Trakt already match</string>
-    <plurals name="backfill_done">
-        <item quantity="one">Added %d title to your watchlist</item>
-        <item quantity="other">Added %d titles to your watchlist</item>
-    </plurals>
-    <string name="backfill_nothing">Everything you\'ve watched is already on your watchlist</string>
     <string name="sync_tool_failed">Couldn\'t finish: %s</string>
     <!-- Search and sort on person, studio and company pages -->
     <string name="list_search">Search these titles</string>
@@ -1330,4 +1312,42 @@
     <string name="anilist_color_red">Red</string>
     <string name="anilist_color_green">Green</string>
     <string name="anilist_color_gray">Grey</string>
+    <string name="list_moved_to">Moved to %1$s</string>
+    <string name="list_removed_title">Removed from your lists</string>
+    <string name="quick_listed">%1$s saved to your lists</string>
+    <string name="quick_removed_lists">%1$s removed from your lists</string>
+    <string name="restore_title">Restore from backup</string>
+    <string name="restore_from">Backup from %1$s</string>
+    <string name="restore_nothing">Nothing to restore: everything in this backup is already here.</string>
+    <string name="restore_history">Watch history: %1$s and %2$s, sent to Trakt</string>
+    <string name="restore_settings">Settings</string>
+    <string name="restore_needs_trakt">Sign in to Trakt to restore your watch history and ratings too.</string>
+    <string name="restore_needs_anilist">Sign in to AniList to restore your anime and manga lists too.</string>
+    <string name="restore_only_missing">Only what\'s missing comes back. Anything already here, or changed since the backup, stays as it is.</string>
+    <string name="restore_action">Restore</string>
+    <string name="restore_done">Restored %1$s</string>
+    <string name="action_ok">OK</string>
+    <plurals name="restore_lists">
+        <item quantity="one">%d title on your lists</item>
+        <item quantity="other">%d titles on your lists</item>
+    </plurals>
+    <plurals name="restore_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="restore_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="restore_ratings">
+        <item quantity="one">%d rating</item>
+        <item quantity="other">%d ratings</item>
+    </plurals>
+    <plurals name="restore_anilist">
+        <item quantity="one">%d AniList entry</item>
+        <item quantity="other">%d AniList entries</item>
+    </plurals>
+    <string name="watchlist_trakt_full">Trakt\'s free watchlist is full, so some titles you\'re watching are kept on this phone only. Your lists here have no limit.</string>
+    <string name="data_export_everything">Export everything</string>
+    <string name="data_export_everything_summary">A zip with your full backup and files for Letterboxd, MyAnimeList, Trakt and spreadsheets. The README inside says which file goes where.</string>
 </resources>

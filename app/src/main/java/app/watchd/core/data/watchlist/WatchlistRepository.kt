@@ -5,16 +5,18 @@ import app.watchd.core.data.anime.LibraryItem
 import app.watchd.core.data.anime.LibraryType
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
+import app.watchd.core.data.lists.StatusTitle
+import app.watchd.core.data.lists.TitleStatusRepository
+import app.watchd.core.data.lists.TitleStatusSync
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.settings.SettingsRepository
-import app.watchd.core.data.title.TitleRepository
-import app.watchd.core.data.title.traktType
-import app.watchd.core.database.ProgressDao
-import app.watchd.core.database.WatchlistEntity
+import app.watchd.core.database.lists.TitleStatusEntity
 import app.watchd.core.model.MediaType
 import app.watchd.core.network.tmdb.TmdbApi
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +32,7 @@ import kotlinx.coroutines.flow.update
 /** What a watchlist title is, which also says where it's kept: Trakt for movies and shows, AniList for the rest. */
 enum class WatchKind { Movie, Show, Anime, Manga }
 
-/** One title you plan to watch or read. [id] is the TMDB id for movies and shows, the AniList id otherwise. */
+/** One title on your lists. [id] is the TMDB id for movies and shows, the AniList id otherwise. */
 data class WatchlistEntry(
     val kind: WatchKind,
     val id: Long,
@@ -38,19 +40,20 @@ data class WatchlistEntry(
     val posterUrl: String?,
     val year: String?,
     val addedAt: Instant?,
+    val status: WatchStatus = WatchStatus.Planning,
 ) {
     val key: String get() = "${kind.name}:$id"
 }
 
 /**
- * One watchlist across services: the Trakt watchlist (movies and shows, cached by sync) and your
- * AniList "Planning" lists (anime, and manga when the manga tab is on). Removing a title takes it
- * off the service it came from.
+ * Your lists across services: movies and shows from Watchd's own lists (kept on the phone), and
+ * anime and manga from AniList. [entries] has every list; [planned] only Planning, the watchlist.
+ * Removing a title takes it off where it's kept.
  */
 @Singleton
 class WatchlistRepository @Inject constructor(
-    private val dao: ProgressDao,
-    private val titles: TitleRepository,
+    private val statuses: TitleStatusRepository,
+    private val statusSync: TitleStatusSync,
     private val library: AniListLibrary,
     private val settings: SettingsRepository,
 ) {
@@ -59,20 +62,27 @@ class WatchlistRepository @Inject constructor(
     /** Null until AniList has answered once (or straight away when not signed in to AniList). */
     val aniListLoaded: StateFlow<List<WatchlistEntry>?> = planning.asStateFlow()
 
-    /** With anime turned off, AniList Planning stays out even if it was loaded earlier. */
+    /** Every list. With anime turned off, AniList stays out even if it was loaded earlier. */
     val entries: Flow<List<WatchlistEntry>> = combine(
-        dao.watchlist(),
+        statuses.all,
         planning,
         settings.settings.map { it.animeEnabled }.distinctUntilChanged(),
-    ) { trakt, ani, anime ->
-        (trakt.mapNotNull { it.toEntry() } + ani.orEmpty().takeIf { anime }.orEmpty())
+    ) { mine, ani, anime ->
+        (mine.mapNotNull { it.toEntry() } + ani.orEmpty().takeIf { anime }.orEmpty())
             .sortedByDescending { it.addedAt ?: Instant.EPOCH }
     }
 
+    /** Only what you plan to watch or read: the watchlist. */
+    val planned: Flow<List<WatchlistEntry>> = entries.map { all -> all.filter { it.status == WatchStatus.Planning } }
+
     val aniListSignedIn: Boolean get() = library.signedIn
 
-    /** Loads your AniList Planning lists. Trakt's watchlist comes from the regular sync. */
+    /** Trakt refused a title for the watchlist because the free account's list is full. */
+    val traktFull: StateFlow<Boolean> get() = statuses.traktFull
+
+    /** Loads your AniList lists, and posters for any of your own titles still missing one. */
     suspend fun refreshAniList() {
+        runCatching { statusSync.fillPosters() }.onFailure { if (it is CancellationException) throw it }
         if (!library.signedIn) {
             planning.value = emptyList()
             return
@@ -94,8 +104,7 @@ class WatchlistRepository @Inject constructor(
         }
         // Keep what we had if AniList didn't answer.
         if (loaded.all { it == null } && planning.value != null) return
-        planning.value =
-            loaded.flatMap { it.orEmpty() }.filter { it.status == ListStatus.Planning }.map { it.toEntry() }
+        planning.value = loaded.flatMap { it.orEmpty() }.map { it.toEntry() }
     }
 
     /** Keeps the list in step after an AniList status change made elsewhere (quick actions, a title page). */
@@ -103,21 +112,22 @@ class WatchlistRepository @Inject constructor(
         val kind = if (entry.manga) WatchKind.Manga else WatchKind.Anime
         val key = "${kind.name}:${entry.mediaId}"
         planning.update { list ->
+            val old = list.orEmpty().firstOrNull { it.key == key }
             val rest = list.orEmpty().filterNot { it.key == key }
-            if (entry.status == ListStatus.Planning) {
-                rest + WatchlistEntry(kind, entry.mediaId, title, coverUrl, null, Instant.now())
-            } else {
-                rest
-            }
+            val status = entry.status?.toWatchStatus() ?: return@update rest
+            rest +
+                (
+                    old?.copy(status = status)
+                        ?: WatchlistEntry(kind, entry.mediaId, title, coverUrl, null, Instant.now(), status)
+                    )
         }
     }
 
     suspend fun remove(entry: WatchlistEntry) {
         when (entry.kind) {
             WatchKind.Movie, WatchKind.Show -> {
-                val type = if (entry.kind == WatchKind.Movie) MediaType.Movie else MediaType.Tv
-                titles.removeFromWatchlist(type, entry.id)
-                dao.removeFromWatchlist(type.traktType, entry.id)
+                removed[entry.key] = statuses.get(entry.mediaType(), entry.id)
+                statuses.remove(StatusTitle.typeOf(entry.mediaType()), entry.id)
             }
             WatchKind.Anime, WatchKind.Manga -> {
                 library.delete(library.entry(entry.id))
@@ -126,46 +136,58 @@ class WatchlistRepository @Inject constructor(
         }
     }
 
-    /** Puts a removed title back (the snackbar's Undo). */
+    /** Puts a removed title back (the snackbar's Undo), on the list it was on. */
     suspend fun restore(entry: WatchlistEntry) {
         when (entry.kind) {
             WatchKind.Movie, WatchKind.Show -> {
-                val type = if (entry.kind == WatchKind.Movie) MediaType.Movie else MediaType.Tv
-                titles.addToWatchlist(type, entry.id)
-                titles.traktId(type, entry.id)?.let { traktId ->
-                    dao.insertWatchlist(
-                        listOf(
-                            WatchlistEntity(
-                                type = type.traktType,
-                                traktId = traktId,
-                                title = entry.title,
-                                year = entry.year?.toIntOrNull(),
-                                tmdbId = entry.id,
-                                posterPath = entry.posterUrl?.substringAfterLast("/")?.let { "/$it" },
-                                listedAt = (entry.addedAt ?: Instant.now()).toString(),
-                            ),
-                        ),
-                    )
+                val old = removed.remove(entry.key)
+                if (old != null) {
+                    statuses.restore(old)
+                } else {
+                    val type = StatusTitle.typeOf(entry.mediaType())
+                    val poster = entry.posterUrl?.substringAfterLast("/")?.let { "/$it" }
+                    statuses.set(StatusTitle(type, entry.id, entry.title, posterPath = poster), entry.status)
                 }
             }
             WatchKind.Anime, WatchKind.Manga -> {
                 val current = library.entry(entry.id)
-                library.save(current, ListStatus.Planning, current.progress, current.score)
+                library.save(current, entry.status.toListStatus(), current.progress, current.score)
                 planning.update { list -> list.orEmpty() + entry }
             }
         }
     }
+
+    private val removed = java.util.concurrent.ConcurrentHashMap<String, TitleStatusEntity?>()
 }
 
-private fun WatchlistEntity.toEntry(): WatchlistEntry? {
-    val tmdb = tmdbId ?: return null
+private fun WatchlistEntry.mediaType() = if (kind == WatchKind.Movie) MediaType.Movie else MediaType.Tv
+
+private fun ListStatus.toWatchStatus(): WatchStatus = when (this) {
+    ListStatus.Current, ListStatus.Repeating -> WatchStatus.Watching
+    ListStatus.Planning -> WatchStatus.Planning
+    ListStatus.Completed -> WatchStatus.Completed
+    ListStatus.Paused -> WatchStatus.Paused
+    ListStatus.Dropped -> WatchStatus.Dropped
+}
+
+private fun WatchStatus.toListStatus(): ListStatus = when (this) {
+    WatchStatus.Watching -> ListStatus.Current
+    WatchStatus.Planning -> ListStatus.Planning
+    WatchStatus.Completed -> ListStatus.Completed
+    WatchStatus.Paused -> ListStatus.Paused
+    WatchStatus.Dropped -> ListStatus.Dropped
+}
+
+private fun TitleStatusEntity.toEntry(): WatchlistEntry? {
+    val status = WatchStatus.from(status) ?: return null
     return WatchlistEntry(
-        kind = if (type == "movie") WatchKind.Movie else WatchKind.Show,
-        id = tmdb,
+        kind = if (type == StatusTitle.MOVIE) WatchKind.Movie else WatchKind.Show,
+        id = tmdbId,
         title = title,
         posterUrl = posterPath?.let { if (it.startsWith("http")) it else TmdbApi.poster(it) },
         year = year?.toString(),
-        addedAt = listedAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
+        addedAt = Instant.ofEpochMilli(if (status == WatchStatus.Planning) addedAt else updatedAt),
+        status = status,
     )
 }
 
@@ -176,4 +198,5 @@ private fun LibraryItem.toEntry() = WatchlistEntry(
     posterUrl = coverUrl,
     year = year?.toString(),
     addedAt = updatedAt.takeIf { it > 0 }?.let(Instant::ofEpochSecond),
+    status = status.toWatchStatus(),
 )

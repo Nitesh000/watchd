@@ -105,6 +105,8 @@ fun SettingsCategoryScreen(
     val job by dataViewModel.job.collectAsStateWithLifecycle()
     val blocked by dataViewModel.blocked.collectAsStateWithLifecycle()
     val autoBackup by dataViewModel.autoBackup.collectAsStateWithLifecycle()
+    val restorePlan by dataViewModel.restorePlan.collectAsStateWithLifecycle()
+    restorePlan?.let { RestoreDialog(it, dataViewModel::confirmRestore, dataViewModel::cancelRestore) }
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val aniListSession by aniListViewModel.session.collectAsStateWithLifecycle()
@@ -342,14 +344,6 @@ private fun LazyListScope.contentItems(s: UserSettings, viewModel: SettingsViewM
         )
     }
     item { SwitchRow(R.string.settings_specials, null, s.showSpecials, viewModel::setShowSpecials) }
-    item {
-        SwitchRow(
-            R.string.settings_watched_to_watchlist,
-            R.string.settings_watched_to_watchlist_summary,
-            s.watchedToWatchlist,
-            viewModel::setWatchedToWatchlist,
-        )
-    }
     item {
         SwitchRow(
             R.string.settings_time_left,

@@ -3,10 +3,8 @@ package app.watchd.core.backup
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import app.watchd.core.data.auth.TraktAuthStore
-import app.watchd.core.data.settings.SettingsBackup
+import app.watchd.core.data.backup.BackupRepository
 import app.watchd.core.data.settings.SettingsRepository
-import app.watchd.core.data.transfer.TransferRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.time.Clock
@@ -19,16 +17,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
- * Writes a backup into the folder the user picked: the settings, and the Trakt history, ratings and
- * watchlist when signed in. Keeps the newest [KEEP] of each kind and deletes older ones.
+ * Writes a full backup into the folder the user picked: your lists, settings, Trakt history,
+ * ratings and watchlist, and AniList lists (Settings › Data › Restore reads it). Keeps the newest
+ * [KEEP] and deletes older ones. Files from older versions are left alone; Restore reads those too.
  */
 @Singleton
 class AutoBackup @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
-    private val settingsBackup: SettingsBackup,
-    private val transfer: TransferRepository,
-    private val auth: TraktAuthStore,
+    private val backup: BackupRepository,
     private val clock: Clock,
 ) {
     /** Returns how many files were written. Throws when there is no folder or it can't be written. */
@@ -36,26 +33,29 @@ class AutoBackup @Inject constructor(
         val folder = settings.settings.first().backupFolder ?: throw IOException("No backup folder chosen")
         val tree = Uri.parse(folder)
         val stamp = STAMP.format(clock.instant().atZone(ZoneId.systemDefault()))
-        var written = 0
-        write(tree, "$SETTINGS_PREFIX$stamp.json", settingsBackup.export())
-        written++
-        if (auth.session.value != null) {
-            write(tree, "$TRAKT_PREFIX$stamp.json", transfer.traktJson())
-            written++
-        }
-        prune(tree, SETTINGS_PREFIX)
-        prune(tree, TRAKT_PREFIX)
+        write(tree, "$BACKUP_PREFIX$stamp.json", backup.export())
+        prune(tree, BACKUP_PREFIX)
         settings.setLastBackupAt(clock.millis())
-        return written
+        return 1
     }
 
+    /**
+     * Writes under a temporary name and renames once the whole file is down, so a backup cut off
+     * half way (full storage, the app killed) never looks like a good one.
+     */
     private suspend fun write(tree: Uri, name: String, text: String) = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val file = DocumentsContract.createDocument(resolver, parent, MIME, name)
+        val partial = DocumentsContract.createDocument(resolver, parent, MIME, "$name$PARTIAL")
             ?: throw IOException("Can't create $name")
-        val stream = resolver.openOutputStream(file, "wt") ?: throw IOException("Can't open $name")
-        stream.bufferedWriter().use { it.write(text) }
+        try {
+            val stream = resolver.openOutputStream(partial, "wt") ?: throw IOException("Can't open $name")
+            stream.bufferedWriter().use { it.write(text) }
+            DocumentsContract.renameDocument(resolver, partial, name) ?: throw IOException("Can't finish $name")
+        } catch (e: IOException) {
+            runCatching { DocumentsContract.deleteDocument(resolver, partial) }
+            throw e
+        }
     }
 
     /** Timestamped names sort in time order, so everything after the newest [KEEP] goes. */
@@ -75,7 +75,7 @@ class AutoBackup @Inject constructor(
         )?.use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(1) ?: continue
-                if (name.startsWith(prefix)) files += cursor.getString(0) to name
+                if (name.startsWith(prefix) && !name.endsWith(PARTIAL)) files += cursor.getString(0) to name
             }
         }
         files.sortedByDescending { it.second }.drop(KEEP).forEach { (id, _) ->
@@ -88,8 +88,8 @@ class AutoBackup @Inject constructor(
     companion object {
         const val KEEP = 5
         private const val MIME = "application/json"
-        private const val SETTINGS_PREFIX = "watchd-settings-"
-        private const val TRAKT_PREFIX = "watchd-trakt-"
+        private const val BACKUP_PREFIX = "watchd-backup-"
+        private const val PARTIAL = ".part"
         private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")
 
         /** "Download/Watchd" from a tree URI such as primary:Download/Watchd. */

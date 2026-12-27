@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.model.MediaType
 import app.watchd.feature.quick.QuickSheetActions
 import app.watchd.feature.quick.QuickSheetContent
@@ -41,7 +42,7 @@ class QuickActionsTest {
                 Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Sheet {
                         QuickSheetContent(
-                            QuickState(target = title, traktSignedIn = true, onWatchlist = true),
+                            QuickState(target = title, traktSignedIn = true, listStatus = WatchStatus.Planning),
                             title,
                             {},
                             {},

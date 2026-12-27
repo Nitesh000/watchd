@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import app.watchd.core.data.animemap.AnimeMapping
+import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.model.AnimeDetails
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.Person
@@ -15,6 +16,7 @@ import app.watchd.core.model.TitleDetails
 import app.watchd.feature.anime.AnimeActions
 import app.watchd.feature.anime.AnimeHero
 import app.watchd.feature.anime.animeSections
+import app.watchd.feature.title.ListAction
 import app.watchd.feature.title.TitleActions
 import app.watchd.feature.title.TitleHero
 import app.watchd.feature.title.WatchedAction
@@ -80,9 +82,8 @@ class DetailPagesTest {
                 TitleActions(
                     details,
                     signedIn = true,
-                    onWatchlist = true,
+                    list = ListAction(WatchStatus.Completed, {}, {}),
                     busy = false,
-                    onToggleWatchlist = {},
                     watched = WatchedAction(watched = true, onMark = {}, onUnmark = {}),
                 )
             }
@@ -99,9 +100,8 @@ class DetailPagesTest {
                 TitleActions(
                     details,
                     signedIn = true,
-                    onWatchlist = false,
+                    list = ListAction(WatchStatus.Watching, {}, {}),
                     busy = false,
-                    onToggleWatchlist = {},
                     watched = WatchedAction(watched = false, onMark = {}, onUnmark = {}),
                 )
             }

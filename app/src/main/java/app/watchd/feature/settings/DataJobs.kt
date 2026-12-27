@@ -1,6 +1,7 @@
 package app.watchd.feature.settings
 
 import androidx.annotation.StringRes
+import app.watchd.core.data.backup.RestorePlan
 import app.watchd.core.data.transfer.OnTransferProgress
 import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferStage
@@ -28,6 +29,15 @@ data class DataJob(@StringRes val title: Int, val progress: TransferProgress)
 class DataJobs @Inject constructor(@ApplicationScope private val scope: CoroutineScope) {
     private val _job = MutableStateFlow<DataJob?>(null)
     val job: StateFlow<DataJob?> = _job.asStateFlow()
+
+    private val _restorePlan = MutableStateFlow<RestorePlan?>(null)
+
+    /** A restore that has been worked out and is waiting for you to confirm it. */
+    val restorePlan: StateFlow<RestorePlan?> = _restorePlan.asStateFlow()
+
+    fun offerRestore(plan: RestorePlan?) {
+        _restorePlan.value = plan
+    }
 
     private val channel = Channel<DataEvent>(Channel.BUFFERED)
     val events: Flow<DataEvent> = channel.receiveAsFlow()
