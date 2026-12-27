@@ -52,13 +52,17 @@ import app.watchd.core.data.person.CreditGroup
 import app.watchd.core.data.person.CreditTarget
 import app.watchd.core.data.person.PersonCredit
 import app.watchd.core.data.person.PersonDetails
+import app.watchd.core.data.person.PersonSorts
 import app.watchd.core.data.person.PersonSource
 import app.watchd.core.designsystem.component.CatalogItem
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GlassIconButton
+import app.watchd.core.designsystem.component.ListSearchField
+import app.watchd.core.designsystem.component.ListToolButtons
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
+import app.watchd.core.designsystem.component.MessageState
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.PullToReload
@@ -70,6 +74,7 @@ import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedPoster
 import app.watchd.core.designsystem.component.shelf
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.model.WorksSort
 import app.watchd.feature.credits.ReportSubject
 import app.watchd.feature.credits.WrongInfoButton
 import app.watchd.feature.quick.LocalQuickActions
@@ -94,6 +99,7 @@ fun PersonScreen(
         onOpenCredit = onOpenCredit,
         onGroup = viewModel::selectGroup,
         onRetry = viewModel::load,
+        tools = PersonListTools(viewModel::toggleSearch, viewModel::setQuery, viewModel::setSort),
         modifier = modifier,
         onToggleFavourite = viewModel::toggleFavourite.takeIf { viewModel.canVote },
     )
@@ -110,6 +116,7 @@ internal fun PersonContent(
     modifier: Modifier = Modifier,
     /** Signed in to AniList, on an AniList person: hearts them. */
     onToggleFavourite: (() -> Unit)? = null,
+    tools: PersonListTools = PersonListTools(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -120,7 +127,7 @@ internal fun PersonContent(
             Box(Modifier.fillMaxSize().padding(padding)) {
                 val details = state.details
                 when {
-                    details != null -> PersonList(state, details, onOpenCredit, onGroup)
+                    details != null -> PersonList(state, details, onOpenCredit, onGroup, tools)
                     state.loading -> PersonSkeleton(state)
                     else -> ErrorState(state.error, onRetry, Modifier.align(Alignment.Center))
                 }
@@ -150,6 +157,7 @@ private fun PersonList(
     details: PersonDetails,
     onOpenCredit: (PersonCredit) -> Unit,
     onGroup: (CreditGroup) -> Unit,
+    tools: PersonListTools,
 ) {
     val prefs = LocalDisplayPrefs.current
     val columns = when {
@@ -170,9 +178,19 @@ private fun PersonList(
         val selected = state.selectedGroup
         if (selected != null) {
             item(key = "groups") {
-                GroupPicker(state.groups, selected, details, onGroup)
+                GroupPicker(state, selected, details, onGroup, tools)
             }
-            creditGrid(details.credits[selected].orEmpty(), columns, onOpenCredit)
+            val shown = state.shownCredits
+            if (shown.isEmpty()) {
+                item(key = "no-match") {
+                    MessageState(
+                        title = stringResource(R.string.works_no_match_title),
+                        body = stringResource(R.string.works_no_match_body),
+                        icon = Symbols.SearchOff,
+                    )
+                }
+            }
+            creditGrid(shown, columns, onOpenCredit)
         }
         item(key = "report") {
             Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
@@ -340,16 +358,37 @@ private fun Bio(bio: String) {
 
 @Composable
 private fun GroupPicker(
-    groups: List<CreditGroup>,
+    state: PersonUiState,
     selected: CreditGroup,
     details: PersonDetails,
     onGroup: (CreditGroup) -> Unit,
+    tools: PersonListTools,
 ) {
+    val groups = state.groups
     Column(Modifier.padding(top = 24.dp, bottom = 8.dp)) {
-        Text(
-            stringResource(R.string.person_filmography),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+        Row(
+            Modifier.fillMaxWidth().padding(start = ScreenGutter, end = ScreenGutter - 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.person_filmography),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            ListToolButtons(
+                searchOpen = state.searchOpen,
+                onToggleSearch = tools.onToggleSearch,
+                sort = state.sort,
+                sorts = PersonSorts,
+                onSort = tools.onSort,
+            )
+        }
+        ListSearchField(
+            visible = state.searchOpen,
+            query = state.query,
+            onQueryChange = tools.onQuery,
+            hint = stringResource(R.string.list_search_hint, details.name),
             modifier = Modifier.padding(horizontal = ScreenGutter),
         )
         if (groups.size > 1) {
@@ -475,3 +514,10 @@ private val HERO_BACKDROP = 360.dp
 private val PORTRAIT_WIDTH = 132.dp
 private val GROUP_SEGMENT = 112.dp
 private val FACE_SIZE = 34.dp
+
+/** What the filmography's search and sort controls do. */
+internal class PersonListTools(
+    val onToggleSearch: () -> Unit = {},
+    val onQuery: (String) -> Unit = {},
+    val onSort: (WorksSort) -> Unit = {},
+)

@@ -65,6 +65,7 @@ import app.watchd.core.designsystem.component.minutesRange
 import app.watchd.core.designsystem.component.rememberHeaderScrollBehavior
 import app.watchd.core.designsystem.component.sharedElementModifier
 import app.watchd.core.designsystem.component.yearsRange
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.AnimeItem
 import app.watchd.feature.credits.Refreshable
 import app.watchd.feature.quick.LocalQuickActions
@@ -167,6 +168,7 @@ internal fun LazyGridScope.animeResults(
                 MessageState(
                     title = stringResource(R.string.browse_empty_title),
                     body = stringResource(R.string.browse_empty_body),
+                    icon = Symbols.SearchOff,
                 )
             }
         }

@@ -22,6 +22,7 @@ import app.watchd.core.designsystem.component.ScreenGutter
 import app.watchd.core.designsystem.component.catalogCells
 import app.watchd.core.designsystem.component.posterKey
 import app.watchd.core.designsystem.component.sharedElementModifier
+import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.model.MediaItem
 import app.watchd.core.model.MediaType
 import app.watchd.feature.quick.LocalQuickActions
@@ -64,6 +65,7 @@ internal fun MediaGrid(
                     MessageState(
                         title = stringResource(R.string.browse_empty_title),
                         body = stringResource(R.string.browse_empty_body),
+                        icon = Symbols.SearchOff,
                     )
                 }
             }

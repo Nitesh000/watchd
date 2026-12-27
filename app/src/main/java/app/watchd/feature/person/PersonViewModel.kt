@@ -6,10 +6,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import app.watchd.core.data.anime.AniListVotes
 import app.watchd.core.data.person.CreditGroup
+import app.watchd.core.data.person.PersonCredit
 import app.watchd.core.data.person.PersonDetails
 import app.watchd.core.data.person.PersonRepository
 import app.watchd.core.data.person.PersonSource
+import app.watchd.core.data.person.arranged
 import app.watchd.core.data.settings.SettingsRepository
+import app.watchd.core.model.WorksSort
 import app.watchd.navigation.PersonRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -30,6 +33,9 @@ data class PersonUiState(
     val error: String? = null,
     /** The filmography tab picked under Known for. */
     val group: CreditGroup? = null,
+    val searchOpen: Boolean = false,
+    val query: String = "",
+    val sort: WorksSort = WorksSort.Newest,
 ) {
     val source: PersonSource get() = PersonSource.valueOf(route.source)
 
@@ -38,6 +44,12 @@ data class PersonUiState(
         get() = details?.credits?.keys.orEmpty().filter { it != CreditGroup.KnownFor }.sortedBy { it.ordinal }
 
     val selectedGroup: CreditGroup? get() = group?.takeIf { it in groups } ?: groups.firstOrNull()
+
+    /** The picked group's credits, searched and sorted. */
+    val shownCredits: List<PersonCredit>
+        get() = selectedGroup?.let {
+            details?.credits?.get(it)
+        }.orEmpty().arranged(query.takeIf { searchOpen }.orEmpty(), sort)
 }
 
 @HiltViewModel
@@ -75,6 +87,12 @@ class PersonViewModel @Inject constructor(
     }
 
     fun selectGroup(group: CreditGroup) = _state.update { it.copy(group = group) }
+
+    fun toggleSearch() = _state.update { it.copy(searchOpen = !it.searchOpen, query = "") }
+
+    fun setQuery(query: String) = _state.update { it.copy(query = query) }
+
+    fun setSort(sort: WorksSort) = _state.update { it.copy(sort = sort) }
 
     /** Hearts or un-hearts this AniList voice actor or staff member. */
     fun toggleFavourite() {

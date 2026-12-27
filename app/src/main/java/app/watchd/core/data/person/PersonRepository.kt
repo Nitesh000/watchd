@@ -2,6 +2,9 @@ package app.watchd.core.data.person
 
 import app.watchd.core.data.anime.cleanDescription
 import app.watchd.core.model.MediaType
+import app.watchd.core.model.WorksSort
+import app.watchd.core.model.searchKey
+import app.watchd.core.model.titleMatches
 import app.watchd.core.network.anilist.AniFuzzyDate
 import app.watchd.core.network.anilist.AniListApi
 import app.watchd.core.network.anilist.AniListQueries
@@ -255,3 +258,28 @@ internal fun stripAniMarkdown(text: String): String = text
     .replace(LINK, "$1")
     .replace(EMPHASIS, "$2")
     .trim()
+
+/** The orders a filmography offers; it has no popularity of its own to sort by. */
+val PersonSorts = listOf(WorksSort.Newest, WorksSort.Oldest, WorksSort.TopRated, WorksSort.Title)
+
+/**
+ * [this] credits matching [query], in [sort] order. Undated and unrated credits go last, except
+ * announced ones when newest.
+ */
+fun List<PersonCredit>.arranged(query: String, sort: WorksSort): List<PersonCredit> {
+    val matching = if (query.isBlank()) this else filter { titleMatches(it.title, query) }
+    return when (sort) {
+        WorksSort.Newest, WorksSort.Popular -> matching.sortedWith(NewestFirst)
+        WorksSort.Oldest -> matching.sortedWith(compareBy(nullsLast()) { it.released })
+        WorksSort.TopRated -> matching.sortedWith(compareByDescending(nullsFirst()) { it.scoreValue })
+        WorksSort.Title -> matching.sortedBy { it.title.searchKey() }
+    }
+}
+
+/** "7.5" (TMDB, out of 10) or "85%" (AniList), as a number out of 100. */
+internal val PersonCredit.scoreValue: Double?
+    get() = score?.let { s ->
+        if (s.endsWith("%")) s.dropLast(1).toDoubleOrNull() else s.toDoubleOrNull()?.times(TEN)
+    }
+
+private const val TEN = 10
