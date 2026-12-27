@@ -4,6 +4,13 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.19] - versionCode 31
+
+Trending banner opens on the first tap.
+
+### Fixed
+- The trending banner on the Movies & TV, Anime and Manga homes opens on the first tap. Before, a tap while the carousel was still easing into place only stopped it, so it took two.
+
 ## [0.6.18] - versionCode 30
 
 Search and sort on person, studio and company pages.
