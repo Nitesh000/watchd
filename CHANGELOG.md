@@ -4,6 +4,8 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+- Edit your AniList profile from Settings › Accounts: about, title and name language, score format, profile colour, adult content, airing notifications and who can message you. Avatar, banner and the Trakt profile open their websites, since their APIs don't allow changing them.
+- "Report missing episodes" on a season with no episodes or one that won't load: fix it on TMDB, or report an anime linked to the wrong show or season.
 - Mark a movie or show as unwatched from its page, or from the long-press sheet, if you marked it by mistake.
 - Long rows on title, anime and manga pages (trailers, cast, crew, studios, seasons, characters, more like this, relations, recommendations) get a small arrow that opens the whole list on its own page.
 - New tab icons, all round and the same size: a play circle for Continue, the TV from the app logo for Movies & TV, three swirling tomoe for Anime, and a Profile icon that fills when selected.

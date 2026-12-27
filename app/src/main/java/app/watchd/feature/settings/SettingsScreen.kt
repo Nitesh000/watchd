@@ -139,8 +139,10 @@ fun SettingsCategoryScreen(
             when (category) {
                 SettingsCategory.Accounts -> {
                     if (viewModel.traktConfigured) item(key = "trakt") { TraktAccountRow(session, viewModel) }
+                    if (session != null) item(key = "trakt-profile") { TraktProfileRow() }
                     // With anime off, AniList isn't needed: no account row and no identity choice.
                     if (s.animeEnabled) aniListAccountItems(aniListViewModel)
+                    if (s.animeEnabled && aniListSession != null) item(key = "anilist-profile") { AniListProfileRow() }
                     if (s.animeEnabled && session != null && aniListSession != null) {
                         section(R.string.settings_profile_identity)
                         item(key = "profile-identity") {

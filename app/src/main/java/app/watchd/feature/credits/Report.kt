@@ -30,14 +30,27 @@ import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.feature.title.openUrl
 
 /** What a report is about: [title] names it, [fixUrl] is its page on [source] (TMDB or AniList). */
-data class ReportSubject(val title: String, @param:StringRes val source: Int, val fixUrl: String)
+data class ReportSubject(
+    val title: String,
+    @param:StringRes val source: Int,
+    val fixUrl: String,
+    /** More places to fix it, listed after [fixUrl]: e.g. the anime-to-TMDB link list. */
+    val extra: List<ReportLink> = emptyList(),
+)
+
+/** One more place to fix something, with what it fixes. */
+data class ReportLink(@param:StringRes val title: Int, @param:StringRes val body: Int, val url: String)
 
 /** "Wrong info?", which offers to fix the details at their source or report an app problem. */
 @Composable
-fun WrongInfoButton(subject: ReportSubject, modifier: Modifier = Modifier) {
+fun WrongInfoButton(
+    subject: ReportSubject,
+    modifier: Modifier = Modifier,
+    @StringRes label: Int = R.string.report_wrong_info,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = true }, shapes = ButtonDefaults.shapes(), modifier = modifier) {
-        Text(stringResource(R.string.report_wrong_info))
+        Text(stringResource(label))
     }
     if (open) ReportSheet(subject, onDismiss = { open = false })
 }
@@ -71,6 +84,18 @@ private fun ReportSheet(subject: ReportSubject, onDismiss: () -> Unit) {
                     onDismiss()
                 },
             )
+            subject.extra.forEach { link ->
+                ListItem(
+                    headlineContent = { Text(stringResource(link.title)) },
+                    supportingContent = { Text(stringResource(link.body)) },
+                    leadingContent = { Icon(Symbols.Link, null) },
+                    colors = colors,
+                    modifier = Modifier.clickable {
+                        openUrl(context, link.url)
+                        onDismiss()
+                    },
+                )
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.report_app)) },
                 supportingContent = { Text(stringResource(R.string.report_app_body, source)) },
@@ -94,6 +119,13 @@ internal fun issueUrl(subject: ReportSubject): String {
 /** A movie's or show's crew and companies, editable on TMDB. */
 fun tmdbTitleEditUrl(tmdbId: Long, movie: Boolean): String =
     "https://www.themoviedb.org/${if (movie) "movie" else "tv"}/$tmdbId/edit?active_nav_item=crew"
+
+/** A season's episode list, editable on TMDB. */
+fun tmdbSeasonEditUrl(showTmdbId: Long, season: Int): String =
+    "https://www.themoviedb.org/tv/$showTmdbId/season/$season/edit"
+
+/** Where to report an AniList entry linked to the wrong TMDB show or season. */
+const val ANIME_LINKS_ISSUES = "https://github.com/Fribb/anime-lists/issues/new"
 
 /** An anime's staff and studios, editable on AniList. */
 fun aniListEditUrl(id: Long): String = "https://anilist.co/edit/anime/$id"

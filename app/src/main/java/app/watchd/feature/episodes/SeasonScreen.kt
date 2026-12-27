@@ -44,6 +44,12 @@ import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.SpoilerImage
 import app.watchd.core.designsystem.component.WatchdPullToRefresh
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.feature.credits.ANIME_LINKS_ISSUES
+import app.watchd.feature.credits.ReportLink
+import app.watchd.feature.credits.ReportSubject
+import app.watchd.feature.credits.WrongInfoButton
+import app.watchd.feature.credits.tmdbSeasonEditUrl
+import app.watchd.navigation.SeasonRoute
 
 private const val SKELETON_ROWS = 6
 private const val STILL_ASPECT = 16f / 9f
@@ -127,11 +133,14 @@ fun SeasonScreen(
                         }
                         if (season.episodes.isEmpty()) {
                             item(key = "empty") {
-                                MessageState(
-                                    title = stringResource(R.string.season_empty_title),
-                                    body = stringResource(R.string.season_empty_body),
-                                    icon = Symbols.CalendarMonth,
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    MessageState(
+                                        title = stringResource(R.string.season_empty_title),
+                                        body = stringResource(R.string.season_empty_body),
+                                        icon = Symbols.CalendarMonth,
+                                    )
+                                    ReportMissing(state.route)
+                                }
                             }
                         }
                         items(season.episodes, key = { it.number }) { episode ->
@@ -153,7 +162,12 @@ fun SeasonScreen(
                             MaterialTheme.shapes.large,
                         )
                     }
-                    else -> item { ErrorState(state.error, viewModel::load) }
+                    else -> item {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            ErrorState(state.error, viewModel::load)
+                            ReportMissing(state.route)
+                        }
+                    }
                 }
             }
         }
@@ -228,4 +242,26 @@ private fun EpisodeRow(
             }
         }
     }
+}
+
+/**
+ * No episodes, or they wouldn't load: fix the season on TMDB, or, for an anime, report that it's
+ * linked to the wrong TMDB show or season.
+ */
+@Composable
+private fun ReportMissing(route: SeasonRoute) {
+    val title = listOf(route.showTitle, stringResource(R.string.season_number, route.season))
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+    val subject = ReportSubject(
+        title = title,
+        source = R.string.report_source_tmdb,
+        fixUrl = tmdbSeasonEditUrl(route.showTmdbId, route.season),
+        extra = listOfNotNull(
+            route.aniListId?.let {
+                ReportLink(R.string.report_anime_link, R.string.report_anime_link_body, ANIME_LINKS_ISSUES)
+            },
+        ),
+    )
+    WrongInfoButton(subject, label = R.string.report_missing_episodes)
 }
