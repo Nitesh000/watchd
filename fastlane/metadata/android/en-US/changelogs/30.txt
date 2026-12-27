@@ -1,0 +1,3 @@
+- Search and sort on person, studio, company and network pages, tucked behind two small icons next to the list heading
+- Sort by newest, oldest, most popular or top rated
+- "Nothing matches" screens show a search icon instead of the offline one
