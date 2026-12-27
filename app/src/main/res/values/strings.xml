@@ -177,6 +177,13 @@
     <string name="title_mark_series_confirm_body">Every aired episode of %1$s goes into your Trakt history, dated now.</string>
     <string name="title_mark_series_confirm">Mark watched</string>
     <string name="title_marked_series">Whole series marked as watched</string>
+    <string name="title_marked_unwatched">Taken off your history</string>
+    <string name="title_mark_unwatched">Mark as unwatched</string>
+    <string name="title_watched_again">Watched again</string>
+    <string name="title_movie_watched_title">You\'ve watched this</string>
+    <string name="title_movie_watched_body">Add another play if you watched %1$s again, or take it off your Trakt history if you marked it by mistake.</string>
+    <string name="title_unmark_series_title">Mark the whole series unwatched?</string>
+    <string name="title_unmark_series_body">Every episode of %1$s comes off your Trakt history, with its watch dates. Your ratings and lists stay.</string>
     <string name="title_runtime_hm">%1$dh %2$dm</string>
     <string name="title_runtime_m">%1$dm</string>
     <string name="title_where_to_watch">Where to watch</string>
@@ -984,6 +991,11 @@
     <string name="quick_removed_watchlist">%1$s removed from your watchlist</string>
     <string name="quick_marked_watched">%1$s marked as watched</string>
     <string name="quick_marked_series">Every aired episode of %1$s marked as watched</string>
+    <string name="quick_marked_unwatched">%1$s taken off your history</string>
+    <string name="quick_watched_again">Watched it again</string>
+    <string name="quick_mark_unwatched">Mark as unwatched</string>
+    <string name="quick_mark_series_unwatched">Mark every episode unwatched</string>
+    <string name="quick_unmark_confirm">Tap again to take it off your history</string>
     <string name="quick_status_saved">%1$s updated on AniList</string>
     <string name="quick_progress_saved">Progress saved for %1$s</string>
     <string name="quick_hint">Long-press for shortcuts</string>
@@ -1277,4 +1289,5 @@
     <string name="works_sort_title">Title A to Z</string>
     <string name="works_no_match_title">No titles match</string>
     <string name="works_no_match_body">Try another word, or check the spelling.</string>
+    <string name="section_see_all">See all: %s</string>
 </resources>

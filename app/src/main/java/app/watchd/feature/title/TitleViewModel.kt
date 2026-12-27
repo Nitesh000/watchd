@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import app.watchd.core.data.auth.TraktAuthRepository
 import app.watchd.core.data.comments.CommentTarget
+import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.ratings.RatingTarget
@@ -66,7 +67,7 @@ sealed interface TitleEvent {
     data class Error(val message: String?) : TitleEvent
 }
 
-enum class TitleMessage { AddedToWatchlist, RemovedFromWatchlist, MarkedWatched, MarkedSeriesWatched }
+enum class TitleMessage { AddedToWatchlist, RemovedFromWatchlist, MarkedWatched, MarkedSeriesWatched, MarkedUnwatched }
 
 @HiltViewModel
 class TitleViewModel @Inject constructor(
@@ -78,6 +79,7 @@ class TitleViewModel @Inject constructor(
     private val sync: SyncScheduler,
     private val watchlist: WatchlistKeeper,
     private val ratingsRepo: RatingsRepository,
+    private val history: HistoryRepository,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<TitleRoute>()
     private val type = MediaType.valueOf(route.type)
@@ -210,6 +212,15 @@ class TitleViewModel @Inject constructor(
         // Continue watching and history catch up in the background.
         sync.syncNow()
         TitleMessage.MarkedSeriesWatched
+    }
+
+    /** Takes the movie, or every episode of the show, off your Trakt history: for a mistaken tap. */
+    fun unmarkWatched() = action {
+        history.removeTitle(type, route.tmdbId)
+        local.update { it.copy(watched = false, next = null) }
+        // Continue watching, stats and history catch up in the background.
+        sync.syncNow()
+        TitleMessage.MarkedUnwatched
     }
 
     private suspend fun keepOnWatchlist() {

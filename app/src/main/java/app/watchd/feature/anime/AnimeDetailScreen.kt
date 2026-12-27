@@ -44,7 +44,9 @@ import app.watchd.feature.title.TitleBodySkeleton
 import app.watchd.feature.title.openUrl
 import app.watchd.feature.wallpaper.WallpaperButton
 import app.watchd.feature.wallpaper.WallpaperOption
+import app.watchd.navigation.SECTION_ANILIST
 import app.watchd.navigation.SeasonRoute
+import app.watchd.navigation.SectionRoute
 
 private const val SCRIM_ALPHA = 0.8f
 private const val BACKDROP_RATIO = 16f / 9f
@@ -63,6 +65,7 @@ fun AnimeDetailScreen(
     onOpenGenre: (genre: String, manga: Boolean) -> Unit = { _, _ -> },
     onOpenTag: (tag: String, manga: Boolean) -> Unit = { _, _ -> },
     onOpenVoiceActor: (AnimeCharacter) -> Unit = {},
+    onOpenSection: (SectionRoute) -> Unit = {},
     onOpenUser: (SocialUser) -> Unit = {},
     onOpenDiscussions: (aniListId: Long, title: String, manga: Boolean) -> Unit = { _, _, _ -> },
     onOpenReview: (reviewId: Long) -> Unit = {},
@@ -154,6 +157,9 @@ fun AnimeDetailScreen(
                             onOpenVoiceActor = onOpenVoiceActor,
                             onToggleFavourite = viewModel::toggleFavourite.takeIf { viewModel.canVote },
                             onRateRecommendation = viewModel::rate.takeIf { viewModel.canVote },
+                            onSeeAll = { section ->
+                                onOpenSection(SectionRoute(SECTION_ANILIST, details.id, section.name, details.title))
+                            },
                             onOpenReviewer = { review ->
                                 onOpenUser(
                                     SocialUser(

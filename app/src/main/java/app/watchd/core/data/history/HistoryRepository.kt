@@ -3,10 +3,14 @@ package app.watchd.core.data.history
 import app.watchd.core.data.auth.TraktAuthStore
 import app.watchd.core.database.HistoryDao
 import app.watchd.core.database.HistoryEntity
+import app.watchd.core.model.MediaType
 import app.watchd.core.network.trakt.TraktApi
 import app.watchd.core.network.trakt.TraktHistoryEntry
+import app.watchd.core.network.trakt.TraktIds
 import app.watchd.core.network.trakt.TraktStats
 import app.watchd.core.network.trakt.TraktSyncItems
+import app.watchd.core.network.trakt.TraktSyncMovie
+import app.watchd.core.network.trakt.TraktSyncShow
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
@@ -54,6 +58,26 @@ class HistoryRepository @Inject constructor(
         }
         if (full) dao.clear()
         dao.insert(fetched)
+    }
+
+    /** How many times a movie was watched, or how many episodes of a show, from the local copy. */
+    fun watchedCount(type: MediaType, tmdbId: Long): Flow<Int> =
+        dao.observeCount(if (type == MediaType.Movie) TYPE_MOVIE else TYPE_EPISODE, tmdbId)
+
+    /**
+     * Takes a movie, or every episode of a show, off your Trakt history (and the local copy), for
+     * when it was marked watched by mistake. One request.
+     */
+    suspend fun removeTitle(type: MediaType, tmdbId: Long) {
+        val ids = TraktIds(tmdb = tmdbId)
+        api.removeFromHistory(
+            if (type == MediaType.Movie) {
+                TraktSyncItems(movies = listOf(TraktSyncMovie(ids)))
+            } else {
+                TraktSyncItems(shows = listOf(TraktSyncShow(ids)))
+            },
+        )
+        dao.deleteTitle(if (type == MediaType.Movie) TYPE_MOVIE else TYPE_EPISODE, tmdbId)
     }
 
     /** Removes one play from Trakt and from the cache. */

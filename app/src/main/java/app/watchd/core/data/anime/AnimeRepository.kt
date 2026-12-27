@@ -197,8 +197,16 @@ class AnimeRepository @Inject constructor(
         val response = api.mediaDetail(GraphQlRequest(AniListQueries.MEDIA_DETAIL, buildJsonObject { put("id", id) }))
         response.errors.firstOrNull()?.let { throw IOException(it.message) }
         val details = response.data?.media?.toDetails() ?: throw IOException("Anime $id not found")
-        return details.copy(companies = logos.withLogos(details.companies))
+        return details.copy(companies = logos.withLogos(details.companies)).also { recent.put(id, it) }
     }
+
+    /**
+     * The page just loaded, from memory, so opening one of its rows in full (cast, studios…)
+     * costs no AniList request; loads it when it isn't there.
+     */
+    suspend fun recentDetails(id: Long): AnimeDetails = recent.get(id) ?: details(id)
+
+    private val recent = RecentPages<AnimeDetails>()
 
     /** Airings of [ids] between [from] and [to], 50 shows per request. */
     suspend fun airingFor(ids: Collection<Long>, from: Instant, to: Instant): List<AiringEntry> =
@@ -493,3 +501,19 @@ internal fun AniAiringSchedule.toEntry() = AiringEntry(
     airingAt = Instant.ofEpochSecond(airingAt),
     popularity = media.popularity ?: 0,
 )
+
+/** The last few pages loaded, newest kept; thread-safe. */
+internal class RecentPages<T>(private val max: Int = RECENT_PAGES) {
+    private val map = object : LinkedHashMap<Long, T>(max, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, T>?): Boolean = size > max
+    }
+
+    fun get(id: Long): T? = synchronized(map) { map[id] }
+
+    fun put(id: Long, value: T) {
+        synchronized(map) { map[id] = value }
+    }
+}
+
+private const val RECENT_PAGES = 12
+private const val LOAD_FACTOR = 0.75f

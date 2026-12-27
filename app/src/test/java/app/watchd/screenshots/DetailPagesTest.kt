@@ -15,9 +15,9 @@ import app.watchd.core.model.TitleDetails
 import app.watchd.feature.anime.AnimeActions
 import app.watchd.feature.anime.AnimeHero
 import app.watchd.feature.anime.animeSections
-import app.watchd.feature.title.SeriesAction
 import app.watchd.feature.title.TitleActions
 import app.watchd.feature.title.TitleHero
+import app.watchd.feature.title.WatchedAction
 import app.watchd.feature.title.titleSections
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -77,8 +77,14 @@ class DetailPagesTest {
         LazyColumn(Modifier.fillMaxSize()) {
             item { TitleHero(MediaType.Movie, 1, details.title, details.posterUrl, details.backdropUrl, details) }
             item {
-                TitleActions(details, signedIn = true, onWatchlist = true, busy = false, onToggleWatchlist = {
-                }, onTick = {})
+                TitleActions(
+                    details,
+                    signedIn = true,
+                    onWatchlist = true,
+                    busy = false,
+                    onToggleWatchlist = {},
+                    watched = WatchedAction(watched = true, onMark = {}, onUnmark = {}),
+                )
             }
             titleSections(details, ratings = null, onOpenTitle = {}, onOpenUrl = {}, onOpenSeason = {})
         }
@@ -96,8 +102,7 @@ class DetailPagesTest {
                     onWatchlist = false,
                     busy = false,
                     onToggleWatchlist = {},
-                    onTick = null,
-                    series = SeriesAction(watched = false, onMark = {}),
+                    watched = WatchedAction(watched = false, onMark = {}, onUnmark = {}),
                 )
             }
             titleSections(details, ratings = null, onOpenTitle = {}, onOpenUrl = {}, onOpenSeason = {})

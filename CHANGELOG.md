@@ -4,6 +4,10 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+- Mark a movie or show as unwatched from its page, or from the long-press sheet, if you marked it by mistake.
+- Long rows on title, anime and manga pages (trailers, cast, crew, studios, seasons, characters, more like this, relations, recommendations) get a small arrow that opens the whole list on its own page.
+- The Profile tab icon fills when selected, like the other tabs.
+
 ## [0.6.19] - versionCode 31
 
 Trending banner opens on the first tap.

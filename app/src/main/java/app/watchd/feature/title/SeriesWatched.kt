@@ -79,8 +79,11 @@ internal fun SeriesWatchedButton(
     shapes: ToggleButtonShapes,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource? = null,
+    /** Takes every episode off your history again; offered when the series is watched. */
+    onUnmark: (() -> Unit)? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var unmarking by rememberSaveable { mutableStateOf(false) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val pop = remember { Animatable(1f) }
@@ -117,7 +120,13 @@ internal fun SeriesWatchedButton(
         Button(
             shapes = shapes.asButtonShapes(),
             contentPadding = ButtonDefaults.ContentPadding,
-            onClick = { if (!watched && !busy) confirming = true },
+            onClick = {
+                when {
+                    busy -> Unit
+                    !watched -> confirming = true
+                    onUnmark != null -> unmarking = true
+                }
+            },
             colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
             interactionSource = interactionSource,
             modifier = Modifier.fillMaxWidth().heightIn(min = DetailActionHeight).graphicsLayer {
@@ -167,6 +176,17 @@ internal fun SeriesWatchedButton(
         Confetti(burst.value, confetti, Modifier.matchParentSize())
     }
 
+    if (unmarking && onUnmark != null) {
+        UnmarkDialog(
+            title = stringResource(R.string.title_unmark_series_title),
+            body = stringResource(R.string.title_unmark_series_body, title),
+            onUnmark = {
+                unmarking = false
+                onUnmark()
+            },
+            onDismiss = { unmarking = false },
+        )
+    }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },

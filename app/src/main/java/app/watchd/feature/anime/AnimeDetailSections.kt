@@ -65,6 +65,7 @@ import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.SectionHeading
 import app.watchd.core.designsystem.component.TagMeter
 import app.watchd.core.designsystem.component.WatchSource
 import app.watchd.core.designsystem.component.WatchSourceRow
@@ -94,6 +95,7 @@ import app.watchd.feature.credits.aniListEditUrl
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.QuickTarget
 import app.watchd.feature.review.WriteReviewButton
+import app.watchd.feature.section.DetailSection
 import app.watchd.feature.video.TrailerRow
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
@@ -285,38 +287,33 @@ internal fun LazyListScope.animeSections(
     /** Signed in to AniList: heart characters and vote on recommendations. */
     onToggleFavourite: ((AnimeCharacter) -> Unit)? = null,
     onRateRecommendation: ((AnimeRef, Boolean) -> Unit)? = null,
+    /** Opens a long row (characters, recommendations…) in full. */
+    onSeeAll: ((DetailSection) -> Unit)? = null,
 ) {
+    val seeAll = { section: DetailSection, count: Int ->
+        onSeeAll?.takeIf { section.worthOpening(count) }?.let { open -> { open(section) } }
+    }
     overviewSections(details, onOpenUrl, onOpenGenre)
-    if (details.streamingLinks.isNotEmpty()) item(key = "streaming") { Streaming(details.streamingLinks, onOpenUrl) }
-    if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
-    if (details.statusDistribution.isNotEmpty()) item(key = "status") { StatusBar(details.statusDistribution) }
-    if (details.tags.isNotEmpty()) {
-        item(key = "tags") {
-            Tags(details.tags, showSpoilerTags, onToggleSpoilerTags, onOpenTag)
-        }
-    }
-    if (details.characters.isNotEmpty()) {
-        item(key = "characters") {
-            Characters(details.characters, onOpenVoiceActor, onToggleFavourite)
-        }
-    }
-    if (showCredits && (details.credits.isNotEmpty() || details.companies.isNotEmpty())) {
-        item(key = "made-by") {
-            MadeBy(
-                details.credits,
-                details.companies,
-                onOpenStaff,
-                onOpenCompany,
-                report = ReportSubject(details.title, R.string.report_source_anilist, aniListEditUrl(details.id)),
+    statSections(details, showSpoilerTags, onToggleSpoilerTags, onOpenUrl, onOpenTag)
+    peopleSections(details, showCredits, onOpenVoiceActor, onToggleFavourite, onOpenStaff, onOpenCompany, seeAll)
+    if (details.relations.isNotEmpty()) {
+        item(key = "relations") {
+            Refs(
+                stringResource(R.string.anime_relations),
+                details.relations,
+                onOpenAnime,
+                seeAll(DetailSection.Relations, details.relations.size),
             )
         }
     }
-    if (details.relations.isNotEmpty()) {
-        item(key = "relations") { Refs(stringResource(R.string.anime_relations), details.relations, onOpenAnime) }
-    }
     if (details.recommendations.isNotEmpty()) {
         item(key = "recommendations") {
-            Recommendations(details.recommendations, onOpenAnime, onRateRecommendation)
+            Recommendations(
+                details.recommendations,
+                onOpenAnime,
+                onRateRecommendation,
+                seeAll(DetailSection.Recommendations, details.recommendations.size),
+            )
         }
     }
     if (details.reviews.isNotEmpty() || onWriteReview != null) {
@@ -540,9 +537,10 @@ private fun Characters(
     characters: List<AnimeCharacter>,
     onOpen: (AnimeCharacter) -> Unit,
     onToggleFavourite: ((AnimeCharacter) -> Unit)?,
+    onSeeAll: (() -> Unit)?,
 ) {
     Column {
-        SectionHeader(stringResource(R.string.anime_characters))
+        SectionHeading(stringResource(R.string.anime_characters), onSeeAll = onSeeAll)
         // Cards carry 6 dp of padding inside their pressed highlight, so the row spacing is trimmed to match.
         LazyRow(
             contentPadding = PaddingValues(horizontal = 10.dp),
@@ -659,10 +657,11 @@ private fun Recommendations(
     refs: List<AnimeRef>,
     onOpen: (AnimeRef) -> Unit,
     onRate: ((AnimeRef, Boolean) -> Unit)?,
+    onSeeAll: (() -> Unit)?,
 ) {
     val title = stringResource(R.string.anime_recommendations)
     Column {
-        SectionHeader(title)
+        SectionHeading(title, onSeeAll = onSeeAll)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -740,9 +739,9 @@ private fun RefCard(ref: AnimeRef, section: String, onOpen: (AnimeRef) -> Unit, 
 }
 
 @Composable
-private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit) {
+private fun Refs(title: String, refs: List<AnimeRef>, onOpen: (AnimeRef) -> Unit, onSeeAll: (() -> Unit)?) {
     Column {
-        SectionHeader(title)
+        SectionHeading(title, onSeeAll = onSeeAll)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -828,6 +827,58 @@ private fun ReviewCard(review: AnimeReview, onOpenReview: (Long) -> Unit, onOpen
                 )
                 Text("${review.downVotes}", style = MaterialTheme.typography.labelMedium)
             }
+        }
+    }
+}
+
+private fun LazyListScope.statSections(
+    details: AnimeDetails,
+    showSpoilerTags: Boolean,
+    onToggleSpoilerTags: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onOpenTag: (String) -> Unit,
+) {
+    if (details.streamingLinks.isNotEmpty()) item(key = "streaming") { Streaming(details.streamingLinks, onOpenUrl) }
+    if (details.scoreDistribution.any { it > 0 }) item(key = "scores") { ScoreGraph(details.scoreDistribution) }
+    if (details.statusDistribution.isNotEmpty()) item(key = "status") { StatusBar(details.statusDistribution) }
+    if (details.tags.isNotEmpty()) {
+        item(key = "tags") {
+            Tags(details.tags, showSpoilerTags, onToggleSpoilerTags, onOpenTag)
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun LazyListScope.peopleSections(
+    details: AnimeDetails,
+    showCredits: Boolean,
+    onOpenVoiceActor: (AnimeCharacter) -> Unit,
+    onToggleFavourite: ((AnimeCharacter) -> Unit)?,
+    onOpenStaff: (Person) -> Unit,
+    onOpenCompany: (Company) -> Unit,
+    seeAll: (DetailSection, Int) -> (() -> Unit)?,
+) {
+    if (details.characters.isNotEmpty()) {
+        item(key = "characters") {
+            Characters(
+                details.characters,
+                onOpenVoiceActor,
+                onToggleFavourite,
+                seeAll(DetailSection.Characters, details.characters.size),
+            )
+        }
+    }
+    if (showCredits && (details.credits.isNotEmpty() || details.companies.isNotEmpty())) {
+        item(key = "made-by") {
+            MadeBy(
+                details.credits,
+                details.companies,
+                onOpenStaff,
+                onOpenCompany,
+                report = ReportSubject(details.title, R.string.report_source_anilist, aniListEditUrl(details.id)),
+                onSeeAllPeople = seeAll(DetailSection.Crew, details.credits.size),
+                onSeeAllCompanies = seeAll(DetailSection.Studios, details.companies.size),
+            )
         }
     }
 }

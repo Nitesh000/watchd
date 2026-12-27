@@ -183,3 +183,12 @@ data class WriteReviewRoute(val mediaId: Long, val title: String = "")
 /** One AniList forum thread with its comments. */
 @Serializable
 data class ThreadRoute(val id: Long, val title: String = "")
+
+/**
+ * One row of a detail page in full, as a list: [source] is a [app.watchd.core.model.MediaType]
+ * name for a TMDB title or [SECTION_ANILIST] for an anime or manga; [section] a
+ * [app.watchd.feature.section.DetailSection] name; [title] the title it belongs to.
+ */
+@Serializable data class SectionRoute(val source: String, val id: Long, val section: String, val title: String)
+
+const val SECTION_ANILIST = "AniList"

@@ -45,12 +45,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.designsystem.component.DetailActionGroup
-import app.watchd.core.designsystem.component.DetailButton
 import app.watchd.core.designsystem.component.DetailToggle
 import app.watchd.core.designsystem.component.ExpandableText
 import app.watchd.core.designsystem.component.GenrePills
 import app.watchd.core.designsystem.component.POSTER_ASPECT_RATIO
 import app.watchd.core.designsystem.component.PosterCard
+import app.watchd.core.designsystem.component.SectionHeading
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.WatchSource
 import app.watchd.core.designsystem.component.WatchSourceRow
@@ -76,6 +76,7 @@ import app.watchd.feature.credits.ReportSubject
 import app.watchd.feature.credits.tmdbTitleEditUrl
 import app.watchd.feature.quick.LocalQuickActions
 import app.watchd.feature.quick.quickTarget
+import app.watchd.feature.section.DetailSection
 import app.watchd.feature.video.TrailerRow
 import coil3.compose.AsyncImage
 import java.util.Locale
@@ -196,8 +197,11 @@ private fun metaLine(details: TitleDetails): String {
     return parts.joinToString(" · ")
 }
 
-/** The show-level "mark series watched" action: [watched] is true once every aired episode is. */
-internal class SeriesAction(val watched: Boolean, val onMark: () -> Unit)
+/**
+ * Marking watched: a movie, or a whole show ([watched] once every aired episode is). [onUnmark]
+ * takes it off your history again, for a mistaken tap.
+ */
+internal class WatchedAction(val watched: Boolean, val onMark: () -> Unit, val onUnmark: () -> Unit)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -207,8 +211,7 @@ internal fun TitleActions(
     onWatchlist: Boolean,
     busy: Boolean,
     onToggleWatchlist: () -> Unit,
-    onTick: (() -> Unit)?,
-    series: SeriesAction? = null,
+    watched: WatchedAction?,
 ) {
     if (!signedIn) return
     // One connected Expressive group, the same on movie, show, anime and manga pages.
@@ -225,14 +228,20 @@ internal fun TitleActions(
                 modifier = modifier,
             )
         }
-        if (onTick != null) {
-            add { shapes, modifier ->
-                DetailButton(stringResource(R.string.title_watched), Symbols.Check, onTick, shapes, modifier, !busy)
-            }
+        if (watched != null && details.type == MediaType.Movie) {
+            add { shapes, modifier -> MovieWatchedButton(watched, busy, details.title, shapes, modifier) }
         }
-        if (series != null) {
+        if (watched != null && details.type == MediaType.Tv) {
             add { shapes, modifier ->
-                SeriesWatchedButton(series.watched, busy, details.title, series.onMark, shapes, modifier)
+                SeriesWatchedButton(
+                    watched.watched,
+                    busy,
+                    details.title,
+                    watched.onMark,
+                    shapes,
+                    modifier,
+                    onUnmark = watched.onUnmark,
+                )
             }
         }
     }
@@ -252,21 +261,34 @@ internal fun LazyListScope.titleSections(
     currentSeason: Int? = null,
     myRating: Int? = null,
     onRate: (Int) -> Unit = {},
+    /** Opens a long row (cast, trailers…) in full; its arrow shows once the row is long enough. */
+    onSeeAll: ((DetailSection) -> Unit)? = null,
 ) {
+    val seeAll = { section: DetailSection, count: Int ->
+        onSeeAll?.takeIf { section.worthOpening(count) }?.let { open -> { open(section) } }
+    }
     if (details.genres.isNotEmpty()) item(key = "genres") { Genres(details, onOpenGenre) }
     if (details.overview != null || details.tagline != null) item(key = "overview") { Overview(details) }
     // Order: description, seasons, (trailers, where to watch), ratings, cast, more like this; comments follow.
     if (details.type == MediaType.Tv && details.seasons.isNotEmpty()) {
-        item(key = "seasons") { Seasons(details, onOpenSeason, currentSeason) }
+        item(key = "seasons") {
+            Seasons(details, onOpenSeason, currentSeason, seeAll(DetailSection.Seasons, details.seasons.size))
+        }
     }
-    if (details.videos.isNotEmpty()) item(key = "videos") { Videos(details.videos, onOpenUrl) }
+    if (details.videos.isNotEmpty()) {
+        item(key = "videos") { Videos(details.videos, onOpenUrl, seeAll(DetailSection.Videos, details.videos.size)) }
+    }
     details.providers?.takeUnless { it.isEmpty }?.let { providers ->
         item(key = "providers") { WhereToWatch(providers, details.title, onOpenUrl) }
     }
     ratings?.takeIf { it.votes > 0 }?.let { item(key = "ratings") { RatingGraph(it) } }
     myRating?.let { item(key = "my-rating") { YourRating(it, onRate) } }
-    peopleSections(details, onOpenPerson, onOpenCompany, showCredits)
-    if (details.similar.isNotEmpty()) item(key = "similar") { Similar(details.similar, onOpenTitle) }
+    peopleSections(details, onOpenPerson, onOpenCompany, showCredits, seeAll)
+    if (details.similar.isNotEmpty()) {
+        item(key = "similar") {
+            Similar(details.similar, onOpenTitle, seeAll(DetailSection.Similar, details.similar.size))
+        }
+    }
 }
 
 /** Cast, then who made it. */
@@ -275,8 +297,11 @@ private fun LazyListScope.peopleSections(
     onOpenPerson: (Person) -> Unit,
     onOpenCompany: (Company) -> Unit,
     showCredits: Boolean,
+    seeAll: (DetailSection, Int) -> (() -> Unit)?,
 ) {
-    if (details.cast.isNotEmpty()) item(key = "cast") { Cast(details.cast, onOpenPerson) }
+    if (details.cast.isNotEmpty()) {
+        item(key = "cast") { Cast(details.cast, onOpenPerson, seeAll(DetailSection.Cast, details.cast.size)) }
+    }
     if (showCredits && (details.crew.isNotEmpty() || details.companies.isNotEmpty())) {
         item(key = "made-by") {
             MadeBy(
@@ -289,6 +314,8 @@ private fun LazyListScope.peopleSections(
                     R.string.report_source_tmdb,
                     tmdbTitleEditUrl(details.tmdbId, details.type == MediaType.Movie),
                 ),
+                onSeeAllPeople = seeAll(DetailSection.Crew, details.crew.size),
+                onSeeAllCompanies = seeAll(DetailSection.Studios, details.companies.size),
             )
         }
     }
@@ -449,9 +476,9 @@ private const val BAR_AREA_FRACTION = 0.8f
 private const val BAR_MIN_ALPHA = 0.35f
 
 @Composable
-private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
+private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit, onSeeAll: (() -> Unit)?) {
     Column {
-        SectionHeader(stringResource(R.string.title_videos))
+        SectionHeading(stringResource(R.string.title_videos), onSeeAll = onSeeAll)
         TrailerRow(videos, onOpenUrl)
     }
 }
@@ -459,9 +486,9 @@ private fun Videos(videos: List<Video>, onOpenUrl: (String) -> Unit) {
 private val CARD_INSET = 6.dp
 
 @Composable
-private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
+private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit, onSeeAll: (() -> Unit)?) {
     Column {
-        SectionHeader(stringResource(R.string.title_cast))
+        SectionHeading(stringResource(R.string.title_cast), onSeeAll = onSeeAll)
         // Cards carry 6 dp of padding inside their pressed highlight, so the row spacing is trimmed to match.
         LazyRow(
             contentPadding = PaddingValues(horizontal = 10.dp),
@@ -517,7 +544,12 @@ private fun Cast(cast: List<Person>, onOpen: (Person) -> Unit) {
 private val CAST_WIDTH = 84.dp
 
 @Composable
-private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit, currentSeason: Int?) {
+private fun Seasons(
+    details: TitleDetails,
+    onOpenSeason: (Int) -> Unit,
+    currentSeason: Int?,
+    onSeeAll: (() -> Unit)?,
+) {
     val listState = rememberLazyListState()
     // Open on the season you're watching rather than at Specials / Season 1.
     LaunchedEffect(currentSeason, details.seasons) {
@@ -525,7 +557,7 @@ private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit, currentS
         if (index > 0) listState.animateScrollToItem(index)
     }
     Column {
-        SectionHeader(stringResource(R.string.title_seasons))
+        SectionHeading(stringResource(R.string.title_seasons), onSeeAll = onSeeAll)
         LazyRow(
             state = listState,
             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -549,9 +581,9 @@ private fun Seasons(details: TitleDetails, onOpenSeason: (Int) -> Unit, currentS
 }
 
 @Composable
-private fun Similar(items: List<MediaItem>, onOpenTitle: (MediaItem) -> Unit) {
+private fun Similar(items: List<MediaItem>, onOpenTitle: (MediaItem) -> Unit, onSeeAll: (() -> Unit)?) {
     Column {
-        SectionHeader(stringResource(R.string.title_more_like_this))
+        SectionHeading(stringResource(R.string.title_more_like_this), onSeeAll = onSeeAll)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

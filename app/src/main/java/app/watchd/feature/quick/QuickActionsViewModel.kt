@@ -6,6 +6,7 @@ import app.watchd.core.data.anime.AniListLibrary
 import app.watchd.core.data.anime.ListEntry
 import app.watchd.core.data.anime.ListStatus
 import app.watchd.core.data.auth.TraktAuthRepository
+import app.watchd.core.data.history.HistoryRepository
 import app.watchd.core.data.progress.WatchedTitle
 import app.watchd.core.data.progress.WatchlistKeeper
 import app.watchd.core.data.title.TitleRepository
@@ -38,6 +39,8 @@ data class QuickState(
     val traktSignedIn: Boolean = false,
     val aniListSignedIn: Boolean = false,
     val onWatchlist: Boolean = false,
+    /** Plays of the movie, or watched episodes of the show, in your local Trakt history. */
+    val watchedCount: Int = 0,
     /** The AniList entry, once loaded; null while loading or when not signed in. */
     val entry: ListEntry? = null,
     val loadingEntry: Boolean = false,
@@ -49,6 +52,7 @@ enum class QuickMessage {
     RemovedFromWatchlist,
     MarkedWatched,
     MarkedSeriesWatched,
+    MarkedUnwatched,
     StatusSaved,
     ProgressSaved,
 }
@@ -70,6 +74,7 @@ class QuickActionsViewModel @Inject constructor(
     private val planned: WatchlistRepository,
     private val sync: SyncScheduler,
     private val clock: Clock,
+    private val history: HistoryRepository,
 ) : ViewModel() {
     private val local = MutableStateFlow(QuickState())
     private var entryJob: Job? = null
@@ -81,8 +86,18 @@ class QuickActionsViewModel @Inject constructor(
         if (target == null) flowOf(false) else dao.isOnWatchlist(target.type.traktType, target.tmdbId)
     }
 
-    val state: StateFlow<QuickState> = combine(local, auth.session, onWatchlist) { s, session, listed ->
-        s.copy(traktSignedIn = session != null, onWatchlist = listed)
+    private val watchedCount = local.flatMapLatest { s ->
+        val target = s.target as? QuickTarget.Title
+        if (target == null) flowOf(0) else history.watchedCount(target.type, target.tmdbId)
+    }
+
+    val state: StateFlow<QuickState> = combine(local, auth.session, onWatchlist, watchedCount) {
+            s,
+            session,
+            listed,
+            n,
+        ->
+        s.copy(traktSignedIn = session != null, onWatchlist = listed, watchedCount = n)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), QuickState())
 
     fun open(target: QuickTarget) {
@@ -165,6 +180,16 @@ class QuickActionsViewModel @Inject constructor(
             }
             sync.syncNow()
             if (target.type == MediaType.Movie) QuickMessage.MarkedWatched else QuickMessage.MarkedSeriesWatched
+        }
+    }
+
+    /** Takes the movie, or every episode of the show, off your Trakt history (a mistaken mark). */
+    fun unmarkWatched() {
+        val target = local.value.target as? QuickTarget.Title ?: return
+        run(target.title) {
+            history.removeTitle(target.type, target.tmdbId)
+            sync.syncNow()
+            QuickMessage.MarkedUnwatched
         }
     }
 

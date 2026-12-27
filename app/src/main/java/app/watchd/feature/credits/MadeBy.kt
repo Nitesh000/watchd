@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.anime.PRODUCER_ROLE
+import app.watchd.core.designsystem.component.SeeAllButton
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.icon.TagSymbols
 import app.watchd.core.model.Company
@@ -63,6 +64,9 @@ fun MadeBy(
     modifier: Modifier = Modifier,
     /** Where to fix these credits, for "Wrong info?". */
     report: ReportSubject? = null,
+    /** Open the people, or the studios, in full: an arrow beside each, when set. */
+    onSeeAllPeople: (() -> Unit)? = null,
+    onSeeAllCompanies: (() -> Unit)? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -75,6 +79,13 @@ fun MadeBy(
                 modifier = Modifier.weight(1f).padding(top = 8.dp),
             )
             if (report != null) WrongInfoButton(report)
+            if (onSeeAllPeople != null) {
+                SeeAllButton(
+                    stringResource(R.string.credits_made_by),
+                    onSeeAllPeople,
+                    Modifier.padding(end = 8.dp, top = 8.dp),
+                )
+            }
         }
         if (people.isNotEmpty()) {
             LazyRow(contentPadding = PaddingValues(horizontal = 10.dp)) {
@@ -82,18 +93,25 @@ fun MadeBy(
             }
         }
         if (companies.isNotEmpty()) {
-            Text(
-                stringResource(
-                    if (companies.any { it.kind == CompanyKind.TmdbNetwork }) {
-                        R.string.credits_studios_networks
-                    } else {
-                        R.string.credits_studios
-                    },
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            val label = stringResource(
+                if (companies.any { it.kind == CompanyKind.TmdbNetwork }) {
+                    R.string.credits_studios_networks
+                } else {
+                    R.string.credits_studios
+                },
             )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onSeeAllCompanies != null) SeeAllButton(label, onSeeAllCompanies)
+            }
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -214,7 +232,7 @@ internal fun companyIcon(kind: CompanyKind, role: String? = null): ImageVector =
     CompanyKind.AniListStudio -> if (role == PRODUCER_ROLE) TagSymbols.CorporateFare else TagSymbols.Animation
 }
 
-private fun Company.roleLabel(): Int = when (kind) {
+internal fun Company.roleLabel(): Int = when (kind) {
     CompanyKind.TmdbNetwork -> R.string.credits_network
     CompanyKind.TmdbCompany -> R.string.credits_production
     CompanyKind.AniListStudio -> if (role == PRODUCER_ROLE) R.string.credits_producer else R.string.credits_studio

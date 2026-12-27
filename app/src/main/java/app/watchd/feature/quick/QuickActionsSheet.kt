@@ -124,6 +124,7 @@ fun QuickActionsHost(
             actions = QuickSheetActions(
                 toggleWatchlist = viewModel::toggleWatchlist,
                 markWatched = viewModel::markWatched,
+                unmarkWatched = viewModel::unmarkWatched,
                 setStatus = viewModel::setStatus,
                 addOne = viewModel::addOne,
             ),
@@ -139,6 +140,7 @@ private fun quickMessage(message: QuickMessage): String = stringResource(
         QuickMessage.RemovedFromWatchlist -> R.string.quick_removed_watchlist
         QuickMessage.MarkedWatched -> R.string.quick_marked_watched
         QuickMessage.MarkedSeriesWatched -> R.string.quick_marked_series
+        QuickMessage.MarkedUnwatched -> R.string.quick_marked_unwatched
         QuickMessage.StatusSaved -> R.string.quick_status_saved
         QuickMessage.ProgressSaved -> R.string.quick_progress_saved
     },
@@ -166,6 +168,7 @@ private fun QuickActionsSheet(
 class QuickSheetActions(
     val toggleWatchlist: () -> Unit = {},
     val markWatched: () -> Unit = {},
+    val unmarkWatched: () -> Unit = {},
     val setStatus: (ListStatus) -> Unit = {},
     val addOne: () -> Unit = {},
 )
@@ -246,7 +249,8 @@ private fun TitleActions(
     // Marking a whole show watched is a big change: the first tap asks, the second does it.
     var confirmSeries by remember(target) { mutableStateOf(false) }
     val movie = target.type == MediaType.Movie
-    val actions = listOf(
+    val watched = state.watchedCount > 0
+    val actions = listOfNotNull(
         QuickAction(
             icon = if (state.onWatchlist) Symbols.BookmarkAddedFilled else Symbols.BookmarkAdd,
             label = stringResource(
@@ -257,9 +261,10 @@ private fun TitleActions(
             onClick = actions.toggleWatchlist,
         ),
         QuickAction(
-            icon = Symbols.TaskAlt,
+            icon = if (movie && watched) Symbols.History else Symbols.TaskAlt,
             label = stringResource(
                 when {
+                    movie && watched -> R.string.quick_watched_again
                     movie -> R.string.quick_mark_watched
                     confirmSeries -> R.string.quick_mark_series_confirm
                     else -> R.string.quick_mark_series
@@ -270,6 +275,8 @@ private fun TitleActions(
             emphasised = confirmSeries,
             onClick = { if (movie || confirmSeries) actions.markWatched() else confirmSeries = true },
         ),
+        // Watched already (by the local history): it can come off again, a second tap to be sure.
+        unwatchAction(state, movie, signInHint, actions.unmarkWatched).takeIf { watched },
         QuickAction(
             icon = TagSymbols.PlaylistAdd,
             label = stringResource(R.string.quick_add_to_list),
@@ -281,6 +288,26 @@ private fun TitleActions(
         QuickAction(Symbols.ArrowForward, stringResource(R.string.quick_open), onClick = onOpen),
     )
     ActionGroup(actions, busy = state.busy)
+}
+
+/** "Mark as unwatched": the first tap asks, the second takes it off your history. */
+@Composable
+private fun unwatchAction(state: QuickState, movie: Boolean, hint: String?, onUnmark: () -> Unit): QuickAction {
+    var confirm by remember(state.target) { mutableStateOf(false) }
+    return QuickAction(
+        icon = Symbols.Remove,
+        label = stringResource(
+            when {
+                confirm -> R.string.quick_unmark_confirm
+                movie -> R.string.quick_mark_unwatched
+                else -> R.string.quick_mark_series_unwatched
+            },
+        ),
+        supporting = hint,
+        enabled = state.traktSignedIn && !state.busy,
+        emphasised = confirm,
+        onClick = { if (confirm) onUnmark() else confirm = true },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

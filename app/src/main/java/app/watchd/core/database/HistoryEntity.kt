@@ -59,6 +59,13 @@ interface HistoryDao {
 
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Plays of one movie ([type] "movie") or episodes of one show ("episode"), by TMDB id. */
+    @Query("SELECT COUNT(*) FROM history WHERE type = :type AND tmdbId = :tmdbId")
+    fun observeCount(type: String, tmdbId: Long): Flow<Int>
+
+    @Query("DELETE FROM history WHERE type = :type AND tmdbId = :tmdbId")
+    suspend fun deleteTitle(type: String, tmdbId: Long)
 }
 
 /** A title from the history with when it was last watched. */

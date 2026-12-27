@@ -99,6 +99,8 @@ import app.watchd.feature.review.ReviewScreen
 import app.watchd.feature.review.WriteReviewScreen
 import app.watchd.feature.search.SearchScope
 import app.watchd.feature.search.SearchScreen
+import app.watchd.feature.section.SectionActions
+import app.watchd.feature.section.SectionScreen
 import app.watchd.feature.settings.AboutScreen
 import app.watchd.feature.settings.SettingsCategory
 import app.watchd.feature.settings.SettingsCategoryScreen
@@ -132,7 +134,7 @@ private enum class TopLevel(
         ProfileRoute,
         ProfileRoute::class,
         R.string.tab_profile,
-        Symbols.AccountCircle,
+        Symbols.AccountCircleFilled,
         Symbols.AccountCircle,
     ),
 }
@@ -416,6 +418,7 @@ private fun StartTab.route(): Any = when (this) {
 private fun NavGraphBuilder.graph(navController: NavController) {
     browsePages(navController)
     detailPages(navController)
+    sectionPage(navController)
     settingsPages(navController)
     personPage(navController)
     animePage(navController)
@@ -524,6 +527,7 @@ private fun NavGraphBuilder.animePage(navController: NavController) {
             onOpenCompany = { navController.navigate(CompanyRoute(it.kind.name, it.id, it.name)) },
             onOpenDiscussions = { id, title, manga -> navController.navigate(DiscussionsRoute(id, title, manga)) },
             onOpenUser = navController::openUser,
+            onOpenSection = { navController.navigate(it) },
             onOpenVoiceActor = { character ->
                 character.voiceActorId?.let { id ->
                     navController.navigate(
@@ -554,10 +558,10 @@ private fun NavGraphBuilder.settingsPages(navController: NavController) {
             onBack = navController::navigateUp,
         )
     }
+    destination<AboutRoute> { AboutScreen(onBack = navController::navigateUp) }
 }
 
 private fun NavGraphBuilder.detailPages(navController: NavController) {
-    destination<AboutRoute> { AboutScreen(onBack = navController::navigateUp) }
     destination<AniListLibraryRoute> {
         LibraryScreen(
             onBack = navController::navigateUp,
@@ -613,9 +617,43 @@ private fun NavGraphBuilder.detailPages(navController: NavController) {
                 navController.navigate(PersonRoute(PersonSource.Tmdb.name, person.id, person.name, person.profileUrl))
             },
             onOpenUser = navController::openUser,
+            onOpenSection = navController::navigate,
         )
     }
     episodePages(navController)
+}
+
+/** One row of a title, anime or manga page in full. */
+private fun NavGraphBuilder.sectionPage(navController: NavController) {
+    destination<SectionRoute> { entry ->
+        val route = entry.toRoute<SectionRoute>()
+        val aniList = route.source == SECTION_ANILIST
+        SectionScreen(
+            onBack = navController::navigateUp,
+            actions = SectionActions(
+                onOpenTitle = navController::openTitle,
+                onOpenAnime = { navController.navigate(AnimeDetailRoute(it.id, it.title, it.coverUrl)) },
+                onOpenPerson = { person ->
+                    val source = if (aniList) PersonSource.AniList else PersonSource.Tmdb
+                    navController.navigate(PersonRoute(source.name, person.id, person.name, person.profileUrl))
+                },
+                onOpenCompany = { navController.navigate(CompanyRoute(it.kind.name, it.id, it.name)) },
+                onOpenSeason = { season -> navController.navigate(SeasonRoute(route.id, season, route.title)) },
+                onOpenVoiceActor = { character ->
+                    character.voiceActorId?.let { id ->
+                        navController.navigate(
+                            PersonRoute(
+                                PersonSource.AniList.name,
+                                id,
+                                character.voiceActor.orEmpty(),
+                                character.voiceActorImageUrl,
+                            ),
+                        )
+                    }
+                },
+            ),
+        )
+    }
 }
 
 /** A show's season list and episode pages. */

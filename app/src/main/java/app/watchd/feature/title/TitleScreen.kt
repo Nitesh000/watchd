@@ -54,6 +54,7 @@ import app.watchd.feature.comments.rememberCommentActions
 import app.watchd.feature.social.AddToListSheet
 import app.watchd.feature.wallpaper.WallpaperButton
 import app.watchd.feature.wallpaper.WallpaperOption
+import app.watchd.navigation.SectionRoute
 
 @Composable
 fun TitleScreen(
@@ -67,6 +68,7 @@ fun TitleScreen(
     onOpenGenre: (type: MediaType, id: Int, name: String) -> Unit = { _, _, _ -> },
     onOpenEpisode: (showTmdbId: Long, season: Int, number: Int, showTitle: String) -> Unit = { _, _, _, _ -> },
     onOpenUser: (SocialUser) -> Unit = {},
+    onOpenSection: (SectionRoute) -> Unit = {},
     viewModel: TitleViewModel = hiltViewModel(),
     commentsViewModel: CommentsViewModel = hiltViewModel(),
 ) {
@@ -85,6 +87,7 @@ fun TitleScreen(
         TitleMessage.RemovedFromWatchlist to stringResource(R.string.title_removed_watchlist),
         TitleMessage.MarkedWatched to stringResource(R.string.title_marked_watched),
         TitleMessage.MarkedSeriesWatched to stringResource(R.string.title_marked_series),
+        TitleMessage.MarkedUnwatched to stringResource(R.string.title_marked_unwatched),
     )
     val errorFallback = stringResource(R.string.error_body)
     LaunchedEffect(viewModel) {
@@ -138,11 +141,18 @@ fun TitleScreen(
                                 onWatchlist = state.onWatchlist,
                                 busy = state.busy,
                                 onToggleWatchlist = viewModel::toggleWatchlist,
-                                onTick = viewModel::markWatched.takeIf { state.type == MediaType.Movie },
-                                series = if (state.type == MediaType.Tv && state.watchStateKnown) {
-                                    SeriesAction(state.watched, viewModel::markSeriesWatched)
-                                } else {
-                                    null
+                                watched = when {
+                                    !state.watchStateKnown -> null
+                                    state.type == MediaType.Movie -> WatchedAction(
+                                        state.watched,
+                                        viewModel::markWatched,
+                                        viewModel::unmarkWatched,
+                                    )
+                                    else -> WatchedAction(
+                                        state.watched,
+                                        viewModel::markSeriesWatched,
+                                        viewModel::unmarkWatched,
+                                    )
                                 },
                             )
                         }
@@ -168,6 +178,11 @@ fun TitleScreen(
                             currentSeason = state.next?.season,
                             myRating = state.myRating,
                             onRate = viewModel::rate,
+                            onSeeAll = { section ->
+                                onOpenSection(
+                                    SectionRoute(details.type.name, details.tmdbId, section.name, details.title),
+                                )
+                            },
                         )
                         commentsSection(comments, commentActions)
                         attribution()
