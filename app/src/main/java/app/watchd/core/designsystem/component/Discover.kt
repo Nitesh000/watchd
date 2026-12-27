@@ -2,6 +2,7 @@ package app.watchd.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -271,13 +273,16 @@ fun HeroCarousel(items: List<HeroItem>, loading: Boolean, modifier: Modifier = M
         val drawInfo = carouselItemDrawInfo
         val shared = item.sharedKey?.let { sharedPoster(it, origin = "hero", bounds = true) }
         Surface(
-            onClick = { shared?.click?.invoke(item.onClick) ?: item.onClick() },
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxSize()
                 .maskClip(MaterialTheme.shapes.extraLarge)
-                .then(shared?.modifier ?: Modifier),
+                .then(shared?.modifier ?: Modifier)
+                // Opens on the first tap even while the carousel is still easing into place.
+                .tapThroughScroll(remember { MutableInteractionSource() }) {
+                    shared?.click?.invoke(item.onClick) ?: item.onClick()
+                },
         ) {
             Box {
                 AsyncImage(
