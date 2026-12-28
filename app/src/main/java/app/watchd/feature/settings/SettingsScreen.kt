@@ -37,8 +37,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,11 +63,15 @@ import app.watchd.core.data.settings.ProfileIdentity
 import app.watchd.core.data.settings.ThemeMode
 import app.watchd.core.data.settings.UserSettings
 import app.watchd.core.designsystem.component.LatestSnackbar
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.component.ToggleWidth
 import app.watchd.core.designsystem.component.WatchdSnackbarHost
 import app.watchd.core.designsystem.component.rememberLatestSnackbar
 import app.watchd.core.designsystem.haptics.VibrationLevel
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import app.watchd.core.designsystem.theme.MotionLevel
 
 /** The Settings home: a list of categories. Each one opens [SettingsCategoryScreen]. */
@@ -220,30 +226,10 @@ private fun LazyListScope.appearanceItems(s: UserSettings, viewModel: SettingsVi
     item(key = "progress-style") {
         ProgressStylePicker(s.progressStyle, onSelect = { style -> viewModel.update { setProgressStyle(style) } })
     }
-    section(R.string.settings_motion)
-    item(key = "motion") {
-        Column(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val labels = mapOf(
-                MotionLevel.Off to R.string.settings_motion_off,
-                MotionLevel.Subtle to R.string.settings_motion_subtle,
-                MotionLevel.Bouncy to R.string.settings_motion_bouncy,
-            )
-            PillToggle(
-                options = MotionLevel.entries.map { stringResource(labels.getValue(it)) },
-                selectedIndex = MotionLevel.entries.indexOf(s.motion),
-                onSelect = { index -> viewModel.update { setMotion(MotionLevel.entries[index]) } },
-                fill = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                stringResource(R.string.settings_motion_summary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    motionItems(s, viewModel)
+    section(R.string.settings_toggle_width)
+    item(key = "toggle-width") {
+        ToggleWidthPicker(s.toggleWidth) { width -> viewModel.update { setToggleWidth(width) } }
     }
     section(R.string.settings_vibration)
     item(key = "vibration") {
@@ -522,5 +508,71 @@ private fun AlertsRow(enabled: Boolean, viewModel: SettingsViewModel) {
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }
+    }
+}
+
+private fun LazyListScope.motionItems(s: UserSettings, viewModel: SettingsViewModel) {
+    section(R.string.settings_motion)
+    item(key = "motion") {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val labels = mapOf(
+                MotionLevel.Off to R.string.settings_motion_off,
+                MotionLevel.Subtle to R.string.settings_motion_subtle,
+                MotionLevel.Bouncy to R.string.settings_motion_bouncy,
+            )
+            PillToggle(
+                options = MotionLevel.entries.map { stringResource(labels.getValue(it)) },
+                selectedIndex = MotionLevel.entries.indexOf(s.motion),
+                onSelect = { index -> viewModel.update { setMotion(MotionLevel.entries[index]) } },
+                fill = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.settings_motion_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Steady or Fit, with a live filter row underneath that you can tap to see the difference. */
+@Composable
+internal fun ToggleWidthPicker(selected: ToggleWidth, onSelect: (ToggleWidth) -> Unit) {
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PillToggle(
+            options = listOf(
+                stringResource(R.string.settings_toggle_steady),
+                stringResource(R.string.settings_toggle_fit),
+            ),
+            selectedIndex = ToggleWidth.entries.indexOf(selected),
+            onSelect = { onSelect(ToggleWidth.entries[it]) },
+            fill = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        var preview by rememberSaveable { mutableIntStateOf(0) }
+        val anime = LocalDisplayPrefs.current.anime
+        val options = buildList {
+            add(stringResource(R.string.search_scope_all) to TagSymbols.Apps)
+            add(stringResource(R.string.tab_movies_tv) to WatchdSymbols.Television)
+            if (anime) add(stringResource(R.string.tab_anime) to WatchdSymbols.Tomoe)
+        }
+        PillToggle(
+            options = options.map { it.first },
+            selectedIndex = preview.coerceIn(0, options.lastIndex),
+            onSelect = { preview = it },
+            icons = options.map { it.second },
+        )
+        Text(
+            stringResource(R.string.settings_toggle_width_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

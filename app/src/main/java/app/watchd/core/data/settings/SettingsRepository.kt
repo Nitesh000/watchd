@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.PosterTitle
 import app.watchd.core.designsystem.component.ProgressStyle
+import app.watchd.core.designsystem.component.ToggleWidth
 import app.watchd.core.designsystem.haptics.VibrationLevel
 import app.watchd.core.designsystem.theme.MotionLevel
 import javax.inject.Inject
@@ -49,6 +50,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setVibration(level: VibrationLevel) = dataStore.edit { it[Keys.Vibration] = level.name }
 
     suspend fun setMotion(level: MotionLevel) = dataStore.edit { it[Keys.Motion] = level.name }
+
+    suspend fun setToggleWidth(width: ToggleWidth) = dataStore.edit { it[Keys.ToggleWidth] = width.name }
 
     suspend fun setTapVibration(on: Boolean) = dataStore.edit { it[Keys.TapVibration] = on }
 
@@ -113,6 +116,7 @@ private fun Preferences.toSettings(): UserSettings {
         progressStyle = enumOr(this[Keys.ProgressStyle], defaults.progressStyle),
         vibration = enumOr(this[Keys.Vibration], defaults.vibration),
         motion = enumOr(this[Keys.Motion], defaults.motion),
+        toggleWidth = enumOr(this[Keys.ToggleWidth], defaults.toggleWidth),
         tapVibration = getOr(Keys.TapVibration, defaults.tapVibration),
         widgetMatchApp = getOr(Keys.WidgetMatchApp, defaults.widgetMatchApp),
         widgetPalette = enumOr(this[Keys.WidgetPalette], defaults.widgetPalette),
@@ -160,6 +164,7 @@ private object Keys {
     val Vibration = stringPreferencesKey("vibration")
     val TapVibration = booleanPreferencesKey("tap_vibration")
     val Motion = stringPreferencesKey("motion")
+    val ToggleWidth = stringPreferencesKey("toggle_width")
     val WidgetMatchApp = booleanPreferencesKey("widget_match_app")
     val WidgetPalette = stringPreferencesKey("widget_palette")
     val WidgetWallpaper = booleanPreferencesKey("widget_wallpaper")

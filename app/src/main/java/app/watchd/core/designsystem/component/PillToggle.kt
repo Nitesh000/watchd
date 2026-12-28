@@ -68,9 +68,9 @@ private val LocalSegmentSelect = staticCompositionLocalOf<() -> Unit> { {} }
  * Buttons squish when pressed and the selected one morphs into a full pill, all on the theme's
  * expressive springs. With [fill] the buttons share the row's width equally.
  *
- * With [icons], the selected option shows its icon and label and the others just their icon. The
- * selected one is wide enough for the longest label, so the row's total width stays the same and
- * only one spring moves the widths.
+ * With [icons], the selected option shows its icon and label and the others just their icon. How
+ * wide the selected one opens follows [DisplayPrefs.toggleWidth]: the longest label's width
+ * (Steady, the row never shifts) or its own (Fit).
  */
 @Composable
 fun PillToggle(
@@ -100,14 +100,28 @@ fun PillToggle(
     // longest label, so the row's total width never changes: one spring moves the widths.
     // On a narrow phone, or with big counts or large text, the selected button takes only the room
     // the icons leave, and its label shrinks to fit. Nothing goes into an overflow menu.
-    val longest = labelWidths(options).maxOrNull() ?: 0.dp
+    // Steady (the default): every option opens to the longest label's width, so the row never
+    // shifts. Fit: each opens only as wide as its own label.
+    val widths = labelWidths(options)
+    val longest = widths.maxOrNull() ?: 0.dp
+    val steady = LocalDisplayPrefs.current.toggleWidth == ToggleWidth.Steady
     val chrome = SEGMENT_PADDING * 2 + ToggleButtonDefaults.IconSize + ToggleButtonDefaults.IconSpacing
     BoxWithConstraints(modifier) {
         val others = (COMPACT_WIDTH + ButtonGroupDefaults.ConnectedSpaceBetween) * (options.size - 1)
         val room = if (constraints.hasBoundedWidth) maxWidth - others else chrome + longest
-        val expanded = (chrome + longest).coerceAtMost(room).coerceAtLeast(COMPACT_WIDTH)
-        val labelWidth = (expanded - chrome).coerceAtLeast(0.dp)
-        CollapsingGroup(options, icons, selectedIndex, onSelect, expanded, labelWidth)
+        val expanded = options.indices.map { i ->
+            (chrome + if (steady) longest else widths[i]).coerceAtMost(room).coerceAtLeast(COMPACT_WIDTH)
+        }
+        CollapsingGroup(
+            options,
+            icons,
+            selectedIndex,
+            onSelect,
+            expanded,
+            expanded.map {
+                (it - chrome).coerceAtLeast(0.dp)
+            },
+        )
     }
 }
 
@@ -118,14 +132,14 @@ private fun CollapsingGroup(
     icons: List<ImageVector>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    expanded: Dp,
-    labelWidth: Dp,
+    expanded: List<Dp>,
+    labelWidths: List<Dp>,
     modifier: Modifier = Modifier,
 ) {
     SegmentGroup(options, selectedIndex, onSelect, modifier) { index, interaction ->
         val selected = index == selectedIndex
         val width by animateDpAsState(
-            if (selected) expanded else COMPACT_WIDTH,
+            if (selected) expanded[index] else COMPACT_WIDTH,
             MaterialTheme.motionScheme.defaultSpatialSpec(),
             label = "segment",
         )
@@ -141,7 +155,9 @@ private fun CollapsingGroup(
                     ) {
                         SegmentLabel(
                             options[index],
-                            Modifier.padding(start = ToggleButtonDefaults.IconSpacing).widthIn(max = labelWidth),
+                            Modifier.padding(
+                                start = ToggleButtonDefaults.IconSpacing,
+                            ).widthIn(max = labelWidths[index]),
                         )
                     }
                 }

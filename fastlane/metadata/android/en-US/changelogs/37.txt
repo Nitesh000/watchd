@@ -1,0 +1,1 @@
+- New in Settings › Appearance: Filter buttons. Keep the selected filter a steady width, or let it fit its own label. Try it on the live row there.

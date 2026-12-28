@@ -25,7 +25,14 @@ data class DisplayPrefs(
     val anime: Boolean = true,
     /** Title pages show who made it: key crew, studios, companies and networks. */
     val credits: Boolean = true,
+    val toggleWidth: ToggleWidth = ToggleWidth.Steady,
 )
+
+/**
+ * How wide the selected option of an icon toggle is. Steady: as wide as the longest option, so the
+ * row never shifts. Fit: only as wide as its own label, so the row grows and shrinks as you switch.
+ */
+enum class ToggleWidth { Steady, Fit }
 
 val LocalDisplayPrefs = staticCompositionLocalOf { DisplayPrefs() }
 

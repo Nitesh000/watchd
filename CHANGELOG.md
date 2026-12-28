@@ -4,6 +4,11 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.25] - versionCode 37
+
+### Added
+- Settings › Appearance › Filter buttons: choose how wide the selected option of a filter is. Steady (the default) keeps it as wide as the longest option, so the row never shifts. Fit the label makes it only as wide as its own name. A live row under the choice shows the difference.
+
 ## [0.6.24] - versionCode 36
 
 ### Fixed

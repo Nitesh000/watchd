@@ -21,9 +21,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.watchd.core.data.lists.WatchStatus
 import app.watchd.core.data.settings.ThemeMode
+import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.FloatingNavBar
 import app.watchd.core.designsystem.component.FloatingNavItem
+import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.component.PillToggle
+import app.watchd.core.designsystem.component.ToggleWidth
 import app.watchd.core.designsystem.icon.NavGlyph
 import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.theme.WatchdTheme
@@ -41,7 +44,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Runs with every build (unlike the screenshot tests). Shared controls are laid out at every
- * phone width we might meet, at large text, and with tiny and huge numbers, then tapped through,
+ * phone width we might meet, at large text, with tiny and huge numbers and in both toggle-width
+ * modes, then tapped through,
  * so a layout that throws (min above max, a negative corner, a repeated key) fails here instead
  * of on someone's phone. When a crash comes in, add the control and the case that broke it.
  */
@@ -59,29 +63,37 @@ class LayoutStressTest {
     private var count by mutableIntStateOf(counts.first())
     private var selected by mutableIntStateOf(0)
 
+    private var toggleWidth by mutableStateOf(ToggleWidth.Steady)
+
+    private data class Case(val mode: ToggleWidth, val width: Int, val fontScale: Float, val count: Int)
+
+    private val cases = ToggleWidth.entries.flatMap { mode ->
+        widths.flatMap { w -> fontScales.flatMap { scale -> counts.map { n -> Case(mode, w, scale, n) } } }
+    }
+
     private fun stress(content: @androidx.compose.runtime.Composable () -> Unit) {
         compose.setContent {
             WatchdTheme(themeMode = ThemeMode.Dark, dynamicColor = false) {
                 val base = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, fontScale),
+                    LocalDisplayPrefs provides DisplayPrefs(toggleWidth = toggleWidth),
+                ) {
                     Box(Modifier.requiredWidth(width.dp)) { content() }
                 }
             }
         }
-        for (w in widths) {
-            for (scale in fontScales) {
-                for (n in counts) {
-                    width = w
-                    fontScale = scale
-                    count = n
-                    // Every option selected in turn, mid-spring as well as settled.
-                    for (i in 0 until OPTIONS) {
-                        selected = i
-                        compose.mainClock.advanceTimeBy(MID_SPRING_MS)
-                    }
-                    compose.mainClock.advanceTimeBy(SETTLE_MS)
-                }
+        for (case in cases) {
+            toggleWidth = case.mode
+            width = case.width
+            fontScale = case.fontScale
+            count = case.count
+            // Every option selected in turn, mid-spring as well as settled.
+            for (i in 0 until OPTIONS) {
+                selected = i
+                compose.mainClock.advanceTimeBy(MID_SPRING_MS)
             }
+            compose.mainClock.advanceTimeBy(SETTLE_MS)
         }
     }
 

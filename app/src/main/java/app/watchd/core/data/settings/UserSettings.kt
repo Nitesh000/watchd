@@ -4,6 +4,7 @@ import app.watchd.core.designsystem.component.CatalogLayout
 import app.watchd.core.designsystem.component.DisplayPrefs
 import app.watchd.core.designsystem.component.PosterTitle
 import app.watchd.core.designsystem.component.ProgressStyle
+import app.watchd.core.designsystem.component.ToggleWidth
 import app.watchd.core.designsystem.haptics.VibrationLevel
 import app.watchd.core.designsystem.theme.MotionLevel
 
@@ -93,6 +94,7 @@ data class UserSettings(
     /** How strongly buttons, toggles and gestures vibrate. */
     val vibration: VibrationLevel = VibrationLevel.Normal,
     val motion: MotionLevel = MotionLevel.Subtle,
+    val toggleWidth: ToggleWidth = ToggleWidth.Steady,
     /** A light tick on every tap, not only on toggles and confirmations. */
     val tapVibration: Boolean = true,
     /** Home screen widgets follow the app's theme, or use their own below. */
@@ -130,5 +132,6 @@ data class UserSettings(
         progressStyle,
         animeEnabled,
         showCredits,
+        toggleWidth,
     )
 }
