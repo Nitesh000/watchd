@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       # v3 keeps dotfiles; v4 drops them, which would lose .well-known/assetlinks.json (Trakt App Link).
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: website
       - id: deployment
