@@ -52,6 +52,18 @@ enum class BackupFrequency(val hours: Long) {
     Weekly(168),
 }
 
+/**
+ * Which automatic backups to keep. Older ones are deleted after each backup; the newest is always
+ * kept, so a folder never ends up empty even if backups stopped running for a while.
+ */
+enum class BackupRetention(val keepCount: Int?, val keepDays: Long?) {
+    LastFive(keepCount = 5, keepDays = null),
+    Week(keepCount = null, keepDays = 7),
+    Month(keepCount = null, keepDays = 30),
+    ThreeMonths(keepCount = null, keepDays = 90),
+    Forever(keepCount = null, keepDays = null),
+}
+
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val amoledBlack: Boolean = false,
@@ -87,6 +99,7 @@ data class UserSettings(
     /** Blocks screenshots and blanks the app in the recent-apps view (FLAG_SECURE). */
     val secureScreen: Boolean = false,
     val backupFrequency: BackupFrequency = BackupFrequency.Off,
+    val backupRetention: BackupRetention = BackupRetention.LastFive,
     /** A folder the user picked (a SAF tree URI) that automatic backups are written to. */
     val backupFolder: String? = null,
     /** When the last automatic backup finished, in epoch millis. */

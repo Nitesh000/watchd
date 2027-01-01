@@ -1,0 +1,3 @@
+- Fixed: after signing in again, Profile showed only your Watchlist. Signing in now syncs right away.
+- Stats is reorganised into Movies & TV, Anime and Manga, with a headline number, tidy tiles and grouped charts. Big numbers no longer get cut off.
+- Automatic backups can now keep the last 5, a week, a month, 3 months or forever. Older ones are cleaned up for you.

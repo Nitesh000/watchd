@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.backup.AutoBackup
 import app.watchd.core.data.settings.BackupFrequency
+import app.watchd.core.data.settings.BackupRetention
 import app.watchd.core.designsystem.component.ChoiceChip
 import app.watchd.core.designsystem.component.FilterSection
 import app.watchd.core.designsystem.component.currentLocale
@@ -39,6 +40,7 @@ import java.time.format.FormatStyle
 internal fun AutoBackupCard(
     ui: AutoBackupUi,
     onFrequency: (BackupFrequency) -> Unit,
+    onRetention: (BackupRetention) -> Unit,
     onChooseFolder: () -> Unit,
     onBackupNow: () -> Unit,
     modifier: Modifier = Modifier,
@@ -63,6 +65,24 @@ internal fun AutoBackupCard(
                     })
                 }
             }
+            FilterSection(stringResource(R.string.backup_keep)) {
+                BackupRetention.entries.forEach { retention ->
+                    ChoiceChip(stringResource(retention.label()), ui.retention == retention, { onRetention(retention) })
+                }
+            }
+            Text(
+                stringResource(
+                    if (ui.retention ==
+                        BackupRetention.Forever
+                    ) {
+                        R.string.backup_keep_forever_summary
+                    } else {
+                        R.string.backup_keep_summary
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.backup_folder), style = MaterialTheme.typography.labelLarge)
@@ -110,4 +130,13 @@ private fun BackupFrequency.label(): Int = when (this) {
     BackupFrequency.TwiceDaily -> R.string.backup_twice_daily
     BackupFrequency.Daily -> R.string.backup_daily
     BackupFrequency.Weekly -> R.string.backup_weekly
+}
+
+@StringRes
+private fun BackupRetention.label(): Int = when (this) {
+    BackupRetention.LastFive -> R.string.backup_keep_last_five
+    BackupRetention.Week -> R.string.backup_keep_week
+    BackupRetention.Month -> R.string.backup_keep_month
+    BackupRetention.ThreeMonths -> R.string.backup_keep_three_months
+    BackupRetention.Forever -> R.string.backup_keep_forever
 }

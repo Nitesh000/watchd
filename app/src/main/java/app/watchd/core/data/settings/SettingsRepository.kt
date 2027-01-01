@@ -85,6 +85,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setSecureScreen(enabled: Boolean) = dataStore.edit { it[Keys.SecureScreen] = enabled }
     suspend fun setShowTimeLeft(enabled: Boolean) = dataStore.edit { it[Keys.ShowTimeLeft] = enabled }
     suspend fun setBackupFrequency(value: BackupFrequency) = dataStore.edit { it[Keys.BackupFrequency] = value.name }
+
+    suspend fun setBackupRetention(value: BackupRetention) = dataStore.edit { it[Keys.BackupRetention] = value.name }
     suspend fun setBackupFolder(uri: String?) = dataStore.edit {
         if (uri == null) it.remove(Keys.BackupFolder) else it[Keys.BackupFolder] = uri
     }
@@ -136,6 +138,7 @@ private fun Preferences.toSettings(): UserSettings {
         saveSearchHistory = getOr(Keys.SaveSearchHistory, defaults.saveSearchHistory),
         secureScreen = getOr(Keys.SecureScreen, defaults.secureScreen),
         backupFrequency = enumOr(this[Keys.BackupFrequency], defaults.backupFrequency),
+        backupRetention = enumOr(this[Keys.BackupRetention], defaults.backupRetention),
         backupFolder = this[Keys.BackupFolder],
         lastBackupAt = this[Keys.LastBackupAt],
         continueFilter = enumOr(this[Keys.ContinueFilter], defaults.continueFilter),
@@ -181,6 +184,7 @@ private object Keys {
     val ShowManga = booleanPreferencesKey("show_manga")
     val ShowTimeLeft = booleanPreferencesKey("show_time_left")
     val BackupFrequency = stringPreferencesKey("backup_frequency")
+    val BackupRetention = stringPreferencesKey("backup_retention")
     val SaveSearchHistory = booleanPreferencesKey("save_search_history")
     val SecureScreen = booleanPreferencesKey("secure_screen")
     val BackupFolder = stringPreferencesKey(BACKUP_FOLDER_KEY)

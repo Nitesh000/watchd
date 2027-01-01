@@ -15,6 +15,7 @@ import app.watchd.core.data.backup.RestorePlan
 import app.watchd.core.data.backup.RestoreResult
 import app.watchd.core.data.comments.BlockedUsersStore
 import app.watchd.core.data.settings.BackupFrequency
+import app.watchd.core.data.settings.BackupRetention
 import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.data.transfer.Bingers
 import app.watchd.core.data.transfer.DocumentIo
@@ -63,6 +64,7 @@ enum class ImportKind(val mimes: Array<String>, @StringRes val title: Int) {
 
 data class AutoBackupUi(
     val frequency: BackupFrequency = BackupFrequency.Off,
+    val retention: BackupRetention = BackupRetention.LastFive,
     val folder: String? = null,
     val lastBackupAt: Long? = null,
 )
@@ -94,10 +96,12 @@ class DataViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     val autoBackup: StateFlow<AutoBackupUi> = settings.settings
-        .map { AutoBackupUi(it.backupFrequency, it.backupFolder, it.lastBackupAt) }
+        .map { AutoBackupUi(it.backupFrequency, it.backupRetention, it.backupFolder, it.lastBackupAt) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AutoBackupUi())
 
     fun setBackupFrequency(value: BackupFrequency) = viewModelScope.launch { settings.setBackupFrequency(value) }
+
+    fun setBackupRetention(value: BackupRetention) = viewModelScope.launch { settings.setBackupRetention(value) }
 
     /** Keeps access to the picked folder across restarts, then backs up once so it's known to work. */
     fun setBackupFolder(uri: Uri) = viewModelScope.launch {

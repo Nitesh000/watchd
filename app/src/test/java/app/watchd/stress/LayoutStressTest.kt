@@ -32,7 +32,15 @@ import app.watchd.core.designsystem.icon.Symbols
 import app.watchd.core.designsystem.theme.WatchdTheme
 import app.watchd.core.model.MediaType
 import app.watchd.core.model.TitleDetails
+import app.watchd.core.network.anilist.AniStatsRoot
+import app.watchd.core.network.anilist.AniTypeStats
 import app.watchd.feature.lists.icon
+import app.watchd.feature.stats.Stat
+import app.watchd.feature.stats.StatGrid
+import app.watchd.feature.stats.StatHero
+import app.watchd.feature.stats.StatsActions
+import app.watchd.feature.stats.StatsBody
+import app.watchd.feature.stats.StatsUiState
 import app.watchd.feature.title.ListAction
 import app.watchd.feature.title.TitleActions
 import app.watchd.feature.title.WatchedAction
@@ -137,6 +145,18 @@ class LayoutStressTest {
             FloatingNavItem("Profile", Symbols.AccountCircle, Symbols.AccountCircleFilled, NavGlyph.Person),
         )
         FloatingNavBar(items, selected % items.size, { selected = it })
+    }
+
+    @Test fun statTilesWithHugeNumbers() = stress {
+        Column {
+            StatHero("Days of anime", "$count.5", caption = "$count hours")
+            StatGrid((0..selected).map { Stat("Episodes watched this year", "${count * 1000L}") })
+            StatsBody(
+                StatsUiState(signedIn = false, aniList = AniStatsRoot(anime = AniTypeStats(count = count))),
+                aniListSignedIn = true,
+                actions = StatsActions(),
+            )
+        }
     }
 
     private val show = TitleDetails(

@@ -41,7 +41,7 @@ private const val MINUTES_PER_DAY = 1440.0
 private const val TOP_ROWS = 8
 private const val YEARS_SHOWN = 25
 private const val CENTURY = 100
-private const val ONE_DECIMAL = "%.1f"
+private const val MINUTES_PER_HOUR = 60
 
 /** A person on a stats rail; [id] is their AniList staff id. */
 data class StatPerson(val id: Long, val name: String, val imageUrl: String?)
@@ -60,33 +60,71 @@ internal fun LazyListScope.ratingsChart(counts: List<Int>) {
     }
 }
 
-/** AniList's statistics for your anime and manga. */
-internal fun LazyListScope.aniListStats(
-    anime: AniTypeStats?,
-    manga: AniTypeStats?,
-    onOpenPerson: (StatPerson) -> Unit,
-) {
-    item(key = "anilist-header") { SectionTitle(stringResource(R.string.stats_anilist)) }
-    anime?.takeIf { it.count > 0 }?.let { stats ->
-        item(key = "anime-tiles") { AnimeTiles(stats) }
-        typeCharts("anime", stats, onOpenPerson)
+/** AniList's statistics for your anime: time watched first, then what, how you score it and who made it. */
+internal fun LazyListScope.animeStats(stats: AniTypeStats, onOpenPerson: (StatPerson) -> Unit) {
+    item(key = "anime-hero") {
+        StatHero(
+            label = stringResource(R.string.stats_anime_days),
+            value = oneDecimal(stats.minutesWatched / MINUTES_PER_DAY),
+            caption = pluralStringResource(
+                R.plurals.stats_hours_caption,
+                (stats.minutesWatched / MINUTES_PER_HOUR).toInt(),
+                grouped(stats.minutesWatched / MINUTES_PER_HOUR),
+            ),
+        )
     }
-    manga?.takeIf { it.count > 0 }?.let { stats ->
-        item(key = "manga-header") { SectionTitle(stringResource(R.string.stats_manga)) }
-        item(key = "manga-tiles") { MangaTiles(stats) }
-        typeCharts("manga", stats, onOpenPerson)
+    item(key = "anime-tiles") {
+        StatGrid(
+            listOf(
+                Stat(stringResource(R.string.stats_titles), grouped(stats.count)),
+                Stat(stringResource(R.string.stats_episodes), grouped(stats.episodesWatched)),
+                Stat(stringResource(R.string.stats_mean_score), oneDecimal(stats.meanScore)),
+            ),
+        )
     }
+    typeCharts("anime", stats, onOpenPerson)
+}
+
+/** AniList's statistics for your manga. */
+internal fun LazyListScope.mangaStats(stats: AniTypeStats, onOpenPerson: (StatPerson) -> Unit) {
+    item(key = "manga-hero") {
+        StatHero(label = stringResource(R.string.stats_chapters_read), value = grouped(stats.chaptersRead))
+    }
+    item(key = "manga-tiles") {
+        StatGrid(
+            listOf(
+                Stat(stringResource(R.string.stats_titles), grouped(stats.count)),
+                Stat(stringResource(R.string.stats_mean_score), oneDecimal(stats.meanScore)),
+            ),
+        )
+    }
+    typeCharts("manga", stats, onOpenPerson)
 }
 
 private fun LazyListScope.typeCharts(key: String, stats: AniTypeStats, onOpenPerson: (StatPerson) -> Unit) {
-    distributionCharts(key, stats)
+    tasteCharts(key, stats)
+    scoreCharts(key, stats)
     creatorCharts(key, stats, onOpenPerson)
 }
 
-private fun LazyListScope.distributionCharts(key: String, stats: AniTypeStats) {
+private fun LazyListScope.tasteCharts(key: String, stats: AniTypeStats) {
     val genres = stats.genres.mapNotNull { g -> g.genre?.let { it to g.count } }
+    val tags = stats.tags.mapNotNull { t -> t.tag?.name?.let { it to t.count } }
+    val formats = stats.formats.mapNotNull { f -> f.format?.let { formatName(it) to f.count } }
+    if (genres.isEmpty() && tags.isEmpty() && formats.size < 2) return
+    item(key = "$key-taste") { GroupTitle(stringResource(R.string.stats_group_taste)) }
     if (genres.isNotEmpty()) item(key = "$key-genres") { RankedCard(stringResource(R.string.stats_genres), genres) }
+    if (tags.isNotEmpty()) item(key = "$key-tags") { RankedCard(stringResource(R.string.stats_tags), tags) }
+    if (formats.size > 1) item(key = "$key-formats") { RankedCard(stringResource(R.string.stats_formats), formats) }
+}
+
+private fun LazyListScope.scoreCharts(key: String, stats: AniTypeStats) {
     val scores = stats.scores.filter { (it.score ?: 0) > 0 }.sortedBy { it.score }
+    val years = stats.releaseYears.mapNotNull { y ->
+        y.releaseYear?.let { it to y.count }
+    }.sortedBy { it.first }.takeLast(YEARS_SHOWN)
+    if (scores.size < 2 && years.size < 2) return
+    item(key = "$key-numbers") { GroupTitle(stringResource(R.string.stats_group_numbers)) }
     if (scores.size > 1) {
         item(key = "$key-scores") {
             StatsCard(stringResource(R.string.stats_scores)) {
@@ -101,11 +139,6 @@ private fun LazyListScope.distributionCharts(key: String, stats: AniTypeStats) {
             }
         }
     }
-    val formats = stats.formats.mapNotNull { f -> f.format?.let { formatName(it) to f.count } }
-    if (formats.size > 1) item(key = "$key-formats") { RankedCard(stringResource(R.string.stats_formats), formats) }
-    val years = stats.releaseYears.mapNotNull { y ->
-        y.releaseYear?.let { it to y.count }
-    }.sortedBy { it.first }.takeLast(YEARS_SHOWN)
     if (years.size > 1) {
         item(key = "$key-years") {
             StatsCard(stringResource(R.string.stats_release_years)) {
@@ -122,19 +155,19 @@ private fun LazyListScope.distributionCharts(key: String, stats: AniTypeStats) {
 
 private fun LazyListScope.creatorCharts(key: String, stats: AniTypeStats, onOpenPerson: (StatPerson) -> Unit) {
     val studios = stats.studios.mapNotNull { s -> s.studio?.name?.let { it to s.count } }
-    if (studios.isNotEmpty()) item(key = "$key-studios") { RankedCard(stringResource(R.string.stats_studios), studios) }
-    val tags = stats.tags.mapNotNull { t -> t.tag?.name?.let { it to t.count } }
-    if (tags.isNotEmpty()) item(key = "$key-tags") { RankedCard(stringResource(R.string.stats_tags), tags) }
     val actors = stats.voiceActors.mapNotNull { v -> v.voiceActor?.toPerson()?.let { it to v.count } }
+    val staff = stats.staff.mapNotNull { v -> v.staff?.toPerson()?.let { it to v.count } }
+    if (studios.isEmpty() && actors.isEmpty() && staff.isEmpty()) return
+    item(key = "$key-people") { GroupTitle(stringResource(R.string.stats_group_people)) }
+    if (studios.isNotEmpty()) item(key = "$key-studios") { RankedCard(stringResource(R.string.stats_studios), studios) }
     if (actors.isNotEmpty()) {
         item(key = "$key-va") {
-            PeopleRail(stringResource(R.string.stats_voice_actors), actors, onOpenPerson)
+            PeopleRail(stringResource(R.string.stats_voice_actors), actors.distinctBy { it.first.id }, onOpenPerson)
         }
     }
-    val staff = stats.staff.mapNotNull { v -> v.staff?.toPerson()?.let { it to v.count } }
     if (staff.isNotEmpty()) {
         item(key = "$key-staff") {
-            PeopleRail(stringResource(R.string.stats_staff), staff, onOpenPerson)
+            PeopleRail(stringResource(R.string.stats_staff), staff.distinctBy { it.first.id }, onOpenPerson)
         }
     }
 }
@@ -152,57 +185,7 @@ internal fun formatName(format: String): String = when (format) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
-    )
-}
-
-@Composable
-private fun AnimeTiles(stats: AniTypeStats) {
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        NumberTile(stringResource(R.string.stats_titles), "${stats.count}", Modifier.weight(1f))
-        NumberTile(
-            stringResource(R.string.stats_days),
-            ONE_DECIMAL.format(stats.minutesWatched / MINUTES_PER_DAY),
-            Modifier.weight(1f),
-        )
-        NumberTile(stringResource(R.string.stats_episodes), "${stats.episodesWatched}", Modifier.weight(1f))
-        NumberTile(stringResource(R.string.stats_mean_score), ONE_DECIMAL.format(stats.meanScore), Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun MangaTiles(stats: AniTypeStats) {
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        NumberTile(stringResource(R.string.stats_titles), "${stats.count}", Modifier.weight(1f))
-        NumberTile(stringResource(R.string.stats_chapters), "${stats.chaptersRead}", Modifier.weight(1f))
-        NumberTile(stringResource(R.string.stats_mean_score), ONE_DECIMAL.format(stats.meanScore), Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun NumberTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = modifier,
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatsCard(title: String, content: @Composable () -> Unit) {
+internal fun StatsCard(title: String, content: @Composable () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

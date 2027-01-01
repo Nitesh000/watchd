@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +26,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,14 +42,18 @@ import app.watchd.core.data.stats.YearInReview
 import app.watchd.core.designsystem.component.BarChart
 import app.watchd.core.designsystem.component.ErrorState
 import app.watchd.core.designsystem.component.MessageState
+import app.watchd.core.designsystem.component.PillToggle
 import app.watchd.core.designsystem.component.SkeletonBox
 import app.watchd.core.designsystem.component.WatchdProgress
 import app.watchd.core.designsystem.component.currentLocale
 import app.watchd.core.designsystem.icon.Symbols
+import app.watchd.core.designsystem.icon.TagSymbols
+import app.watchd.core.designsystem.icon.WatchdSymbols
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 1440
 private const val SKELETON_TILES = 3
 private const val CENTURY = 100
 
@@ -81,33 +86,105 @@ fun StatsScreen(
             onRefresh = { viewModel.refresh(full = true) },
             modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
         ) {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                val summary = state.summary
-                when {
-                    !state.signedIn && viewModel.aniListSignedIn -> Unit
-                    !state.signedIn -> item {
-                        MessageState(stringResource(R.string.stats_title), stringResource(R.string.stats_sign_in))
-                    }
-                    !state.hasHistory && state.syncing -> statsSkeleton()
-                    !state.hasHistory && state.error != null -> item {
-                        ErrorState(state.error, onRetry = { viewModel.refresh(false) })
-                    }
-                    !state.hasHistory || summary == null -> item {
-                        MessageState(stringResource(R.string.stats_title), stringResource(R.string.stats_empty))
-                    }
-                    else -> statsContent(state, summary, viewModel::selectYear)
-                }
-                val aniList = state.aniList
-                when {
-                    aniList != null -> aniListStats(aniList.anime, aniList.manga, onOpenPerson)
-                    viewModel.aniListSignedIn -> statsSkeleton()
-                }
-            }
+            StatsBody(
+                state = state,
+                aniListSignedIn = viewModel.aniListSignedIn,
+                actions = StatsActions(
+                    onRetry = { viewModel.refresh(false) },
+                    onSelectYear = viewModel::selectYear,
+                    onOpenPerson = onOpenPerson,
+                ),
+                bottom = padding.calculateBottomPadding(),
+            )
         }
     }
+}
+
+/** What the page can show: your Trakt watching, and your AniList anime and manga. */
+internal enum class StatsSection { MoviesTv, Anime, Manga }
+
+/** What the page's buttons do. */
+internal class StatsActions(
+    val onRetry: () -> Unit = {},
+    val onSelectYear: (Int) -> Unit = {},
+    val onOpenPerson: (StatPerson) -> Unit = {},
+)
+
+@Composable
+internal fun StatsBody(
+    state: StatsUiState,
+    aniListSignedIn: Boolean,
+    actions: StatsActions,
+    modifier: Modifier = Modifier,
+    bottom: androidx.compose.ui.unit.Dp = 0.dp,
+) {
+    val aniList = state.aniList
+    val sections = buildList {
+        if (state.signedIn || !aniListSignedIn) add(StatsSection.MoviesTv)
+        if (aniListSignedIn) add(StatsSection.Anime)
+        if ((aniList?.manga?.count ?: 0) > 0) add(StatsSection.Manga)
+    }
+    var chosen by rememberSaveable { mutableStateOf(sections.first().name) }
+    val section = sections.firstOrNull { it.name == chosen } ?: sections.first()
+    val labels = sections.map {
+        stringResource(
+            when (it) {
+                StatsSection.MoviesTv -> R.string.tab_movies_tv
+                StatsSection.Anime -> R.string.tab_anime
+                StatsSection.Manga -> R.string.stats_manga
+            },
+        )
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = bottom + 24.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        if (sections.size > 1) {
+            item(key = "sections") {
+                PillToggle(
+                    options = labels,
+                    selectedIndex = sections.indexOf(section),
+                    onSelect = { chosen = sections[it].name },
+                    icons = sections.map { it.icon },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        when (section) {
+            StatsSection.MoviesTv -> traktSection(state, actions)
+            StatsSection.Anime -> aniList?.anime?.takeIf { it.count > 0 }?.let { animeStats(it, actions.onOpenPerson) }
+                ?: if (aniList == null) statsSkeleton() else emptyAniList()
+            StatsSection.Manga -> aniList?.manga?.let { mangaStats(it, actions.onOpenPerson) }
+        }
+    }
+}
+
+private val StatsSection.icon
+    get() = when (this) {
+        StatsSection.MoviesTv -> WatchdSymbols.Television
+        StatsSection.Anime -> WatchdSymbols.Tomoe
+        StatsSection.Manga -> TagSymbols.MenuBook
+    }
+
+private fun LazyListScope.traktSection(state: StatsUiState, actions: StatsActions) {
+    val summary = state.summary
+    when {
+        !state.signedIn -> item {
+            MessageState(stringResource(R.string.stats_title), stringResource(R.string.stats_sign_in))
+        }
+        !state.hasHistory && state.syncing -> statsSkeleton()
+        !state.hasHistory && state.error != null -> item {
+            ErrorState(state.error, onRetry = actions.onRetry)
+        }
+        !state.hasHistory || summary == null -> item {
+            MessageState(stringResource(R.string.stats_title), stringResource(R.string.stats_empty))
+        }
+        else -> statsContent(state, summary, actions.onSelectYear)
+    }
+}
+
+private fun LazyListScope.emptyAniList() {
+    item { MessageState(stringResource(R.string.stats_anilist), stringResource(R.string.stats_anilist_empty)) }
 }
 
 private fun LazyListScope.statsSkeleton() {
@@ -124,9 +201,11 @@ private fun LazyListScope.statsSkeleton() {
 }
 
 private fun LazyListScope.statsContent(state: StatsUiState, summary: StatsSummary, onSelectYear: (Int) -> Unit) {
+    item(key = "hero") { TraktHero(state, summary) }
     item(key = "tiles") { Tiles(state, summary) }
+    item(key = "over-time") { GroupTitle(stringResource(R.string.stats_group_over_time)) }
     item(key = "monthly") {
-        ChartCard(stringResource(R.string.stats_monthly)) {
+        StatsCard(stringResource(R.string.stats_monthly)) {
             BarChart(
                 values = summary.monthly.map { it.minutes.toFloat() },
                 labels = summary.monthly.map { it.month.month.getDisplayName(TextStyle.NARROW, currentLocale()) },
@@ -138,7 +217,7 @@ private fun LazyListScope.statsContent(state: StatsUiState, summary: StatsSummar
     }
     if (summary.yearly.size > 1) {
         item(key = "yearly") {
-            ChartCard(stringResource(R.string.stats_yearly)) {
+            StatsCard(stringResource(R.string.stats_yearly)) {
                 BarChart(
                     values = summary.yearly.map { it.minutes.toFloat() },
                     labels = summary.yearly.map { "'" + (it.year % CENTURY).toString().padStart(2, '0') },
@@ -148,13 +227,7 @@ private fun LazyListScope.statsContent(state: StatsUiState, summary: StatsSummar
         }
     }
     state.ratings?.let { ratingsChart(it) }
-    item(key = "review-header") {
-        Text(
-            stringResource(R.string.stats_year_in_review),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
-        )
-    }
+    item(key = "review-header") { GroupTitle(stringResource(R.string.stats_year_in_review)) }
     item(key = "years") {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -185,82 +258,53 @@ private fun hours(minutes: Long): String {
 }
 
 @Composable
+private fun hoursGrouped(minutes: Long): String {
+    val h = (minutes / MINUTES_PER_HOUR).toInt()
+    return pluralStringResource(R.plurals.stats_hours, h, grouped(h))
+}
+
+@Composable
+private fun TraktHero(state: StatsUiState, summary: StatsSummary) {
+    val totals = state.traktTotals
+    val minutes = totals?.let { it.movies.minutes + it.episodes.minutes } ?: summary.totalMinutes
+    val days = (minutes / MINUTES_PER_DAY).toInt()
+    StatHero(
+        label = stringResource(R.string.stats_total),
+        value = hoursGrouped(minutes),
+        caption = if (days > 0) pluralStringResource(R.plurals.stats_days_caption, days, grouped(days)) else null,
+    )
+}
+
+@Composable
 private fun Tiles(state: StatsUiState, summary: StatsSummary) {
     val totals = state.traktTotals
-    val totalMinutes = totals?.let { it.movies.minutes + it.episodes.minutes } ?: summary.totalMinutes
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile(stringResource(R.string.stats_total), hours(totalMinutes), Modifier.weight(1f))
-            StatTile(
-                stringResource(R.string.stats_movies),
-                "${totals?.movies?.watched ?: summary.movies}",
-                Modifier.weight(1f),
-            )
-            StatTile(
-                stringResource(R.string.stats_episodes),
-                "${totals?.episodes?.watched ?: summary.episodes}",
-                Modifier.weight(1f),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile(stringResource(R.string.stats_this_month), hours(summary.thisMonthMinutes), Modifier.weight(1f))
-            StatTile(
-                stringResource(R.string.stats_finished_this_month),
-                "${summary.finishedThisMonth}",
-                Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = modifier,
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChartCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
-    }
+    StatGrid(
+        listOf(
+            Stat(stringResource(R.string.stats_movies), grouped(totals?.movies?.watched ?: summary.movies)),
+            Stat(stringResource(R.string.stats_episodes), grouped(totals?.episodes?.watched ?: summary.episodes)),
+            Stat(stringResource(R.string.stats_this_month), hoursGrouped(summary.thisMonthMinutes)),
+            Stat(stringResource(R.string.stats_finished_this_month), grouped(summary.finishedThisMonth)),
+        ),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Review(review: YearInReview) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile(stringResource(R.string.stats_total), hours(review.minutes), Modifier.weight(1f))
-            StatTile(stringResource(R.string.stats_movies), "${review.movies}", Modifier.weight(1f))
-            StatTile(stringResource(R.string.stats_shows), "${review.shows}", Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile(
-                stringResource(R.string.stats_busiest_month),
-                review.busiestMonth?.month?.month?.getDisplayName(TextStyle.FULL, currentLocale()) ?: "–",
-                Modifier.weight(1f),
-            )
-            StatTile(stringResource(R.string.stats_episodes), "${review.episodes}", Modifier.weight(1f))
-        }
+        StatGrid(
+            listOf(
+                Stat(stringResource(R.string.stats_total), hoursGrouped(review.minutes)),
+                Stat(
+                    stringResource(R.string.stats_busiest_month),
+                    review.busiestMonth?.month?.month?.getDisplayName(TextStyle.FULL, currentLocale()) ?: "–",
+                ),
+                Stat(stringResource(R.string.stats_movies), grouped(review.movies)),
+                Stat(stringResource(R.string.stats_shows), grouped(review.shows)),
+                Stat(stringResource(R.string.stats_episodes), grouped(review.episodes)),
+            ),
+            inset = 0.dp,
+        )
         if (review.topShows.isNotEmpty()) {
             Text(stringResource(R.string.stats_top_shows), style = MaterialTheme.typography.titleMedium)
             review.topShows.forEachIndexed { index, show ->

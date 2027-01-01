@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.watchd.R
 import app.watchd.core.data.settings.BackupFrequency
+import app.watchd.core.data.settings.BackupRetention
 import app.watchd.core.data.transfer.TransferProgress
 import app.watchd.core.data.transfer.TransferStage
 import app.watchd.core.designsystem.component.LatestSnackbar
@@ -67,6 +68,7 @@ class DataActions(
     val import: (ImportKind) -> Unit,
     val chooseBackupFolder: () -> Unit = {},
     val setBackupFrequency: (BackupFrequency) -> Unit = {},
+    val setBackupRetention: (BackupRetention) -> Unit = {},
     val backupNow: () -> Unit = {},
 )
 
@@ -122,6 +124,7 @@ fun rememberDataActions(viewModel: DataViewModel, snackbar: LatestSnackbar): Dat
             },
             chooseBackupFolder = { folderLauncher.launch(null) },
             setBackupFrequency = viewModel::setBackupFrequency,
+            setBackupRetention = viewModel::setBackupRetention,
             backupNow = viewModel::backupNow,
         )
     }
@@ -164,6 +167,7 @@ internal fun LazyListScope.dataItems(
         AutoBackupCard(
             ui = autoBackup,
             onFrequency = actions.setBackupFrequency,
+            onRetention = actions.setBackupRetention,
             onChooseFolder = actions.chooseBackupFolder,
             onBackupNow = actions.backupNow,
         )

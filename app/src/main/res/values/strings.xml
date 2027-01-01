@@ -328,8 +328,8 @@
     <string name="stats_syncing">Syncing your history…</string>
     <string name="stats_runtime_note">Hours are estimated from runtimes in your Trakt history.</string>
     <plurals name="stats_hours">
-        <item quantity="one">%d h</item>
-        <item quantity="other">%d h</item>
+        <item quantity="one">%s h</item>
+        <item quantity="other">%s h</item>
     </plurals>
     <plurals name="stats_episode_count">
         <item quantity="one">%d episode</item>
@@ -756,7 +756,7 @@
     <string name="privacy_group_reports">Reports</string>
     <string name="privacy_policy_summary">What Watchd stores and sends, and where</string>
     <string name="backup_auto">Automatic backups</string>
-    <string name="backup_auto_summary">Saves your settings, and your Trakt history, ratings and watchlist when signed in, to a folder you choose. The newest 5 of each are kept.</string>
+    <string name="backup_auto_summary">Saves your settings, and your Trakt history, ratings and watchlist when signed in, to a folder you choose.</string>
     <string name="backup_how_often">How often</string>
     <string name="backup_off">Off</string>
     <string name="backup_twice_daily">Twice a day</string>
@@ -934,8 +934,8 @@
     <string name="stats_voice_actors">Voice actors you watch most</string>
     <string name="stats_staff">Staff you watch most</string>
     <plurals name="stats_rated">
-        <item quantity="one">%1$d · %2$d title</item>
-        <item quantity="other">%1$d · %2$d titles</item>
+        <item quantity="one">Rated %1$d · %2$d title</item>
+        <item quantity="other">Rated %1$d · %2$d titles</item>
     </plurals>
     <plurals name="stats_titles_count">
         <item quantity="one">%d title</item>
@@ -1358,4 +1358,27 @@
     <string name="settings_toggle_steady">Steady</string>
     <string name="settings_toggle_fit">Fit the label</string>
     <string name="settings_toggle_width_summary">Steady keeps the selected button as wide as the longest option, so the row never shifts. Fit the label makes it only as wide as its own name. Try it on the row above.</string>
+    <string name="stats_anime_days">Days of anime</string>
+    <string name="stats_chapters_read">Chapters read</string>
+    <string name="stats_group_over_time">Over time</string>
+    <string name="stats_group_taste">What you like</string>
+    <string name="stats_group_numbers">Scores and years</string>
+    <string name="stats_group_people">Studios and people</string>
+    <string name="stats_anilist_empty">Nothing on your AniList lists yet.</string>
+    <plurals name="stats_days_caption">
+        <item quantity="one">About %s day</item>
+        <item quantity="other">About %s days</item>
+    </plurals>
+    <plurals name="stats_hours_caption">
+        <item quantity="one">%s hour</item>
+        <item quantity="other">%s hours</item>
+    </plurals>
+    <string name="backup_keep">Keep</string>
+    <string name="backup_keep_last_five">Last 5</string>
+    <string name="backup_keep_week">1 week</string>
+    <string name="backup_keep_month">1 month</string>
+    <string name="backup_keep_three_months">3 months</string>
+    <string name="backup_keep_forever">Forever</string>
+    <string name="backup_keep_summary">Older automatic backups are deleted after each new one. The newest is always kept, and other files in the folder are never touched.</string>
+    <string name="backup_keep_forever_summary">Every automatic backup is kept. They can add up over time.</string>
 </resources>

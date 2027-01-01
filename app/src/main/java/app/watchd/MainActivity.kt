@@ -22,6 +22,7 @@ import app.watchd.core.data.settings.SettingsRepository
 import app.watchd.core.designsystem.component.LocalDisplayPrefs
 import app.watchd.core.designsystem.haptics.WatchdHaptics
 import app.watchd.core.designsystem.theme.WatchdTheme
+import app.watchd.core.sync.SyncScheduler
 import app.watchd.feature.crash.CrashPrompt
 import app.watchd.navigation.DeepLink
 import app.watchd.navigation.WatchdRoot
@@ -39,6 +40,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var traktAuth: TraktAuthRepository
 
     @Inject lateinit var aniListAuth: AniListAuthRepository
+
+    @Inject lateinit var syncScheduler: SyncScheduler
 
     private val deepLinks = Channel<DeepLink>(Channel.CONFLATED)
 
@@ -111,7 +114,12 @@ class MainActivity : ComponentActivity() {
         if (signIn == null) return
         lifecycleScope.launch {
             val message = when (val result = signIn()) {
-                SignInResult.Success -> getString(R.string.sign_in_success)
+                SignInResult.Success -> {
+                    // Fetch history, progress and lists now: a sign-in after an expired one starts
+                    // from an empty local copy, and the periodic sync may be hours away.
+                    syncScheduler.syncNow()
+                    getString(R.string.sign_in_success)
+                }
                 SignInResult.Cancelled -> null
                 SignInResult.Expired -> getString(R.string.sign_in_expired)
                 is SignInResult.Failed -> getString(R.string.sign_in_failed, result.message.orEmpty())

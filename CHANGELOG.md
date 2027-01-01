@@ -4,6 +4,18 @@ All notable changes to Watchd are listed here. Versions follow [Semantic Version
 
 ## [Unreleased]
 
+## [0.6.26] - versionCode 38
+
+### Fixed
+- After an expired sign-in, signing in again left Profile showing only the Watchlist: the history cleared on sign-out wasn't fetched again until the next scheduled sync. Signing in to Trakt or AniList now syncs straight away.
+- Stats: big numbers (days of anime, episodes) no longer end in "…", and charts with only a few bars (a 1–5 score scale) show bars rather than blocks.
+
+### Added
+- Settings › Data › Automatic backups › Keep: Last 5 (as before), 1 week, 1 month, 3 months or Forever. Older automatic backups are deleted after each new one; the newest is always kept, and other files in the folder are never touched.
+
+### Changed
+- Stats is organised into Movies & TV, Anime and Manga, switched at the top. Each opens with its headline number, then its figures two to a row, then charts grouped under Over time, What you like, Scores and years, and Studios and people.
+
 ## [0.6.25] - versionCode 37
 
 ### Added
